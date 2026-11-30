@@ -3795,8 +3795,8 @@ let leagueExpanded = {};
       const tabsHTML = `
         <div style="display:flex; gap:6px; margin-bottom:10px;">
           ${[
-            { id: 'apertura', label: `Apertura (F1 - F${apEnd})` },
-            { id: 'clausura', label: `Clausura (F${clStart}+)` },
+            { id: 'apertura', label: 'Apertura' },
+            { id: 'clausura', label: 'Clausura' },
             { id: 'anual', label: 'Tabla Anual' }
           ].map(t => {
             const active = stage === t.id;
