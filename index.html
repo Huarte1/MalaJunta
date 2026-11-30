@@ -983,9 +983,16 @@ body:not(.is-dt-admin) .flyer-admin-only {
       
       <section id="torneos" class="tab-content hide">
         <div class="card">
-          <h2>🏆 Campeonatos MalaJunta</h2>
-          <p class="muted">Torneos oficiales y copas disputadas por el club.</p>
-          <div id="tournament-public"></div>
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
+            <div>
+              <h2 style="margin:0 0 4px;">🏆 Campeonatos MalaJunta</h2>
+              <p class="muted" style="margin:0;">Torneos oficiales y copas disputadas por el club.</p>
+            </div>
+            <button type="button" class="btn-ig-story flyer-admin-only hide" style="margin:0;" onclick="openTournamentsOverviewFlyerModal()">
+              📲 Flyer Campeonatos IG
+            </button>
+          </div>
+          <div id="tournament-public" style="margin-top:12px;"></div>
         </div>
       </section>
 
@@ -1031,6 +1038,7 @@ body:not(.is-dt-admin) .flyer-admin-only {
             <option value="post">⚽ Resultado Post-Partido</option>
             <option value="lineup">📋 11 Titular / Formación en Cancha</option>
             <option value="table">🏆 Tabla de Posiciones</option>
+            <option value="tournament">🏅 Campeonato / Torneo</option>
             <option value="mvp">👑 Figura del Partido (MVP) / Top Goleadores</option>
             <option value="live">🚨 Gol / Placa En Vivo</option>
           </select>
@@ -1053,6 +1061,10 @@ body:not(.is-dt-admin) .flyer-admin-only {
               <option value="clausura">Torneo Clausura</option>
               <option value="anual">Tabla Anual Acumulada</option>
             </select>
+          </div>
+
+          <div id="flyer-opts-tournament" class="hide">
+            <select id="dt-flyer-tournament-select" class="input-field"></select>
           </div>
 
           <div id="flyer-opts-mvp" class="hide">
@@ -1559,10 +1571,11 @@ function renderLeagueFixtures(leagueId) {
           <div class="formation-actions" style="margin-top:10px;">
             <button class="btn-action btn-danger" onclick="clearFormation()">Limpiar</button>
             <button class="btn-action" onclick="saveFormationSettings();alert('✅ Formación guardada en este dispositivo.')">Guardar formación</button>
-            <button class="btn-ig-story" style="margin:0; border-radius:10px; padding:8px 12px;" onclick="openLineupFlyerModal()">📲 Flyer Historia IG</button>
+            <button class="btn-ig-story flyer-admin-only hide" style="margin:0; border-radius:10px; padding:8px 12px;" onclick="openLineupFlyerModal()">📲 Flyer Historia IG</button>
             <button class="btn-action" style="background:var(--gold); color:#10170c;" onclick="exportFormationToImage()">📸 Descargar Foto</button>
           </div>
         </div>`;
+      syncFlyerButtonsVisibility();
     }
 
     function toggleFormationBuilder() {
@@ -1973,14 +1986,17 @@ function renderLeagueFixtures(leagueId) {
                   const teamCount = tournamentTeams.filter(x => x.tournament_id === t.id).length;
                   const matchCount = tournamentMatches.filter(x => x.tournament_id === t.id).length;
                   return `
-                    <button onclick="openTournament('${t.id}')" style="width:100%; text-align:left; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px; background:var(--panel); color:var(--white); border:1px solid var(--line); border-radius:14px; cursor:pointer;">
-                      <div style="min-width:0">
-                        <div style="font-size:16px;font-weight:900;margin-bottom:5px">⚽ ${esc(t.name)}</div>
-                        <div class="muted" style="font-size:11px">${t.season ? 'Temporada ' + esc(t.season) + ' · ' : ''}${teamCount} equipos · ${matchCount} partidos</div>
-                        <div style="margin-top:9px"><span class="pill">${esc(t.status || 'En curso')}</span></div>
-                      </div>
-                      <span style="font-size:23px;color:var(--green)">›</span>
-                    </button>`;
+                    <div style="display:flex; align-items:stretch; gap:8px;">
+                      <button onclick="openTournament('${t.id}')" style="flex:1; min-width:0; text-align:left; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px; background:var(--panel); color:var(--white); border:1px solid var(--line); border-radius:14px; cursor:pointer;">
+                        <div style="min-width:0">
+                          <div style="font-size:16px;font-weight:900;margin-bottom:5px">⚽ ${esc(t.name)}</div>
+                          <div class="muted" style="font-size:11px">${t.season ? 'Temporada ' + esc(t.season) + ' · ' : ''}${teamCount} equipos · ${matchCount} partidos</div>
+                          <div style="margin-top:9px"><span class="pill">${esc(t.status || 'En curso')}</span></div>
+                        </div>
+                        <span style="font-size:23px;color:var(--green)">›</span>
+                      </button>
+                      <button type="button" class="btn-ig-story flyer-admin-only hide" style="margin:0; border-radius:14px; padding:0 12px; flex-shrink:0;" title="Flyer del Campeonato" onclick="event.stopPropagation(); openTournamentFlyerModal('${t.id}')">📲</button>
+                    </div>`;
                 }).join('')}
               </div>` : '<div class="empty">No hay torneos en curso.</div>'}
           </div>
@@ -2003,6 +2019,7 @@ function renderLeagueFixtures(leagueId) {
             </div>` : ''}
 
           ${!tournaments.length ? '<div class="empty">Todavía no hay torneos creados.</div>' : ''}`;
+        syncFlyerButtonsVisibility();
         return;
       }
 
@@ -2017,10 +2034,15 @@ function renderLeagueFixtures(leagueId) {
       root.innerHTML = `
         <button onclick="backToTournaments()" style="background:var(--panel2); color:var(--green); border:1px solid var(--line); padding:9px 13px; border-radius:9px; cursor:pointer; font-weight:800; margin-bottom:14px">← Volver a torneos</button>
         <div class="card ${isSuspended ? '' : 'card-glow-green'}" style="border-color:${isSuspended ? 'var(--red)' : 'var(--green)'}; margin-bottom:14px">
-          <div class="eyebrow">CAMPEONATO</div>
-          <h2 style="font-size:22px; margin:6px 0; color:${isSuspended ? 'var(--red)' : 'var(--green)'}">🏆 ${esc(t.name)}</h2>
-          <div class="muted" style="font-size:12px">${t.season ? 'Temporada ' + esc(t.season) + ' · ' : ''}${teams.length} equipos · ${tMatches.length} partidos</div>
-          <div style="margin-top:10px"><span class="pill ${isSuspended ? 'badge-loss' : ''}">${esc(t.status || 'En curso')}</span></div>
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
+            <div>
+              <div class="eyebrow">CAMPEONATO</div>
+              <h2 style="font-size:22px; margin:6px 0; color:${isSuspended ? 'var(--red)' : 'var(--green)'}">🏆 ${esc(t.name)}</h2>
+              <div class="muted" style="font-size:12px">${t.season ? 'Temporada ' + esc(t.season) + ' · ' : ''}${teams.length} equipos · ${tMatches.length} partidos</div>
+              <div style="margin-top:10px"><span class="pill ${isSuspended ? 'badge-loss' : ''}">${esc(t.status || 'En curso')}</span></div>
+            </div>
+            <button type="button" class="btn-ig-story flyer-admin-only hide" style="margin:0;" onclick="openTournamentFlyerModal('${t.id}')">📲 Flyer Torneo IG</button>
+          </div>
         </div>
         ${tournamentManagementButtons(t)}
         ${renderTeamRosterSection(teams, t)}
@@ -2073,6 +2095,7 @@ function renderLeagueFixtures(leagueId) {
             ${tMatches.some(x => x.phase === 'Eliminatorias') ? '' : '<div class="empty">Las eliminatorias todavía no fueron generadas.</div>'}
           </div>
         </details>`;
+      syncFlyerButtonsVisibility();
     }
 
     function tournamentManagementButtons(t) {
@@ -2205,7 +2228,8 @@ function renderLeagueFixtures(leagueId) {
                 <div class="muted" style="font-size:10px">${esc(m.round_name || m.group_name || 'Fase de grupos')}</div>
                 ${goalsSummary}
               </div>
-              <div style="font-size:16px; font-weight:900; white-space:nowrap">
+              <div style="display:flex; align-items:center; gap:6px; font-size:16px; font-weight:900; white-space:nowrap">
+                ${(isLoggedAdmin && m.status === 'Jugado') ? `<button type="button" class="flyer-admin-only" onclick="openTournamentMatchFlyerModal('${m.id}')" title="Placa Resultado IG" style="background:rgba(225,48,108,0.16); color:#ff8ab5; border:1px solid rgba(225,48,108,0.45); padding:4px 7px; border-radius:6px; cursor:pointer; font-size:11px; font-weight:bold;">📲</button>` : ''}
                 ${isSuspended 
                   ? '<span class="pill badge-loss">SUSPENDIDO</span>' 
                   : (m.status === 'Jugado' ? `${m.home_goals} - ${m.away_goals}` : ' - ')}
@@ -2693,7 +2717,7 @@ function getTeamCrestHTML(teamName, large = false) {
             <td>${getMatchBadge(m.goals_for, m.goals_against, m.status)}</td>
             <td>
               <div style="display:flex; gap:4px; align-items:center;">
-                ${m.status === 'Jugado' ? `<button class="flyer-admin-only hide" onclick="openPostMatchStoryModal('${m.id}')" title="Placa Resultado IG" style="background:rgba(225,48,108,0.16); color:#ff8ab5; border:1px solid rgba(225,48,108,0.45); padding:4px 7px; border-radius:6px; cursor:pointer; font-size:11px; font-weight:bold;">📲</button>` : ''}
+                ${(isLoggedAdmin && m.status === 'Jugado') ? `<button class="flyer-admin-only" onclick="openPostMatchStoryModal('${m.id}')" title="Placa Resultado IG" style="background:rgba(225,48,108,0.16); color:#ff8ab5; border:1px solid rgba(225,48,108,0.45); padding:4px 7px; border-radius:6px; cursor:pointer; font-size:11px; font-weight:bold;">📲</button>` : ''}
                 ${m.isTournament 
                   ? `<button onclick="openTournament('${m.tournament_id}')" style="background:var(--panel2); color:var(--gold); border:1px solid var(--gold); padding:4px 8px; border-radius:6px; cursor:pointer; font-size:11px; font-weight:bold;">🏆 Torneo</button>`
                   : `<button onclick="viewMatchDetail('${m.id}')" style="background:var(--panel2); color:var(--green); border:1px solid var(--line); padding:4px 8px; border-radius:6px; cursor:pointer; font-size:11px; font-weight:bold;">🔍 Goles</button>`
@@ -3019,10 +3043,12 @@ function getTeamCrestHTML(teamName, large = false) {
               ` : ''}
 
               <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:4px;">
-                <button class="btn-ig-story flyer-admin-only hide" onclick="openNextMatchStoryModal()">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
-                  Historia IG
-                </button>
+                ${isLoggedAdmin ? `
+                  <button class="btn-ig-story flyer-admin-only" onclick="openNextMatchStoryModal()">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+                    Historia IG
+                  </button>
+                ` : ''}
                 ${(typeof currentUser !== 'undefined' && currentUser) || document.getElementById('badge-status')?.textContent.includes('DT') ? `
                   <button class="btn-whatsapp" onclick="shareNextMatchWhatsApp()">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
@@ -3041,7 +3067,7 @@ ${leagues.map(l => `
         Tabla de Posiciones · ${esc(l.name)}
       </h2>
       <div style="display:flex; align-items:center; gap:6px;">
-        <button type="button" class="btn-ig-story flyer-admin-only hide" style="margin:0; padding:4px 10px; font-size:10.5px;" onclick="openTableFlyerModal('${l.id}')">📲 Flyer IG</button>
+        ${isLoggedAdmin ? `<button type="button" class="btn-ig-story flyer-admin-only" style="margin:0; padding:4px 10px; font-size:10.5px;" onclick="openTableFlyerModal('${l.id}')">📲 Flyer IG</button>` : ''}
         <span class="pill">LIGA</span>
       </div>
     </div>
@@ -3056,7 +3082,10 @@ ${leagues.map(l => `
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
   Torneos En Curso (${activeTournaments.length})
 </h2>
-            <button onclick="switchTab('torneos')" style="background:none; border:none; color:var(--green); font-size:11px; font-weight:bold; cursor:pointer;">Ver todos →</button>
+            <div style="display:flex; align-items:center; gap:8px;">
+              ${isLoggedAdmin ? `<button type="button" class="btn-ig-story flyer-admin-only" style="margin:0; padding:4px 10px; font-size:10.5px;" onclick="openTournamentsOverviewFlyerModal()">📲 Flyer IG</button>` : ''}
+              <button onclick="switchTab('torneos')" style="background:none; border:none; color:var(--green); font-size:11px; font-weight:bold; cursor:pointer;">Ver todos →</button>
+            </div>
           </div>
           ${activeTournaments.length ? `
             <div style="display:flex; flex-direction:column; gap:8px;">
@@ -3087,7 +3116,7 @@ ${leagues.map(l => `
       document.getElementById('plantel').innerHTML = `
         <div class="formation-tools">
           <button id="formation-toggle" class="btn-action formation-toggle" onclick="toggleFormationBuilder()">⚽ Armar formación</button>
-          <button class="btn-ig-story flyer-admin-only hide" style="margin:0;" onclick="openLineupFlyerModal()">📲 Flyer Formación IG</button>
+          ${isLoggedAdmin ? `<button class="btn-ig-story flyer-admin-only" style="margin:0;" onclick="openLineupFlyerModal()">📲 Flyer Formación IG</button>` : ''}
         </div>
         <div id="formation-builder" class="hide"></div>
         <div id="squad-summary-container"></div>
@@ -3243,7 +3272,7 @@ let leagueExpanded = {};
 
         return Object.values(tbl)
           .map(r => ({ ...r, dif: r.gf - r.gc }))
-          .sort((a, b) => b.pts - a.pts || b.dif - b.dif || b.gf - b.gf);
+          .sort((a, b) => b.pts - a.pts || b.dif - a.dif || b.gf - b.gf);
       };
 
       const allLeagueMatches = leagueMatches.filter(m => String(m.league_id) === String(leagueId));
@@ -4164,7 +4193,7 @@ function syncLeagueStageInputs() {
 
       // Marcador gigante central
       ctx.fillStyle = '#101612';
-      drawRoundRect(ctx, W / 2 - 135, crestY - 64, 270, 128, 26);
+      drawRoundRect(ctx, W / 2 - 122, crestY - 62, 244, 124, 24);
       ctx.fill();
       ctx.strokeStyle = accent;
       ctx.lineWidth = 3.5;
@@ -4177,56 +4206,44 @@ function syncLeagueStageInputs() {
       // Nombres de equipos
       ctx.fillStyle = '#f4f7f3';
       ctx.font = '800 46px "Barlow Condensed", sans-serif';
-      ctx.fillText('MALAJUNTA FC', leftCenterX, cardY + 365);
+      ctx.fillText('MALAJUNTA FC', leftCenterX, cardY + 358);
 
-      const rivalLines = wrapCanvasText(ctx, (m.opponent || 'RIVAL').toUpperCase(), 310).slice(0, 2);
+      const rivalLines = wrapCanvasText(ctx, (m.opponent || 'RIVAL').toUpperCase(), 320).slice(0, 2);
       rivalLines.forEach((line, idx) => {
-        ctx.fillText(line, rightCenterX, cardY + 365 + idx * 48);
+        ctx.fillText(line, rightCenterX, cardY + 358 + idx * 48);
       });
 
-      // 4. Bloque de Goleadores y Asistencias
-      const scorerLines = getMatchGoalsGroupedForStory(m);
-      const goalsBoxY = cardY + cardH + 30;
-      const goalsBoxH = 445;
-
+      // 4. Tarjeta inferior: Goles y Asistencias de MalaJunta
+      const goalLines = getMatchGoalsGroupedForStory(m);
+      const boxY = cardY + cardH + 30;
+      const boxH = 340;
       ctx.fillStyle = 'rgba(15, 21, 17, 0.94)';
-      drawRoundRect(ctx, cardX, goalsBoxY, cardW, goalsBoxH, 32);
+      drawRoundRect(ctx, cardX, boxY, cardW, boxH, 32);
       ctx.fill();
       ctx.strokeStyle = `rgba(${accentRgb}, 0.28)`;
       ctx.lineWidth = 2.5;
       ctx.stroke();
 
       ctx.fillStyle = accent;
-      ctx.font = '800 30px "Barlow Condensed", sans-serif';
-      ctx.fillText('GRITOS SAGRADOS · MALAJUNTA FC', W / 2, goalsBoxY + 56);
+      ctx.font = '800 28px "Barlow Condensed", sans-serif';
+      ctx.fillText('GOLEADORES DEL MALA', W / 2, boxY + 56);
 
-      if (scorerLines.length > 0) {
-        const visibleScorers = scorerLines.slice(0, 6);
-        const startY = goalsBoxY + 112;
-        const stepY = Math.min(54, Math.floor(300 / Math.max(visibleScorers.length, 1)));
-        visibleScorers.forEach((line, idx) => {
+      if (goalLines.length) {
+        const visibleGoals = goalLines.slice(0, 5);
+        visibleGoals.forEach((gTxt, i) => {
           ctx.fillStyle = '#f4f7f3';
-          ctx.font = '700 34px "Barlow Condensed", sans-serif';
-          ctx.fillText(line.toUpperCase(), W / 2, startY + idx * stepY);
+          ctx.font = '700 32px "Barlow Condensed", sans-serif';
+          const cleanLine = gTxt.replace(/^⚽\s*/, '');
+          const wrapped = wrapCanvasText(ctx, `⚽ ${cleanLine}`, cardW - 70)[0] || `⚽ ${cleanLine}`;
+          ctx.fillText(wrapped, W / 2, boxY + 112 + i * 44);
         });
       } else {
         ctx.fillStyle = '#9aa79d';
-        ctx.font = '700 32px "Barlow Condensed", sans-serif';
-        ctx.fillText(gf === 0 ? 'SIN GOLES A FAVOR EN ESTE ENCUENTRO' : 'GOLEADORES PENDIENTES DE CARGA', W / 2, goalsBoxY + 215);
+        ctx.font = '700 30px "Barlow Condensed", sans-serif';
+        ctx.fillText(gf > 0 ? 'GOLES REGISTRADOS EN PLANILLA' : 'SIN GOLES CONVERTIDOS', W / 2, boxY + 165);
       }
 
-      // Sede / Fecha al pie del cuadro de goles
-      const venueInfo = [
-        m.match_date ? date(m.match_date) : '',
-        m.venue ? m.venue.replace(/^🏆\s*/, '').toUpperCase() : ''
-      ].filter(Boolean).join(' · ');
-      if (venueInfo) {
-        ctx.fillStyle = '#9aa79d';
-        ctx.font = '700 24px "JetBrains Mono", monospace';
-        ctx.fillText(venueInfo, W / 2, goalsBoxY + goalsBoxH - 28);
-      }
-
-      // 5. Frase del club + Pie Safe-Zone
+      // 5. Frase y Pie dentro de Safe-Zone
       const quoteEl = document.getElementById('hero-quote');
       const clubQuote = (quoteEl ? quoteEl.innerText : '"LA REDONDA NO SE MANCHA"').toUpperCase();
       ctx.fillStyle = 'rgba(244, 247, 243, 0.72)';
@@ -4240,14 +4257,49 @@ function syncLeagueStageInputs() {
       return new Promise(resolve => canvas.toBlob(resolve, 'image/png', 1.0));
     }
 
-    async function openPostMatchStoryModal(matchId) {
-      if (!isLoggedAdmin) return;
-      const m = getMatchByIdUnified(matchId);
-      if (!m) return alert('No se encontró el partido.');
-      await openFlyerModal('post', { matchId: String(matchId) });
+    async function refreshUnifiedStoryPreview(theme) {
+      if (theme) currentStoryTheme = theme;
+      const btnGreen = document.getElementById('btn-theme-green');
+      const btnGold = document.getElementById('btn-theme-gold');
+      if (btnGreen && btnGold) {
+        btnGreen.style.borderColor = currentStoryTheme === 'green' ? 'var(--green)' : 'var(--line)';
+        btnGreen.style.background = currentStoryTheme === 'green' ? 'rgba(166,230,91,0.18)' : 'var(--panel2)';
+        btnGold.style.borderColor = currentStoryTheme === 'gold' ? 'var(--gold)' : 'var(--line)';
+        btnGold.style.background = currentStoryTheme === 'gold' ? 'rgba(212,175,55,0.2)' : 'var(--panel2)';
+      }
+
+      const isPost = activeStoryConfig.mode === 'post';
+      const blob = isPost
+        ? await generatePostMatchStoryBlob(activeStoryConfig.matchId, currentStoryTheme)
+        : await generateNextMatchStoryBlob(currentStoryTheme);
+      if (!blob) return;
+
+      if (currentStoryUrl) URL.revokeObjectURL(currentStoryUrl);
+      currentStoryBlob = blob;
+      currentStoryUrl = URL.createObjectURL(blob);
+
+      const m = isPost ? getMatchByIdUnified(activeStoryConfig.matchId) : getNextMatch();
+      const suffix = isPost ? 'Resultado' : 'Matchday';
+      const fileName = `MalaJunta_${suffix}_vs_${(m?.opponent || 'Rival').replace(/[^a-zA-Z0-9]/g, '_')}_${currentStoryTheme}_Story.png`;
+
+      const imgEl = document.getElementById('story-preview-img-el');
+      const dlEl = document.getElementById('story-download-link');
+      if (imgEl) imgEl.src = currentStoryUrl;
+      if (dlEl) {
+        dlEl.href = currentStoryUrl;
+        dlEl.download = fileName;
+      }
     }
 
-    async function renderUnifiedStoryModal(m, mode = 'next') {
+    async function renderUnifiedStoryModal(mode, matchId = null) {
+      if (!isLoggedAdmin) return;
+      activeStoryConfig = { mode, matchId };
+
+      const m = mode === 'post' ? getMatchByIdUnified(matchId) : getNextMatch();
+      if (!m) {
+        return alert(mode === 'post' ? 'No se encontró el partido.' : 'No hay ningún próximo partido programado.');
+      }
+
       let modal = document.getElementById('ig-story-modal');
       if (!modal) {
         modal = document.createElement('div');
@@ -4272,22 +4324,21 @@ function syncLeagueStageInputs() {
       currentStoryBlob = blob;
       currentStoryUrl = URL.createObjectURL(blob);
 
-      const prefix = mode === 'post' ? 'MalaJunta_Resultado_vs_' : 'MalaJunta_vs_';
-      const fileName = `${prefix}${(m.opponent || 'Rival').replace(/[^a-zA-Z0-9]/g, '_')}_${currentStoryTheme}_Story.png`;
-      const modalTitle = mode === 'post' ? '📲 Placa Post-Partido (1080×1920)' : '📲 Placa Matchday (1080×1920)';
+      const suffix = mode === 'post' ? 'Resultado' : 'Matchday';
+      const fileName = `MalaJunta_${suffix}_vs_${(m.opponent || 'Rival').replace(/[^a-zA-Z0-9]/g, '_')}_${currentStoryTheme}_Story.png`;
 
       modal.innerHTML = `
         <div style="display:flex; flex-direction:column; align-items:center; gap:10px; width:100%; max-width:380px;">
           <div style="display:flex; justify-content:space-between; align-items:center; width:100%;">
-            <span style="font-weight:900; color:var(--green); font-size:14px;">${modalTitle}</span>
+            <span style="font-weight:900; color:var(--green); font-size:14px;">📲 ${mode === 'post' ? 'Placa Resultado IG' : 'Placa Matchday IG'} (1080×1920)</span>
             <button onclick="document.getElementById('ig-story-modal').classList.add('hide')" style="background:var(--panel2); color:var(--white); border:1px solid var(--line); border-radius:8px; padding:5px 10px; font-weight:bold; cursor:pointer;">✕ Cerrar</button>
           </div>
 
           <div style="display:flex; gap:8px; width:100%;">
-            <button id="btn-theme-green" onclick="refreshActiveStoryPreview('green')" style="flex:1; padding:7px; border-radius:9px; border:1px solid ${currentStoryTheme === 'green' ? 'var(--green)' : 'var(--line)'}; background:${currentStoryTheme === 'green' ? 'rgba(166,230,91,0.18)' : 'var(--panel2)'}; color:var(--green); font-size:11.5px; font-weight:800; cursor:pointer;">
+            <button id="btn-theme-green" onclick="refreshUnifiedStoryPreview('green')" style="flex:1; padding:7px; border-radius:9px; border:1px solid ${currentStoryTheme === 'green' ? 'var(--green)' : 'var(--line)'}; background:${currentStoryTheme === 'green' ? 'rgba(166,230,91,0.18)' : 'var(--panel2)'}; color:var(--green); font-size:11.5px; font-weight:800; cursor:pointer;">
               🟢 Nocturno Verde
             </button>
-            <button id="btn-theme-gold" onclick="refreshActiveStoryPreview('gold')" style="flex:1; padding:7px; border-radius:9px; border:1px solid ${currentStoryTheme === 'gold' ? 'var(--gold)' : 'var(--line)'}; background:${currentStoryTheme === 'gold' ? 'rgba(212,175,55,0.2)' : 'var(--panel2)'}; color:var(--gold); font-size:11.5px; font-weight:800; cursor:pointer;">
+            <button id="btn-theme-gold" onclick="refreshUnifiedStoryPreview('gold')" style="flex:1; padding:7px; border-radius:9px; border:1px solid ${currentStoryTheme === 'gold' ? 'var(--gold)' : 'var(--line)'}; background:${currentStoryTheme === 'gold' ? 'rgba(212,175,55,0.2)' : 'var(--panel2)'}; color:var(--gold); font-size:11.5px; font-weight:800; cursor:pointer;">
               👑 Clásico Dorado
             </button>
           </div>
@@ -4310,14 +4361,16 @@ function syncLeagueStageInputs() {
 
       document.getElementById('btn-share-ig-native')?.addEventListener('click', async () => {
         const activeBlob = currentStoryBlob || blob;
-        const activeName = `${prefix}${(m.opponent || 'Rival').replace(/[^a-zA-Z0-9]/g, '_')}_${currentStoryTheme}_Story.png`;
+        const activeName = `MalaJunta_${suffix}_vs_${(m.opponent || 'Rival').replace(/[^a-zA-Z0-9]/g, '_')}_${currentStoryTheme}_Story.png`;
         const file = new File([activeBlob], activeName, { type: 'image/png' });
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
           try {
             await navigator.share({
               files: [file],
               title: `MalaJunta FC vs ${m.opponent}`,
-              text: mode === 'post' ? `Resultado Final: MalaJunta FC ${m.goals_for} - ${m.goals_against} ${m.opponent}` : `Próximo partido: MalaJunta FC vs ${m.opponent}`
+              text: mode === 'post'
+                ? `Resultado: MalaJunta FC ${m.goals_for} - ${m.goals_against} ${m.opponent}`
+                : `Próximo partido: MalaJunta FC vs ${m.opponent}`
             });
           } catch (err) {
             if (err.name !== 'AbortError') alert('No se pudo abrir el menú de compartir. Usá el botón Descargar.');
@@ -4332,21 +4385,12 @@ function syncLeagueStageInputs() {
       });
     }
 
+    openNextMatchStoryModal = () => renderUnifiedStoryModal('next', null);
+    function openPostMatchStoryModal(matchId) {
+      if (!isLoggedAdmin) return;
+      renderUnifiedStoryModal('post', matchId);
+    }
 
-    // =========================================================================
-    // ESTUDIO DE FLYERS DEPORTIVOS AUTOMÁTICOS (1080x1920 - INSTAGRAM STORIES)
-    // =========================================================================
-    let currentFlyerState = {
-      type: 'next', // 'next' | 'post' | 'lineup' | 'table' | 'mvp' | 'live'
-      matchId: null,
-      tableStage: 'apertura',
-      mvpMode: 'player', // 'player' | 'top_scorers' | 'top_assists'
-      mvpPlayerId: null,
-      mvpSubtitle: 'FIGURA DEL PARTIDO',
-      liveTitle: '¡GOOOOL DEL MALA!',
-      livePlayerId: null,
-      liveScore: ''
-    };
 
     function drawFlyerBaseBackground(ctx, W, H, theme, pitchBg, mjLogo) {
       const isGold = theme === 'gold';
@@ -4415,9 +4459,9 @@ function syncLeagueStageInputs() {
     }
 
     function drawFlyerFooter(ctx, W, safeBottom, accent) {
-      ctx.textAlign = 'center';
       const quoteEl = document.getElementById('hero-quote');
       const clubQuote = (quoteEl ? quoteEl.innerText : '"LA REDONDA NO SE MANCHA"').toUpperCase();
+      ctx.textAlign = 'center';
       ctx.fillStyle = 'rgba(244, 247, 243, 0.72)';
       ctx.font = '700 25px "Barlow Condensed", sans-serif';
       ctx.fillText(clubQuote, W / 2, safeBottom - 78);
@@ -4427,7 +4471,6 @@ function syncLeagueStageInputs() {
       ctx.fillText('@MALAJUNTAFC97', W / 2, safeBottom - 34);
     }
 
-    // 3. FLYER DE FORMACIÓN TITULAR / CONVOCADOS
     async function generateLineupStoryBlob(theme = currentStoryTheme) {
       const W = 1080, H = 1920;
       const canvas = document.createElement('canvas');
@@ -4439,181 +4482,156 @@ function syncLeagueStageInputs() {
         loadImageCORS('logo_malajunta_transparente.png')
       ]);
 
-      const { accent, accentRgb, safeTop, safeBottom } = drawFlyerBaseBackground(ctx, W, H, theme, pitchBg, mjLogo);
+      const { accent, accentRgb, cardTop, safeTop, safeBottom } = drawFlyerBaseBackground(ctx, W, H, theme, pitchBg, mjLogo);
 
-      const nextM = getNextMatch();
-      const scheme = formationSettings.formation || '4-3-3';
-      const lineup = currentLineup();
-      const bench = currentBench();
-      const layout = formationLayouts[scheme] || formationLayouts['4-3-3'];
-
-      // Cabecera
       ctx.textAlign = 'center';
-      const topEyebrow = nextM ? `VS ${(nextM.opponent || 'RIVAL').toUpperCase()} · ESQUEMA ${scheme}` : `MALAJUNTA FC · ESQUEMA ${scheme}`;
       ctx.fillStyle = accent;
-      ctx.font = '800 30px "Barlow Condensed", sans-serif';
-      ctx.fillText(topEyebrow, W / 2, safeTop + 88);
+      ctx.font = '800 32px "Barlow Condensed", sans-serif';
+      ctx.fillText(`ESQUEMA ${formationSettings.formation} · PLANTEL OFICIAL`, W / 2, safeTop + 92);
 
       ctx.fillStyle = '#f4f7f3';
-      ctx.font = '800 88px "Barlow Condensed", sans-serif';
-      ctx.fillText('11 TITULAR', W / 2, safeTop + 174);
+      ctx.font = '800 90px "Barlow Condensed", sans-serif';
+      ctx.fillText('11 TITULAR', W / 2, safeTop + 188);
 
-      if (mjLogo) {
-        ctx.drawImage(mjLogo, 88, safeTop + 62, 110, 110);
-      }
-
-      // Cancha vertical en el centro
-      const pitchX = 88;
-      const pitchY = safeTop + 205;
-      const pitchW = W - 176;
-      const pitchH = 980;
-
-      const pitchGrad = ctx.createLinearGradient(pitchX, pitchY, pitchX, pitchY + pitchH);
-      pitchGrad.addColorStop(0, 'rgba(20, 68, 40, 0.95)');
-      pitchGrad.addColorStop(0.5, 'rgba(13, 52, 30, 0.96)');
-      pitchGrad.addColorStop(1, 'rgba(20, 68, 40, 0.95)');
-      ctx.fillStyle = pitchGrad;
-      drawRoundRect(ctx, pitchX, pitchY, pitchW, pitchH, 32);
-      ctx.fill();
-      ctx.strokeStyle = `rgba(${accentRgb}, 0.55)`;
-      ctx.lineWidth = 3.5;
-      ctx.stroke();
-
-      // Líneas internas de la cancha
-      ctx.save();
-      ctx.strokeStyle = 'rgba(235, 255, 225, 0.35)';
-      ctx.lineWidth = 2.5;
-      drawRoundRect(ctx, pitchX + 22, pitchY + 22, pitchW - 44, pitchH - 44, 18);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(pitchX + 22, pitchY + pitchH / 2);
-      ctx.lineTo(pitchX + pitchW - 22, pitchY + pitchH / 2);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(W / 2, pitchY + pitchH / 2, 115, 0, Math.PI * 2);
-      ctx.stroke();
-      // Áreas grande y chica
-      ctx.strokeRect(W / 2 - 210, pitchY + 22, 420, 130);
-      ctx.strokeRect(W / 2 - 210, pitchY + pitchH - 152, 420, 130);
-      ctx.restore();
-
-      // Precargar fotos de titulares
-      const usedPlayerIds = Object.values(lineup).filter(Boolean).map(String);
-      const photoMap = {};
-      await Promise.all(usedPlayerIds.map(async pid => {
-        const pObj = players.find(x => String(x.id) === pid);
-        if (pObj && pObj.photo_url) {
-          photoMap[pid] = await loadImageCORS(pObj.photo_url);
-        }
-      }));
-
-      // Dibujar filas de jugadores
+      const lineup = currentLineup();
+      const bench = (currentBench() || []).filter(Boolean);
+      const layout = formationLayouts[formationSettings.formation] || formationLayouts['4-3-3'];
       const occurrences = {};
-      const rowCount = layout.length;
-      const rowStep = (pitchH - 150) / Math.max(rowCount - 1, 1);
 
-      layout.forEach((line, rIdx) => {
-        const yCenter = pitchY + 95 + rIdx * rowStep;
-        const colCount = line.length;
-        const colStep = (pitchW - 110) / (colCount + 1);
+      const fieldX = 88, fieldY = safeTop + 235, fieldW = W - 176, fieldH = 950;
+      const pitchGrad = ctx.createLinearGradient(fieldX, fieldY, fieldX, fieldY + fieldH);
+      pitchGrad.addColorStop(0, '#164a2b');
+      pitchGrad.addColorStop(0.5, '#0e371f');
+      pitchGrad.addColorStop(1, '#164a2b');
+      ctx.fillStyle = pitchGrad;
+      drawRoundRect(ctx, fieldX, fieldY, fieldW, fieldH, 32);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(235, 255, 225, 0.45)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
 
-        line.forEach((label, cIdx) => {
+      // Líneas de cancha internas
+      ctx.strokeStyle = 'rgba(235, 255, 225, 0.25)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(fieldX + 24, fieldY + fieldH / 2);
+      ctx.lineTo(fieldX + fieldW - 24, fieldY + fieldH / 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(fieldX + fieldW / 2, fieldY + fieldH / 2, 110, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const totalRows = layout.length;
+      const rowSpacing = fieldH / (totalRows + 0.4);
+
+      for (let rIdx = 0; rIdx < totalRows; rIdx++) {
+        const line = layout[rIdx];
+        const yCenter = fieldY + rowSpacing * (rIdx + 0.72);
+        const colSpacing = fieldW / (line.length + 1);
+
+        for (let cIdx = 0; cIdx < line.length; cIdx++) {
+          const label = line[cIdx];
           occurrences[label] = (occurrences[label] || 0) + 1;
           const key = formationSlotKey(label, occurrences[label]);
-          const pid = String(lineup[key] || '');
-          const pObj = players.find(x => String(x.id) === pid);
-          const xCenter = pitchX + 55 + (cIdx + 1) * colStep;
+          const pid = lineup[key];
+          const player = players.find(p => String(p.id) === String(pid));
+          const xCenter = fieldX + colSpacing * (cIdx + 1);
 
-          const radius = 44;
+          const avatarR = 46;
           ctx.save();
           ctx.beginPath();
-          ctx.arc(xCenter, yCenter, radius, 0, Math.PI * 2);
-          ctx.fillStyle = pObj ? '#101913' : 'rgba(10, 18, 13, 0.72)';
+          ctx.arc(xCenter, yCenter - 14, avatarR, 0, Math.PI * 2);
+          ctx.closePath();
+          ctx.fillStyle = '#111813';
           ctx.fill();
-          ctx.lineWidth = 3.5;
-          ctx.strokeStyle = pObj ? accent : 'rgba(255,255,255,0.35)';
-          ctx.stroke();
+          ctx.clip();
 
-          if (pObj && photoMap[pid]) {
-            ctx.save();
-            ctx.beginPath();
-            ctx.arc(xCenter, yCenter, radius - 2, 0, Math.PI * 2);
-            ctx.clip();
-            const img = photoMap[pid];
-            const s = Math.max((radius * 2) / img.width, (radius * 2) / img.height);
-            ctx.drawImage(img, xCenter - (img.width * s) / 2, yCenter - (img.height * s) / 2, img.width * s, img.height * s);
-            ctx.restore();
-          } else {
-            ctx.fillStyle = pObj ? accent : 'rgba(255,255,255,0.6)';
-            ctx.font = '800 30px "Barlow Condensed", sans-serif';
-            ctx.textAlign = 'center';
-            const txt = pObj ? (pObj.number ? `#${pObj.number}` : pObj.name.charAt(0).toUpperCase()) : label;
-            ctx.fillText(txt, xCenter, yCenter + 11);
+          let drewPhoto = false;
+          if (player && player.photo_url) {
+            const pImg = await loadImageCORS(player.photo_url);
+            if (pImg) {
+              const ratio = Math.max((avatarR * 2) / pImg.width, (avatarR * 2) / pImg.height);
+              const pw = pImg.width * ratio;
+              const ph = pImg.height * ratio;
+              ctx.drawImage(pImg, xCenter - pw / 2, (yCenter - 14) - avatarR, pw, ph);
+              drewPhoto = true;
+            }
           }
-
-          // Badge dorsal si tiene foto
-          if (pObj && pObj.number != null) {
+          if (!drewPhoto) {
+            ctx.fillStyle = '#1d2d22';
+            ctx.fillRect(xCenter - avatarR, yCenter - 14 - avatarR, avatarR * 2, avatarR * 2);
             ctx.fillStyle = accent;
-            drawRoundRect(ctx, xCenter + 22, yCenter - 46, 36, 24, 7);
-            ctx.fill();
-            ctx.fillStyle = '#0d140f';
-            ctx.font = '800 17px "JetBrains Mono", monospace';
-            ctx.fillText(String(pObj.number), xCenter + 40, yCenter - 29);
+            ctx.font = '800 34px "Barlow Condensed", sans-serif';
+            ctx.fillText(player ? (player.name || '?')[0].toUpperCase() : label, xCenter, yCenter - 2);
           }
+          ctx.restore();
 
-          // Etiqueta nombre abajo del círculo
-          const displayName = pObj ? pObj.name.split(' ')[0].toUpperCase() : label;
-          ctx.font = '800 22px "Barlow Condensed", sans-serif';
-          const pillW = Math.max(96, ctx.measureText(displayName).width + 24);
-          ctx.fillStyle = 'rgba(8, 12, 9, 0.9)';
-          drawRoundRect(ctx, xCenter - pillW / 2, yCenter + radius + 6, pillW, 30, 8);
-          ctx.fill();
-          ctx.strokeStyle = pObj ? `rgba(${accentRgb}, 0.55)` : 'rgba(255,255,255,0.2)';
-          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = accent;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(xCenter, yCenter - 14, avatarR, 0, Math.PI * 2);
           ctx.stroke();
 
-          ctx.fillStyle = pObj ? '#ffffff' : '#9aa79d';
-          ctx.fillText(displayName, xCenter, yCenter + radius + 28);
-          ctx.restore();
-        });
-      });
+          // Etiqueta nombre + dorsal
+          const pLabel = player
+            ? `${player.number ? '#' + player.number + ' ' : ''}${player.name.split(' ')[0]}`.toUpperCase()
+            : label;
+          ctx.font = '800 22px "Barlow Condensed", sans-serif';
+          const pillW = Math.min(185, Math.max(82, ctx.measureText(pLabel).width + 22));
+          ctx.fillStyle = 'rgba(8, 12, 9, 0.88)';
+          drawRoundRect(ctx, xCenter - pillW / 2, yCenter + 36, pillW, 30, 10);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(pLabel, xCenter, yCenter + 58);
+        }
+      }
 
-      // Banco de suplentes
-      const benchY = pitchY + pitchH + 22;
-      const benchH = 145;
-      ctx.fillStyle = 'rgba(15, 21, 17, 0.94)';
-      drawRoundRect(ctx, pitchX, benchY, pitchW, benchH, 24);
+      // Banco de suplentes debajo de la cancha
+      const benchY = fieldY + fieldH + 22;
+      const benchH = 155;
+      ctx.fillStyle = cardTop;
+      drawRoundRect(ctx, fieldX, benchY, fieldW, benchH, 24);
       ctx.fill();
-      ctx.strokeStyle = `rgba(${accentRgb}, 0.3)`;
+      ctx.strokeStyle = `rgba(${accentRgb}, 0.35)`;
       ctx.lineWidth = 2.5;
       ctx.stroke();
 
       ctx.fillStyle = accent;
-      ctx.font = '800 25px "Barlow Condensed", sans-serif';
-      ctx.fillText('BANCO DE SUPLENTES', W / 2, benchY + 42);
+      ctx.font = '800 24px "Barlow Condensed", sans-serif';
+      ctx.fillText('BANCO DE SUPLENTES', W / 2, benchY + 38);
 
-      const benchNames = bench
-        .filter(Boolean)
-        .map(id => players.find(p => String(p.id) === String(id)))
-        .filter(Boolean)
-        .map(p => `${p.number ? '#' + p.number + ' ' : ''}${p.name.toUpperCase()}`);
+      const benchNames = bench.map(id => {
+        const p = players.find(x => String(x.id) === String(id));
+        return p ? `${p.number ? '#' + p.number + ' ' : ''}${p.name}` : null;
+      }).filter(Boolean);
 
+      const benchTxt = benchNames.length ? benchNames.join('  ·  ') : 'Sin suplentes asignados';
+      const benchLines = wrapCanvasText(ctx, benchTxt, fieldW - 50).slice(0, 2);
       ctx.fillStyle = '#f4f7f3';
-      ctx.font = '700 27px "Barlow Condensed", sans-serif';
-      const benchText = benchNames.length ? benchNames.join('  ·  ') : 'A CONFIRMAR EN CANCHA';
-      const benchLines = wrapCanvasText(ctx, benchText, pitchW - 60).slice(0, 2);
+      ctx.font = '700 26px "Barlow Condensed", sans-serif';
       benchLines.forEach((line, idx) => {
-        ctx.fillText(line, W / 2, benchY + 84 + idx * 34);
+        ctx.fillText(line, W / 2, benchY + 80 + idx * 36);
       });
 
       drawFlyerFooter(ctx, W, safeBottom, accent);
       return new Promise(resolve => canvas.toBlob(resolve, 'image/png', 1.0));
     }
 
-    // 4. FLYER DE TABLA DE POSICIONES
-    function getLeagueStandingsForFlyer(leagueId, stage = 'apertura') {
+    async function generateTableStoryBlob(leagueId, stage = 'apertura', theme = currentStoryTheme) {
       const league = leagues.find(l => String(l.id) === String(leagueId)) || leagues[0];
-      if (!league) return { leagueName: 'LIGA OFICIAL', stageLabel: 'POSICIONES', rows: [] };
+      if (!league) return null;
+
+      const W = 1080, H = 1920;
+      const canvas = document.createElement('canvas');
+      canvas.width = W; canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      const [pitchBg, mjLogo] = await Promise.all([
+        loadImageCORS('cancha_fondo.jpg'),
+        loadImageCORS('logo_malajunta_transparente.png')
+      ]);
+
+      const { accent, accentRgb, cardTop, safeTop, safeBottom } = drawFlyerBaseBackground(ctx, W, H, theme, pitchBg, mjLogo);
 
       const apEnd = Number(league.apertura_end || 13);
       const clStart = Number(league.clausura_start || (apEnd + 1));
@@ -4627,161 +4645,126 @@ function syncLeagueStageInputs() {
           return tbl[key];
         };
         if (includeBase) {
-          (leagueBase || []).filter(b => String(b.league_id) === String(league.id)).forEach(b => {
+          leagueBase.filter(b => String(b.league_id) === String(league.id)).forEach(b => {
             const t = getT(b.team_name);
-            t.pj += Number(b.pj || 0); t.pg += Number(b.pg || 0); t.pe += Number(b.pe || 0);
-            t.pp += Number(b.pp || 0); t.gf += Number(b.gf || 0); t.gc += Number(b.gc || 0);
-            t.pts += Number(b.pts || 0);
+            t.pj += Number(b.pj || 0); t.pg += Number(b.pg || 0); t.pe += Number(b.pe || 0); t.pp += Number(b.pp || 0);
+            t.gf += Number(b.gf || 0); t.gc += Number(b.gc || 0); t.pts += Number(b.pts || 0);
           });
         }
         const h2h = {};
         matchList.forEach(m => {
-          const home = getT(m.home_team);
-          const away = getT(m.away_team);
+          const home = getT(m.home_team); const away = getT(m.away_team);
           const pairKey = [home.name.toLowerCase(), away.name.toLowerCase()].sort().join('__vs__');
           h2h[pairKey] = (h2h[pairKey] || 0) + 1;
           if (h2h[pairKey] > maxCrosses) return;
-          const hg = Number(m.home_goals), ag = Number(m.away_goals);
+          const hg = Number(m.home_goals); const ag = Number(m.away_goals);
           home.pj++; away.pj++; home.gf += hg; home.gc += ag; away.gf += ag; away.gc += hg;
           if (hg > ag) { home.pg++; home.pts += 3; away.pp++; }
           else if (ag > hg) { away.pg++; away.pts += 3; home.pp++; }
           else { home.pe++; away.pe++; home.pts += 1; away.pts += 1; }
         });
-        return Object.values(tbl)
-          .map(r => ({ ...r, dif: r.gf - r.gc }))
-          .sort((a, b) => b.pts - a.pts || b.dif - b.dif || b.gf - b.gf);
+        return Object.values(tbl).map(r => ({ ...r, dif: r.gf - r.gc }))
+          .sort((a, b) => b.pts - a.pts || b.dif - a.dif || b.gf - a.gf);
       };
 
-      const allLeagueMatches = (leagueMatches || []).filter(m => String(m.league_id) === String(league.id));
-      const aperturaMatches = allLeagueMatches.filter(m => Number(m.matchday || 1) <= apEnd);
-      const aperturaSorted = computeStandings(aperturaMatches, true, 2);
-      const promotedKeys = new Set(aperturaSorted.slice(0, 2).map(t => t.name.trim().toLowerCase()));
+      const allLM = leagueMatches.filter(m => String(m.league_id) === String(league.id));
+      const apSorted = computeStandings(allLM.filter(m => Number(m.matchday || 1) <= apEnd), true, 2);
+      const promotedKeys = new Set(apSorted.slice(0, 2).map(t => t.name.trim().toLowerCase()));
 
       let rows = [];
-      let stageLabel = 'TABLA ANUAL';
+      let stageTitle = 'TORNEO APERTURA';
       if (stage === 'apertura') {
-        rows = aperturaSorted;
-        stageLabel = `TORNEO APERTURA (F1 - F${apEnd})`;
+        rows = apSorted;
+        stageTitle = `APERTURA (F1 - F${apEnd})`;
       } else if (stage === 'clausura') {
-        const clausuraMatches = allLeagueMatches.filter(m => Number(m.matchday || 1) >= clStart);
-        rows = computeStandings(clausuraMatches, false, 2).filter(t => !promotedKeys.has(t.name.trim().toLowerCase()));
-        stageLabel = 'TORNEO CLAUSURA';
+        rows = computeStandings(allLM.filter(m => Number(m.matchday || 1) >= clStart), false, 2)
+          .filter(t => !promotedKeys.has(t.name.trim().toLowerCase()));
+        stageTitle = `CLAUSURA (F${clStart}+)`;
       } else {
-        rows = computeStandings(allLeagueMatches, true, 4);
-        stageLabel = 'TABLA ANUAL ACUMULADA';
+        rows = computeStandings(allLM, true, 4);
+        stageTitle = 'TABLA ANUAL';
       }
-
-      return { leagueName: (league.name || 'LIGA').toUpperCase(), stageLabel, rows };
-    }
-
-    async function generateTableStoryBlob(stage = 'apertura', theme = currentStoryTheme) {
-      const W = 1080, H = 1920;
-      const canvas = document.createElement('canvas');
-      canvas.width = W; canvas.height = H;
-      const ctx = canvas.getContext('2d');
-
-      const [pitchBg, mjLogo] = await Promise.all([
-        loadImageCORS('cancha_fondo.jpg'),
-        loadImageCORS('logo_malajunta_transparente.png')
-      ]);
-
-      const { accent, accentRgb, safeTop, safeBottom } = drawFlyerBaseBackground(ctx, W, H, theme, pitchBg, mjLogo);
-      const leagueId = leagues[0]?.id;
-      const { leagueName, stageLabel, rows } = getLeagueStandingsForFlyer(leagueId, stage);
 
       ctx.textAlign = 'center';
       ctx.fillStyle = accent;
-      ctx.font = '800 32px "Barlow Condensed", sans-serif';
-      ctx.fillText(`${leagueName} · ${stageLabel}`, W / 2, safeTop + 92);
+      ctx.font = '800 30px "Barlow Condensed", sans-serif';
+      ctx.fillText(`${(league.name || 'LIGA').toUpperCase()} · ${stageTitle}`, W / 2, safeTop + 92);
 
       ctx.fillStyle = '#f4f7f3';
-      ctx.font = '800 88px "Barlow Condensed", sans-serif';
-      ctx.fillText('TABLA DE POSICIONES', W / 2, safeTop + 182);
+      ctx.font = '800 86px "Barlow Condensed", sans-serif';
+      ctx.fillText('POSICIONES', W / 2, safeTop + 184);
 
-      const boxX = 84;
-      const boxY = safeTop + 225;
-      const boxW = W - 168;
-      const visibleRows = rows.slice(0, 12);
-      const headerH = 62;
-      const rowH = 82;
-      const boxH = headerH + Math.max(visibleRows.length, 1) * rowH + 20;
-
-      ctx.fillStyle = 'rgba(15, 21, 17, 0.95)';
-      drawRoundRect(ctx, boxX, boxY, boxW, boxH, 30);
+      const boxX = 76, boxY = safeTop + 228, boxW = W - 152, boxH = 1140;
+      ctx.fillStyle = cardTop;
+      drawRoundRect(ctx, boxX, boxY, boxW, boxH, 32);
       ctx.fill();
       ctx.strokeStyle = `rgba(${accentRgb}, 0.4)`;
       ctx.lineWidth = 3;
       ctx.stroke();
 
-      // Encabezados tabla
-      ctx.fillStyle = accent;
-      ctx.font = '800 24px "JetBrains Mono", monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText('#', boxX + 46, boxY + 42);
+      // Encabezado columnas
+      ctx.fillStyle = '#9aa79d';
+      ctx.font = '700 22px "JetBrains Mono", monospace';
       ctx.textAlign = 'left';
-      ctx.fillText('EQUIPO', boxX + 95, boxY + 42);
+      ctx.fillText('#', boxX + 26, boxY + 48);
+      ctx.fillText('EQUIPO', boxX + 84, boxY + 48);
       ctx.textAlign = 'center';
-      ctx.fillText('PJ', boxX + boxW - 255, boxY + 42);
-      ctx.fillText('DIF', boxX + boxW - 165, boxY + 42);
-      ctx.fillText('PTS', boxX + boxW - 68, boxY + 42);
+      ctx.fillText('PJ', boxX + boxW - 220, boxY + 48);
+      ctx.fillText('DIF', boxX + boxW - 135, boxY + 48);
+      ctx.fillStyle = accent;
+      ctx.fillText('PTS', boxX + boxW - 52, boxY + 48);
 
-      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(boxX + 24, boxY + headerH);
-      ctx.lineTo(boxX + boxW - 24, boxY + headerH);
-      ctx.stroke();
+      const maxRows = Math.min(rows.length, 12);
+      const rowH = (boxH - 76) / Math.max(maxRows, 1);
 
-      if (!visibleRows.length) {
-        ctx.fillStyle = '#9aa79d';
-        ctx.font = '700 32px "Barlow Condensed", sans-serif';
+      for (let i = 0; i < maxRows; i++) {
+        const r = rows[i];
+        const ry = boxY + 68 + i * rowH;
+        const isMJ = r.name.toLowerCase().includes('malajunta');
+
+        if (isMJ) {
+          ctx.fillStyle = `rgba(${accentRgb}, 0.18)`;
+          drawRoundRect(ctx, boxX + 14, ry, boxW - 28, rowH - 6, 12);
+          ctx.fill();
+          ctx.strokeStyle = accent;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        } else if (i % 2 === 1) {
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.025)';
+          drawRoundRect(ctx, boxX + 14, ry, boxW - 28, rowH - 6, 10);
+          ctx.fill();
+        }
+
+        const midY = ry + (rowH - 6) * 0.64;
+        ctx.textAlign = 'left';
+        ctx.fillStyle = isMJ ? accent : '#9aa79d';
+        ctx.font = '800 30px "Barlow Condensed", sans-serif';
+        ctx.fillText(String(i + 1), boxX + 28, midY);
+
+        ctx.fillStyle = isMJ ? '#ffffff' : '#e8eee9';
+        ctx.font = '800 30px "Barlow Condensed", sans-serif';
+        const teamDisp = r.name.length > 22 ? r.name.slice(0, 21) + '…' : r.name;
+        ctx.fillText(teamDisp, boxX + 84, midY);
+
         ctx.textAlign = 'center';
-        ctx.fillText('AÚN NO HAY PARTIDOS CARGADOS EN ESTA ETAPA', W / 2, boxY + 150);
-      } else {
-        visibleRows.forEach((r, idx) => {
-          const yRow = boxY + headerH + idx * rowH;
-          const isMJ = r.name.toLowerCase().includes('malajunta');
+        ctx.fillStyle = '#c5d0c7';
+        ctx.font = '700 25px "JetBrains Mono", monospace';
+        ctx.fillText(String(r.pj), boxX + boxW - 220, midY);
 
-          if (isMJ) {
-            ctx.fillStyle = `rgba(${accentRgb}, 0.2)`;
-            drawRoundRect(ctx, boxX + 14, yRow + 8, boxW - 28, rowH - 12, 14);
-            ctx.fill();
-            ctx.strokeStyle = accent;
-            ctx.lineWidth = 2;
-            ctx.stroke();
-          }
+        const difStr = r.dif > 0 ? `+${r.dif}` : String(r.dif);
+        ctx.fillStyle = r.dif > 0 ? '#a6e65b' : (r.dif < 0 ? '#ff6b6b' : '#9aa79d');
+        ctx.fillText(difStr, boxX + boxW - 135, midY);
 
-          ctx.textAlign = 'center';
-          ctx.fillStyle = idx === 0 ? '#d4af37' : (isMJ ? accent : '#9aa79d');
-          ctx.font = '800 30px "Barlow Condensed", sans-serif';
-          ctx.fillText(String(idx + 1), boxX + 46, yRow + 52);
-
-          ctx.textAlign = 'left';
-          ctx.fillStyle = isMJ ? accent : '#f4f7f3';
-          ctx.font = isMJ ? '800 34px "Barlow Condensed", sans-serif' : '700 32px "Barlow Condensed", sans-serif';
-          ctx.fillText(r.name.toUpperCase().slice(0, 22), boxX + 95, yRow + 53);
-
-          ctx.textAlign = 'center';
-          ctx.fillStyle = '#d0d7d2';
-          ctx.font = '700 28px "JetBrains Mono", monospace';
-          ctx.fillText(String(r.pj), boxX + boxW - 255, yRow + 52);
-
-          const difTxt = r.dif > 0 ? `+${r.dif}` : String(r.dif);
-          ctx.fillStyle = r.dif > 0 ? '#a6e65b' : (r.dif < 0 ? '#ff6b6b' : '#9aa79d');
-          ctx.fillText(difTxt, boxX + boxW - 165, yRow + 52);
-
-          ctx.fillStyle = isMJ ? accent : '#ffffff';
-          ctx.font = '800 38px "Barlow Condensed", sans-serif';
-          ctx.fillText(String(r.pts), boxX + boxW - 68, yRow + 55);
-        });
+        ctx.fillStyle = isMJ ? accent : '#ffffff';
+        ctx.font = '800 34px "Barlow Condensed", sans-serif';
+        ctx.fillText(String(r.pts), boxX + boxW - 52, midY);
       }
 
       drawFlyerFooter(ctx, W, safeBottom, accent);
       return new Promise(resolve => canvas.toBlob(resolve, 'image/png', 1.0));
     }
 
-    // 5. FLYER FIGURA / MVP O TOP GOLEADORES / ASISTIDORES
-    async function generateMvpStoryBlob(theme = currentStoryTheme) {
+    async function generateMvpOrRankingStoryBlob(opts = {}, theme = currentStoryTheme) {
       const W = 1080, H = 1920;
       const canvas = document.createElement('canvas');
       canvas.width = W; canvas.height = H;
@@ -4793,20 +4776,21 @@ function syncLeagueStageInputs() {
       ]);
 
       const { accent, accentRgb, cardTop, safeTop, safeBottom } = drawFlyerBaseBackground(ctx, W, H, theme, pitchBg, mjLogo);
-      const mode = currentFlyerState.mvpMode || 'player';
+
+      const mode = opts.mode || 'player';
+      const allGoals = getAllGoals();
 
       if (mode === 'top_scorers' || mode === 'top_assists') {
         const isGoals = mode === 'top_scorers';
         const counts = {};
-        getAllGoals().forEach(g => {
+        allGoals.forEach(g => {
           const id = isGoals ? g.scorer_id : g.assist_id;
           if (id) counts[id] = (counts[id] || 0) + 1;
         });
-        const topList = Object.entries(counts)
-          .map(([id, count]) => ({ player: players.find(p => String(p.id) === String(id)), id, count }))
-          .filter(x => x.player)
-          .sort((a, b) => b.count - a.count)
-          .slice(0, 5);
+        const ranked = Object.entries(counts)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 5)
+          .map(([id, val]) => ({ player: players.find(p => String(p.id) === String(id)), val }));
 
         ctx.textAlign = 'center';
         ctx.fillStyle = accent;
@@ -4815,182 +4799,130 @@ function syncLeagueStageInputs() {
 
         ctx.fillStyle = '#f4f7f3';
         ctx.font = '800 88px "Barlow Condensed", sans-serif';
-        ctx.fillText(isGoals ? 'TABLA DE GOLEADORES' : 'MÁXIMOS ASISTIDORES', W / 2, safeTop + 184);
+        ctx.fillText(isGoals ? 'TOP GOLEADORES' : 'TOP ASISTIDORES', W / 2, safeTop + 188);
 
-        const cardX = 88, cardY = safeTop + 240, cardW = W - 176;
-        const stepH = 185;
+        for (let i = 0; i < 5; i++) {
+          const item = ranked[i];
+          const rowY = safeTop + 250 + i * 205;
+          ctx.fillStyle = i === 0 ? `rgba(${accentRgb}, 0.16)` : cardTop;
+          drawRoundRect(ctx, 88, rowY, W - 176, 178, 28);
+          ctx.fill();
+          ctx.strokeStyle = i === 0 ? accent : `rgba(${accentRgb}, 0.28)`;
+          ctx.lineWidth = i === 0 ? 3.5 : 2;
+          ctx.stroke();
 
-        const photos = {};
-        await Promise.all(topList.map(async item => {
-          if (item.player?.photo_url) photos[item.id] = await loadImageCORS(item.player.photo_url);
-        }));
+          ctx.textAlign = 'left';
+          ctx.fillStyle = i === 0 ? accent : '#9aa79d';
+          ctx.font = '800 54px "Barlow Condensed", sans-serif';
+          ctx.fillText(`#${i + 1}`, 124, rowY + 106);
 
-        if (!topList.length) {
+          const p = item?.player;
+          const pName = (p?.name || 'SIN REGISTRO').toUpperCase();
+          const pPos = (p?.position || 'JUGADOR').toUpperCase();
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '800 44px "Barlow Condensed", sans-serif';
+          ctx.fillText(pName, 220, rowY + 86);
+
           ctx.fillStyle = '#9aa79d';
-          ctx.font = '700 36px "Barlow Condensed", sans-serif';
-          ctx.fillText('TODAVÍA NO HAY REGISTROS CARGADOS', W / 2, cardY + 180);
-        } else {
-          topList.forEach((item, idx) => {
-            const y = cardY + idx * (stepH + 18);
-            const isFirst = idx === 0;
-            ctx.fillStyle = isFirst ? cardTop : 'rgba(15, 21, 17, 0.94)';
-            drawRoundRect(ctx, cardX, y, cardW, stepH, 28);
-            ctx.fill();
-            ctx.strokeStyle = isFirst ? accent : `rgba(${accentRgb}, 0.28)`;
-            ctx.lineWidth = isFirst ? 3.5 : 2;
-            ctx.stroke();
+          ctx.font = '700 22px "JetBrains Mono", monospace';
+          ctx.fillText(pPos, 220, rowY + 128);
 
-            // Puesto
-            ctx.textAlign = 'center';
-            ctx.fillStyle = isFirst ? '#d4af37' : accent;
-            ctx.font = '800 52px "Barlow Condensed", sans-serif';
-            ctx.fillText(`#${idx + 1}`, cardX + 64, y + 110);
-
-            // Foto jugador
-            const cx = cardX + 175, cy = y + stepH / 2, r = 62;
-            ctx.save();
-            ctx.beginPath();
-            ctx.arc(cx, cy, r, 0, Math.PI * 2);
-            ctx.fillStyle = '#101812';
-            ctx.fill();
-            ctx.lineWidth = 3;
-            ctx.strokeStyle = isFirst ? accent : 'rgba(255,255,255,0.25)';
-            ctx.stroke();
-
-            if (photos[item.id]) {
-              ctx.clip();
-              const img = photos[item.id];
-              const s = Math.max((r * 2) / img.width, (r * 2) / img.height);
-              ctx.drawImage(img, cx - (img.width * s) / 2, cy - (img.height * s) / 2, img.width * s, img.height * s);
-            } else {
-              ctx.fillStyle = accent;
-              ctx.font = '800 48px "Barlow Condensed", sans-serif';
-              ctx.fillText(item.player.name.charAt(0).toUpperCase(), cx, cy + 16);
-            }
-            ctx.restore();
-
-            // Nombre y dorsal
-            ctx.textAlign = 'left';
-            ctx.fillStyle = '#ffffff';
-            ctx.font = '800 44px "Barlow Condensed", sans-serif';
-            ctx.fillText(item.player.name.toUpperCase().slice(0, 18), cardX + 265, y + 90);
-
-            ctx.fillStyle = '#9aa79d';
-            ctx.font = '700 25px "JetBrains Mono", monospace';
-            const meta = `${item.player.number ? '#' + item.player.number + ' · ' : ''}${(item.player.position || 'JUGADOR').toUpperCase()}`;
-            ctx.fillText(meta, cardX + 265, y + 130);
-
-            // Cantidad
-            ctx.textAlign = 'right';
-            ctx.fillStyle = isFirst ? accent : '#ffffff';
-            ctx.font = '800 72px "Barlow Condensed", sans-serif';
-            ctx.fillText(String(item.count), cardX + cardW - 42, y + 115);
-          });
+          ctx.textAlign = 'right';
+          ctx.fillStyle = accent;
+          ctx.font = '800 68px "Barlow Condensed", sans-serif';
+          const numVal = item ? item.val : 0;
+          ctx.fillText(`${numVal} ${isGoals ? 'GOL' : 'AST'}`, W - 124, rowY + 108);
         }
-
-        drawFlyerFooter(ctx, W, safeBottom, accent);
-        return new Promise(resolve => canvas.toBlob(resolve, 'image/png', 1.0));
-      }
-
-      // Modo Jugador Destacado / MVP
-      const p = players.find(x => String(x.id) === String(currentFlyerState.mvpPlayerId)) || players[0];
-      const pPhoto = p?.photo_url ? await loadImageCORS(p.photo_url) : null;
-      const allG = getAllGoals();
-      const pGoals = p ? allG.filter(g => String(g.scorer_id) === String(p.id)).length : 0;
-      const pAssists = p ? allG.filter(g => String(g.assist_id) === String(p.id)).length : 0;
-
-      ctx.textAlign = 'center';
-      ctx.fillStyle = accent;
-      ctx.font = '800 34px "Barlow Condensed", sans-serif';
-      ctx.fillText((currentFlyerState.mvpSubtitle || 'FIGURA DEL PARTIDO').toUpperCase(), W / 2, safeTop + 95);
-
-      ctx.fillStyle = '#f4f7f3';
-      ctx.font = '800 94px "Barlow Condensed", sans-serif';
-      ctx.fillText('EL MVP DEL MALA', W / 2, safeTop + 188);
-
-      // Tarjeta central con foto grande
-      const cardX = 94, cardY = safeTop + 240, cardW = W - 188, cardH = 980;
-      const cardGrad = ctx.createLinearGradient(cardX, cardY, cardX, cardY + cardH);
-      cardGrad.addColorStop(0, cardTop);
-      cardGrad.addColorStop(1, 'rgba(12, 17, 14, 0.96)');
-      ctx.fillStyle = cardGrad;
-      drawRoundRect(ctx, cardX, cardY, cardW, cardH, 38);
-      ctx.fill();
-      ctx.strokeStyle = accent;
-      ctx.lineWidth = 4;
-      ctx.stroke();
-
-      if (mjLogo) {
-        ctx.drawImage(mjLogo, cardX + 36, cardY + 36, 115, 115);
-      }
-
-      if (p && p.number != null) {
-        ctx.textAlign = 'right';
-        ctx.fillStyle = accent;
-        ctx.font = '800 92px "Barlow Condensed", sans-serif';
-        ctx.fillText(`#${p.number}`, cardX + cardW - 44, cardY + 120);
-      }
-
-      // Círculo foto jugador
-      const cx = W / 2, cy = cardY + 370, r = 215;
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.fillStyle = '#121c15';
-      ctx.fill();
-      ctx.lineWidth = 7;
-      ctx.strokeStyle = accent;
-      ctx.stroke();
-
-      if (pPhoto) {
-        ctx.clip();
-        const s = Math.max((r * 2) / pPhoto.width, (r * 2) / pPhoto.height);
-        ctx.drawImage(pPhoto, cx - (pPhoto.width * s) / 2, cy - (pPhoto.height * s) / 2, pPhoto.width * s, pPhoto.height * s);
       } else {
-        ctx.fillStyle = accent;
-        ctx.font = '800 180px "Barlow Condensed", sans-serif';
+        const player = players.find(p => String(p.id) === String(opts.playerId)) || players[0];
+        const gs = player ? allGoals.filter(g => String(g.scorer_id) === String(player.id)).length : 0;
+        const as = player ? allGoals.filter(g => String(g.assist_id) === String(player.id)).length : 0;
+        const subTitle = (opts.subtitle || 'FIGURA DEL PARTIDO').toUpperCase();
+
         ctx.textAlign = 'center';
-        ctx.fillText((p?.name || 'M').charAt(0).toUpperCase(), cx, cy + 62);
-      }
-      ctx.restore();
-
-      // Nombre y posición
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '800 76px "Barlow Condensed", sans-serif';
-      ctx.fillText((p?.name || 'JUGADOR').toUpperCase(), W / 2, cardY + 675);
-
-      ctx.fillStyle = accent;
-      ctx.font = '800 32px "JetBrains Mono", monospace';
-      ctx.fillText((p?.position || 'PLANTEL OFICIAL').toUpperCase(), W / 2, cardY + 725);
-
-      // Estadísticas de temporada del jugador
-      const statY = cardY + 775;
-      ctx.fillStyle = 'rgba(255,255,255,0.05)';
-      drawRoundRect(ctx, cardX + 48, statY, cardW - 96, 155, 24);
-      ctx.fill();
-
-      const cols = [
-        { label: 'GOLES', val: pGoals },
-        { label: 'ASISTENCIAS', val: pAssists },
-        { label: 'APORTES', val: pGoals + pAssists }
-      ];
-      cols.forEach((c, i) => {
-        const x = cardX + 48 + ((cardW - 96) / 3) * (i + 0.5);
         ctx.fillStyle = accent;
-        ctx.font = '800 62px "Barlow Condensed", sans-serif';
-        ctx.fillText(String(c.val), x, statY + 85);
-        ctx.fillStyle = '#9aa79d';
-        ctx.font = '700 22px "JetBrains Mono", monospace';
-        ctx.fillText(c.label, x, statY + 126);
-      });
+        ctx.font = '800 32px "Barlow Condensed", sans-serif';
+        ctx.fillText(subTitle, W / 2, safeTop + 92);
+
+        ctx.fillStyle = '#f4f7f3';
+        ctx.font = '800 84px "Barlow Condensed", sans-serif';
+        const nameLines = wrapCanvasText(ctx, (player?.name || 'JUGADOR').toUpperCase(), W - 140).slice(0, 2);
+        nameLines.forEach((line, idx) => {
+          ctx.fillText(line, W / 2, safeTop + 182 + idx * 78);
+        });
+
+        const photoBoxY = safeTop + 335;
+        const photoR = 230;
+        const photoCY = photoBoxY + photoR;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(W / 2, photoCY, photoR, 0, Math.PI * 2);
+        ctx.closePath();
+        ctx.fillStyle = cardTop;
+        ctx.fill();
+        ctx.clip();
+
+        let drew = false;
+        if (player && player.photo_url) {
+          const pImg = await loadImageCORS(player.photo_url);
+          if (pImg) {
+            const ratio = Math.max((photoR * 2) / pImg.width, (photoR * 2) / pImg.height);
+            const pw = pImg.width * ratio;
+            const ph = pImg.height * ratio;
+            ctx.drawImage(pImg, W / 2 - pw / 2, photoCY - photoR, pw, ph);
+            drew = true;
+          }
+        }
+        if (!drew && mjLogo) {
+          const ratio = Math.min(280 / mjLogo.width, 280 / mjLogo.height);
+          const mw = mjLogo.width * ratio, mh = mjLogo.height * ratio;
+          ctx.drawImage(mjLogo, W / 2 - mw / 2, photoCY - mh / 2, mw, mh);
+        }
+        ctx.restore();
+
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.arc(W / 2, photoCY, photoR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Badge dorsal + posición
+        const metaStr = `${player?.number ? '#' + player.number + ' · ' : ''}${(player?.position || 'PLANTEL').toUpperCase()}`;
+        ctx.fillStyle = accent;
+        ctx.font = '800 34px "Barlow Condensed", sans-serif';
+        ctx.fillText(metaStr, W / 2, photoBoxY + photoR * 2 + 56);
+
+        // Stats tarjeta inferior
+        const statY = photoBoxY + photoR * 2 + 95;
+        ctx.fillStyle = cardTop;
+        drawRoundRect(ctx, 88, statY, W - 176, 220, 32);
+        ctx.fill();
+        ctx.strokeStyle = `rgba(${accentRgb}, 0.4)`;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        const cols = [
+          { label: 'GOLES', val: gs },
+          { label: 'ASISTENCIAS', val: as },
+          { label: 'APORTES', val: gs + as }
+        ];
+        cols.forEach((c, idx) => {
+          const cx = 88 + ((W - 176) / 3) * (idx + 0.5);
+          ctx.fillStyle = accent;
+          ctx.font = '800 72px "Barlow Condensed", sans-serif';
+          ctx.fillText(String(c.val), cx, statY + 112);
+          ctx.fillStyle = '#9aa79d';
+          ctx.font = '700 22px "JetBrains Mono", monospace';
+          ctx.fillText(c.label, cx, statY + 162);
+        });
+      }
 
       drawFlyerFooter(ctx, W, safeBottom, accent);
       return new Promise(resolve => canvas.toBlob(resolve, 'image/png', 1.0));
     }
 
-    // 6. FLYER GOL / EN VIVO
-    async function generateLiveGoalStoryBlob(theme = currentStoryTheme) {
+    async function generateLiveAlertStoryBlob(opts = {}, theme = currentStoryTheme) {
       const W = 1080, H = 1920;
       const canvas = document.createElement('canvas');
       canvas.width = W; canvas.height = H;
@@ -5002,100 +4934,258 @@ function syncLeagueStageInputs() {
       ]);
 
       const { accent, accentRgb, cardTop, safeTop, safeBottom } = drawFlyerBaseBackground(ctx, W, H, theme, pitchBg, mjLogo);
-      const nextM = getNextMatch();
-      const p = currentFlyerState.livePlayerId ? players.find(x => String(x.id) === String(currentFlyerState.livePlayerId)) : null;
-      const pPhoto = p?.photo_url ? await loadImageCORS(p.photo_url) : null;
+
+      const player = players.find(p => String(p.id) === String(opts.playerId)) || null;
+      const headline = (opts.title || '¡GOOOOL DEL MALA!').toUpperCase();
+      const scoreTxt = (opts.score || '').trim().toUpperCase();
 
       ctx.textAlign = 'center';
       ctx.fillStyle = accent;
-      ctx.font = '800 34px "Barlow Condensed", sans-serif';
-      ctx.fillText(nextM ? `MALAJUNTA FC VS ${(nextM.opponent || 'RIVAL').toUpperCase()}` : 'MINUTO A MINUTO · EN VIVO', W / 2, safeTop + 95);
+      ctx.font = '800 32px "Barlow Condensed", sans-serif';
+      ctx.fillText('EN VIVO · MALAJUNTA FC', W / 2, safeTop + 92);
 
-      const headline = (currentFlyerState.liveTitle || '¡GOOOOL DEL MALA!').toUpperCase();
       ctx.fillStyle = '#ffffff';
-      ctx.font = '800 102px "Barlow Condensed", sans-serif';
-      const titleLines = wrapCanvasText(ctx, headline, W - 160).slice(0, 2);
+      ctx.font = '800 96px "Barlow Condensed", sans-serif';
+      const titleLines = wrapCanvasText(ctx, headline, W - 120).slice(0, 2);
       titleLines.forEach((line, idx) => {
-        ctx.fillText(line, W / 2, safeTop + 205 + idx * 105);
+        ctx.fillText(line, W / 2, safeTop + 194 + idx * 88);
       });
 
-      const cardX = 94, cardY = safeTop + 360, cardW = W - 188, cardH = 820;
+      const cardY = safeTop + 395;
       ctx.fillStyle = cardTop;
-      drawRoundRect(ctx, cardX, cardY, cardW, cardH, 38);
+      drawRoundRect(ctx, 88, cardY, W - 176, 680, 36);
       ctx.fill();
       ctx.strokeStyle = accent;
       ctx.lineWidth = 4;
       ctx.stroke();
 
-      const cx = W / 2, cy = cardY + 295, r = 185;
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.fillStyle = '#111a14';
-      ctx.fill();
-      ctx.lineWidth = 6;
-      ctx.strokeStyle = accent;
-      ctx.stroke();
-
-      if (pPhoto) {
-        ctx.clip();
-        const s = Math.max((r * 2) / pPhoto.width, (r * 2) / pPhoto.height);
-        ctx.drawImage(pPhoto, cx - (pPhoto.width * s) / 2, cy - (pPhoto.height * s) / 2, pPhoto.width * s, pPhoto.height * s);
-      } else if (mjLogo) {
-        const s = Math.min(280 / mjLogo.width, 280 / mjLogo.height);
-        ctx.drawImage(mjLogo, cx - (mjLogo.width * s) / 2, cy - (mjLogo.height * s) / 2, mjLogo.width * s, mjLogo.height * s);
+      let drewPhoto = false;
+      if (player && player.photo_url) {
+        const pImg = await loadImageCORS(player.photo_url);
+        if (pImg) {
+          const r = 175;
+          const cy = cardY + 225;
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(W / 2, cy, r, 0, Math.PI * 2);
+          ctx.clip();
+          const ratio = Math.max((r * 2) / pImg.width, (r * 2) / pImg.height);
+          const pw = pImg.width * ratio, ph = pImg.height * ratio;
+          ctx.drawImage(pImg, W / 2 - pw / 2, cy - r, pw, ph);
+          ctx.restore();
+          ctx.strokeStyle = accent;
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.arc(W / 2, cy, r, 0, Math.PI * 2);
+          ctx.stroke();
+          drewPhoto = true;
+        }
       }
-      ctx.restore();
+      if (!drewPhoto && mjLogo) {
+        const ratio = Math.min(280 / mjLogo.width, 280 / mjLogo.height);
+        const mw = mjLogo.width * ratio, mh = mjLogo.height * ratio;
+        ctx.drawImage(mjLogo, W / 2 - mw / 2, cardY + 85, mw, mh);
+      }
 
-      if (p) {
+      if (player) {
         ctx.fillStyle = '#ffffff';
-        ctx.font = '800 68px "Barlow Condensed", sans-serif';
-        ctx.fillText(`${p.number ? '#' + p.number + ' ' : ''}${p.name.toUpperCase()}`, W / 2, cardY + 565);
+        ctx.font = '800 64px "Barlow Condensed", sans-serif';
+        ctx.fillText(player.name.toUpperCase(), W / 2, cardY + 475);
       }
 
-      if (currentFlyerState.liveScore) {
-        ctx.fillStyle = `rgba(${accentRgb}, 0.18)`;
-        drawRoundRect(ctx, W / 2 - 220, cardY + 625, 440, 110, 26);
-        ctx.fill();
-        ctx.strokeStyle = accent;
-        ctx.lineWidth = 3;
-        ctx.stroke();
-
+      if (scoreTxt) {
         ctx.fillStyle = accent;
-        ctx.font = '800 64px "Barlow Condensed", sans-serif';
-        ctx.fillText(currentFlyerState.liveScore.toUpperCase(), W / 2, cardY + 702);
+        ctx.font = '800 56px "Barlow Condensed", sans-serif';
+        ctx.fillText(scoreTxt, W / 2, cardY + 565);
+      } else {
+        ctx.fillStyle = accent;
+        ctx.font = '800 44px "Barlow Condensed", sans-serif';
+        ctx.fillText('VAMOS MALAJUNTA CARAJO', W / 2, cardY + 565);
       }
 
       drawFlyerFooter(ctx, W, safeBottom, accent);
       return new Promise(resolve => canvas.toBlob(resolve, 'image/png', 1.0));
     }
 
-    // DISPATCHER UNIFICADO PARA EL MODAL DE FLYERS
-    async function generateFlyerByType(type, theme = currentStoryTheme) {
-      if (type === 'post') return generatePostMatchStoryBlob(currentFlyerState.matchId, theme);
-      if (type === 'lineup') return generateLineupStoryBlob(theme);
-      if (type === 'table') return generateTableStoryBlob(currentFlyerState.tableStage || 'apertura', theme);
-      if (type === 'mvp') return generateMvpStoryBlob(theme);
-      if (type === 'live') return generateLiveGoalStoryBlob(theme);
-      return generateNextMatchStoryBlob(theme);
+    async function generateTournamentStoryBlob(tournamentId = null, theme = currentStoryTheme) {
+      const targetTournament = tournamentId
+        ? tournaments.find(x => String(x.id) === String(tournamentId))
+        : (tournaments.find(x => String(x.id) === String(activeTournamentId)) || tournaments[0] || null);
+
+      const W = 1080, H = 1920;
+      const canvas = document.createElement('canvas');
+      canvas.width = W; canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      const [pitchBg, mjLogo] = await Promise.all([
+        loadImageCORS('cancha_fondo.jpg'),
+        loadImageCORS('logo_malajunta_transparente.png')
+      ]);
+
+      const { accent, accentRgb, cardTop, safeTop, safeBottom } = drawFlyerBaseBackground(ctx, W, H, theme, pitchBg, mjLogo);
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = accent;
+      ctx.font = '800 32px "Barlow Condensed", sans-serif';
+
+      if (targetTournament) {
+        const teams = tournamentTeams.filter(x => String(x.tournament_id) === String(targetTournament.id));
+        const tMatches = tournamentMatches.filter(x => String(x.tournament_id) === String(targetTournament.id));
+        const playedCount = tMatches.filter(x => x.status === 'Jugado').length;
+        const champion = tournamentChampion(targetTournament);
+        const seasonTxt = targetTournament.season ? `TEMPORADA ${String(targetTournament.season).toUpperCase()} · ` : '';
+        ctx.fillText(`${seasonTxt}${(targetTournament.status || 'EN CURSO').toUpperCase()}`, W / 2, safeTop + 92);
+
+        ctx.fillStyle = '#f4f7f3';
+        ctx.font = '800 86px "Barlow Condensed", sans-serif';
+        const titleLines = wrapCanvasText(ctx, (targetTournament.name || 'CAMPEONATO').toUpperCase(), W - 140).slice(0, 2);
+        titleLines.forEach((line, idx) => {
+          ctx.fillText(line, W / 2, safeTop + 184 + idx * 80);
+        });
+
+        const cardY = safeTop + 365;
+        ctx.fillStyle = cardTop;
+        drawRoundRect(ctx, 88, cardY, W - 176, 720, 36);
+        ctx.fill();
+        ctx.strokeStyle = `rgba(${accentRgb}, 0.45)`;
+        ctx.lineWidth = 3.5;
+        ctx.stroke();
+
+        if (mjLogo) {
+          const ratio = Math.min(220 / mjLogo.width, 220 / mjLogo.height);
+          const mw = mjLogo.width * ratio, mh = mjLogo.height * ratio;
+          ctx.drawImage(mjLogo, W / 2 - mw / 2, cardY + 52, mw, mh);
+        }
+
+        const statusBanner = champion
+          ? `🏆 CAMPEÓN: ${champion.name.toUpperCase()}`
+          : ((targetTournament.status || '').toLowerCase() === 'suspendido' ? '⏸️ CAMPEONATO SUSPENDIDO' : '⚽ CAMPEONATO EN DISPUTA');
+
+        ctx.fillStyle = champion ? '#d4af37' : accent;
+        ctx.font = '800 44px "Barlow Condensed", sans-serif';
+        const bannerLines = wrapCanvasText(ctx, statusBanner, W - 240).slice(0, 2);
+        bannerLines.forEach((line, idx) => {
+          ctx.fillText(line, W / 2, cardY + 335 + idx * 48);
+        });
+
+        const stats = [
+          { label: 'EQUIPOS', val: teams.length },
+          { label: 'PARTIDOS', val: tMatches.length },
+          { label: 'JUGADOS', val: playedCount }
+        ];
+        stats.forEach((s, idx) => {
+          const cx = 88 + ((W - 176) / 3) * (idx + 0.5);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '800 72px "Barlow Condensed", sans-serif';
+          ctx.fillText(String(s.val), cx, cardY + 525);
+          ctx.fillStyle = '#9aa79d';
+          ctx.font = '700 22px "JetBrains Mono", monospace';
+          ctx.fillText(s.label, cx, cardY + 575);
+        });
+      } else {
+        ctx.fillText('COPAS Y CAMPEONATOS · MALAJUNTA FC', W / 2, safeTop + 92);
+        ctx.fillStyle = '#f4f7f3';
+        ctx.font = '800 88px "Barlow Condensed", sans-serif';
+        ctx.fillText('TORNEOS', W / 2, safeTop + 188);
+
+        const activeList = tournaments.filter(t => !tournamentChampion(t) && (t.status || '').toLowerCase() !== 'suspendido').slice(0, 4);
+        const listToShow = activeList.length ? activeList : tournaments.slice(0, 4);
+
+        if (listToShow.length) {
+          listToShow.forEach((t, idx) => {
+            const ry = safeTop + 260 + idx * 215;
+            ctx.fillStyle = cardTop;
+            drawRoundRect(ctx, 88, ry, W - 176, 185, 28);
+            ctx.fill();
+            ctx.strokeStyle = `rgba(${accentRgb}, 0.35)`;
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '800 44px "Barlow Condensed", sans-serif';
+            ctx.fillText(`🏆 ${(t.name || 'TORNEO').toUpperCase()}`, 124, ry + 78);
+
+            const tTeams = tournamentTeams.filter(x => String(x.tournament_id) === String(t.id)).length;
+            ctx.fillStyle = '#9aa79d';
+            ctx.font = '700 22px "JetBrains Mono", monospace';
+            ctx.fillText(`${t.season ? 'TEMP. ' + String(t.season).toUpperCase() + ' · ' : ''}${tTeams} EQUIPOS · ${(t.status || 'EN CURSO').toUpperCase()}`, 124, ry + 132);
+            ctx.textAlign = 'center';
+          });
+        } else {
+          ctx.fillStyle = '#9aa79d';
+          ctx.font = '700 34px "Barlow Condensed", sans-serif';
+          ctx.fillText('SIN CAMPEONATOS CARGADOS AÚN', W / 2, safeTop + 620);
+        }
+      }
+
+      drawFlyerFooter(ctx, W, safeBottom, accent);
+      return new Promise(resolve => canvas.toBlob(resolve, 'image/png', 1.0));
     }
 
-    function getFlyerMeta(type) {
-      const map = {
-        next: { title: '📲 Flyer Día de Partido (1080×1920)', prefix: 'MalaJunta_DiaDePartido_' },
-        post: { title: '📲 Flyer Resultado Final (1080×1920)', prefix: 'MalaJunta_Resultado_' },
-        lineup: { title: '📲 Flyer Formación Titular (1080×1920)', prefix: 'MalaJunta_Formacion_' },
-        table: { title: '📲 Flyer Tabla de Posiciones (1080×1920)', prefix: 'MalaJunta_Tabla_' },
-        mvp: { title: '📲 Flyer Figura / Goleadores (1080×1920)', prefix: 'MalaJunta_Destacado_' },
-        live: { title: '📲 Flyer Gol / En Vivo (1080×1920)', prefix: 'MalaJunta_EnVivo_' }
-      };
-      return map[type] || map.next;
-    }
-
-    async function openFlyerModal(type = 'next', options = {}) {
+    function openTournamentFlyerModal(tournamentId) {
       if (!isLoggedAdmin) return;
-      currentFlyerState = { ...currentFlyerState, ...options, type };
-      activeStoryConfig = { mode: type, matchId: currentFlyerState.matchId };
+      renderCustomFlyerModal({ type: 'tournament', tournamentId: String(tournamentId) }, '📲 Flyer Campeonato IG');
+    }
+
+    function openTournamentsOverviewFlyerModal() {
+      if (!isLoggedAdmin) return;
+      renderCustomFlyerModal({ type: 'tournament', tournamentId: null }, '📲 Flyer Campeonatos IG');
+    }
+
+    function openTournamentMatchFlyerModal(tournamentMatchId) {
+      if (!isLoggedAdmin) return;
+      const unifiedId = String(tournamentMatchId).startsWith('t_')
+        ? String(tournamentMatchId)
+        : 't_' + String(tournamentMatchId);
+      renderCustomFlyerModal({ type: 'post', matchId: unifiedId }, '📲 Flyer Partido Torneo IG');
+    }
+
+    async function generateFlyerBySpec(spec, theme = currentStoryTheme) {
+      if (!spec || !spec.type) return null;
+      if (spec.type === 'next') return generateNextMatchStoryBlob(theme);
+      if (spec.type === 'post') return generatePostMatchStoryBlob(spec.matchId, theme);
+      if (spec.type === 'lineup') return generateLineupStoryBlob(theme);
+      if (spec.type === 'table') return generateTableStoryBlob(spec.leagueId, spec.stage || 'apertura', theme);
+      if (spec.type === 'tournament') return generateTournamentStoryBlob(spec.tournamentId || null, theme);
+      if (spec.type === 'mvp') return generateMvpOrRankingStoryBlob(spec, theme);
+      if (spec.type === 'live') return generateLiveAlertStoryBlob(spec, theme);
+      return null;
+    }
+
+    let customFlyerSpec = null;
+
+    async function refreshCustomFlyerPreview(theme) {
+      if (theme) currentStoryTheme = theme;
+      const btnGreen = document.getElementById('btn-theme-green');
+      const btnGold = document.getElementById('btn-theme-gold');
+      if (btnGreen && btnGold) {
+        btnGreen.style.borderColor = currentStoryTheme === 'green' ? 'var(--green)' : 'var(--line)';
+        btnGreen.style.background = currentStoryTheme === 'green' ? 'rgba(166,230,91,0.18)' : 'var(--panel2)';
+        btnGold.style.borderColor = currentStoryTheme === 'gold' ? 'var(--gold)' : 'var(--line)';
+        btnGold.style.background = currentStoryTheme === 'gold' ? 'rgba(212,175,55,0.2)' : 'var(--panel2)';
+      }
+
+      const blob = await generateFlyerBySpec(customFlyerSpec, currentStoryTheme);
+      if (!blob) return;
+
+      if (currentStoryUrl) URL.revokeObjectURL(currentStoryUrl);
+      currentStoryBlob = blob;
+      currentStoryUrl = URL.createObjectURL(blob);
+
+      const fileName = `MalaJunta_Flyer_${customFlyerSpec.type}_${currentStoryTheme}_Story.png`;
+      const imgEl = document.getElementById('story-preview-img-el');
+      const dlEl = document.getElementById('story-download-link');
+      if (imgEl) imgEl.src = currentStoryUrl;
+      if (dlEl) {
+        dlEl.href = currentStoryUrl;
+        dlEl.download = fileName;
+      }
+    }
+
+    async function renderCustomFlyerModal(spec, titleText = '📲 Placa Historia IG') {
+      if (!isLoggedAdmin) return;
+      customFlyerSpec = spec;
 
       let modal = document.getElementById('ig-story-modal');
       if (!modal) {
@@ -5105,39 +5195,37 @@ function syncLeagueStageInputs() {
         document.body.appendChild(modal);
       }
 
-      modal.innerHTML = `<div style="color:var(--green); font-weight:800; font-size:15px;">⏳ Diseñando flyer 9:16 para Instagram...</div>`;
+      modal.innerHTML = `<div style="color:var(--green); font-weight:800; font-size:15px;">⏳ Generando placa 9:16 para Instagram...</div>`;
       modal.classList.remove('hide');
 
-      const blob = await generateFlyerByType(type, currentStoryTheme);
+      const blob = await generateFlyerBySpec(spec, currentStoryTheme);
       if (!blob) {
         modal.classList.add('hide');
-        return alert('No se pudo generar el flyer. Verificá que haya datos cargados.');
+        return alert('No se pudo generar la placa con los datos seleccionados.');
       }
 
       if (currentStoryUrl) URL.revokeObjectURL(currentStoryUrl);
       currentStoryBlob = blob;
       currentStoryUrl = URL.createObjectURL(blob);
-
-      const meta = getFlyerMeta(type);
-      const fileName = `${meta.prefix}${currentStoryTheme}_Story.png`;
+      const fileName = `MalaJunta_Flyer_${spec.type}_${currentStoryTheme}_Story.png`;
 
       modal.innerHTML = `
         <div style="display:flex; flex-direction:column; align-items:center; gap:10px; width:100%; max-width:380px;">
           <div style="display:flex; justify-content:space-between; align-items:center; width:100%;">
-            <span style="font-weight:900; color:var(--green); font-size:14px;">${meta.title}</span>
+            <span style="font-weight:900; color:var(--green); font-size:14px;">${titleText} (1080×1920)</span>
             <button onclick="document.getElementById('ig-story-modal').classList.add('hide')" style="background:var(--panel2); color:var(--white); border:1px solid var(--line); border-radius:8px; padding:5px 10px; font-weight:bold; cursor:pointer;">✕ Cerrar</button>
           </div>
 
           <div style="display:flex; gap:8px; width:100%;">
-            <button id="btn-theme-green" onclick="refreshActiveStoryPreview('green')" style="flex:1; padding:7px; border-radius:9px; border:1px solid ${currentStoryTheme === 'green' ? 'var(--green)' : 'var(--line)'}; background:${currentStoryTheme === 'green' ? 'rgba(166,230,91,0.18)' : 'var(--panel2)'}; color:var(--green); font-size:11.5px; font-weight:800; cursor:pointer;">
+            <button id="btn-theme-green" onclick="refreshCustomFlyerPreview('green')" style="flex:1; padding:7px; border-radius:9px; border:1px solid ${currentStoryTheme === 'green' ? 'var(--green)' : 'var(--line)'}; background:${currentStoryTheme === 'green' ? 'rgba(166,230,91,0.18)' : 'var(--panel2)'}; color:var(--green); font-size:11.5px; font-weight:800; cursor:pointer;">
               🟢 Nocturno Verde
             </button>
-            <button id="btn-theme-gold" onclick="refreshActiveStoryPreview('gold')" style="flex:1; padding:7px; border-radius:9px; border:1px solid ${currentStoryTheme === 'gold' ? 'var(--gold)' : 'var(--line)'}; background:${currentStoryTheme === 'gold' ? 'rgba(212,175,55,0.2)' : 'var(--panel2)'}; color:var(--gold); font-size:11.5px; font-weight:800; cursor:pointer;">
+            <button id="btn-theme-gold" onclick="refreshCustomFlyerPreview('gold')" style="flex:1; padding:7px; border-radius:9px; border:1px solid ${currentStoryTheme === 'gold' ? 'var(--gold)' : 'var(--line)'}; background:${currentStoryTheme === 'gold' ? 'rgba(212,175,55,0.2)' : 'var(--panel2)'}; color:var(--gold); font-size:11.5px; font-weight:800; cursor:pointer;">
               👑 Clásico Dorado
             </button>
           </div>
 
-          <img id="story-preview-img-el" src="${currentStoryUrl}" alt="Flyer Instagram" class="story-preview-img" style="max-height:63vh;">
+          <img id="story-preview-img-el" src="${currentStoryUrl}" alt="Placa Instagram" class="story-preview-img" style="max-height:63vh;">
 
           <div style="display:flex; gap:8px; width:100%;">
             <button id="btn-share-ig-native" class="btn-action" style="flex:1; background:linear-gradient(135deg, #e1306c, #f77737); color:#fff; margin:0;">
@@ -5155,14 +5243,14 @@ function syncLeagueStageInputs() {
 
       document.getElementById('btn-share-ig-native')?.addEventListener('click', async () => {
         const activeBlob = currentStoryBlob || blob;
-        const activeName = `${meta.prefix}${currentStoryTheme}_Story.png`;
+        const activeName = `MalaJunta_Flyer_${spec.type}_${currentStoryTheme}_Story.png`;
         const file = new File([activeBlob], activeName, { type: 'image/png' });
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
           try {
             await navigator.share({
               files: [file],
-              title: 'MalaJunta FC',
-              text: 'MalaJunta FC · La redonda no se mancha'
+              title: `MalaJunta FC · ${titleText}`,
+              text: `MalaJunta FC (${currentStoryTheme})`
             });
           } catch (err) {
             if (err.name !== 'AbortError') alert('No se pudo abrir el menú de compartir. Usá el botón Descargar.');
@@ -5172,891 +5260,526 @@ function syncLeagueStageInputs() {
           a.href = currentStoryUrl || URL.createObjectURL(activeBlob);
           a.download = activeName;
           a.click();
-          alert('✅ Flyer descargado en tu galería. Subilo directo a tu historia de Instagram.');
+          alert('✅ Imagen descargada en tu galería. Subila directo a tu historia de Instagram.');
         }
       });
     }
 
     function openLineupFlyerModal() {
       if (!isLoggedAdmin) return;
-      openFlyerModal('lineup');
+      renderCustomFlyerModal({ type: 'lineup' }, '📲 Flyer 11 Titular IG');
     }
 
     function openTableFlyerModal(leagueId) {
       if (!isLoggedAdmin) return;
       const stage = leagueStageFilter[leagueId] || 'apertura';
-      openFlyerModal('table', { tableStage: stage });
+      renderCustomFlyerModal({ type: 'table', leagueId, stage }, '📲 Flyer Tabla Posiciones IG');
+    }
+
+    function populateFlyerStudioSelects() {
+      const postSel = document.getElementById('dt-flyer-post-match');
+      if (postSel) {
+        const played = getAllMalaJuntaMatches()
+          .filter(m => m.status === 'Jugado')
+          .sort((a, b) => new Date(b.match_date || 0) - new Date(a.match_date || 0));
+        postSel.innerHTML = played.length
+          ? played.map(m => `<option value="${m.id}">vs ${esc(m.opponent)} (${m.goals_for}-${m.goals_against}) · ${date(m.match_date)}</option>`).join('')
+          : '<option value="">Sin partidos jugados</option>';
+      }
+
+      const tourneySel = document.getElementById('dt-flyer-tournament-select');
+      if (tourneySel) {
+        tourneySel.innerHTML = tournaments.length
+          ? `<option value="">-- Resumen de todos los campeonatos --</option>` +
+            tournaments.map(t => `<option value="${t.id}">${esc(t.name)} (${esc(t.status || 'En curso')})</option>`).join('')
+          : '<option value="">Sin campeonatos cargados</option>';
+      }
+
+      const sortedPlayers = [...players].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+      const pOpts = sortedPlayers.map(p => `<option value="${p.id}">${p.number ? '#' + p.number + ' ' : ''}${esc(p.name)}</option>`).join('');
+
+      const mvpPlayer = document.getElementById('dt-flyer-mvp-player');
+      if (mvpPlayer) mvpPlayer.innerHTML = pOpts || '<option value="">Sin jugadores</option>';
+
+      const livePlayer = document.getElementById('dt-flyer-live-player');
+      if (livePlayer) livePlayer.innerHTML = `<option value="">-- Sin jugador específico --</option>` + pOpts;
     }
 
     function onFlyerStudioTypeChange() {
       const type = document.getElementById('dt-flyer-type')?.value || 'next';
-      ['next', 'post', 'lineup', 'table', 'mvp', 'live'].forEach(k => {
+      ['next', 'post', 'lineup', 'table', 'tournament', 'mvp', 'live'].forEach(k => {
         const el = document.getElementById(`flyer-opts-${k}`);
         if (el) el.classList.toggle('hide', k !== type);
       });
+      populateFlyerStudioSelects();
     }
 
     function generateFlyerFromStudio() {
-      if (!isLoggedAdmin) return;
+      if (!isLoggedAdmin) return alert('Iniciá sesión como DT para generar flyers.');
       const type = document.getElementById('dt-flyer-type')?.value || 'next';
+
       if (type === 'next') {
-        return openFlyerModal('next');
-      }
-      if (type === 'post') {
+        renderCustomFlyerModal({ type: 'next' }, '📲 Día de Partido IG');
+      } else if (type === 'post') {
         const matchId = document.getElementById('dt-flyer-post-match')?.value;
         if (!matchId) return alert('Elegí un partido jugado.');
-        return openFlyerModal('post', { matchId });
-      }
-      if (type === 'lineup') {
-        return openFlyerModal('lineup');
-      }
-      if (type === 'table') {
-        const tableStage = document.getElementById('dt-flyer-table-stage')?.value || 'apertura';
-        return openFlyerModal('table', { tableStage });
-      }
-      if (type === 'mvp') {
-        const mvpMode = document.getElementById('dt-flyer-mvp-mode')?.value || 'player';
-        const mvpPlayerId = document.getElementById('dt-flyer-mvp-player')?.value || null;
-        const mvpSubtitle = document.getElementById('dt-flyer-mvp-subtitle')?.value || 'FIGURA DEL PARTIDO';
-        return openFlyerModal('mvp', { mvpMode, mvpPlayerId, mvpSubtitle });
-      }
-      if (type === 'live') {
-        const liveTitle = document.getElementById('dt-flyer-live-title')?.value || '¡GOOOOL DEL MALA!';
-        const livePlayerId = document.getElementById('dt-flyer-live-player')?.value || null;
-        const liveScore = document.getElementById('dt-flyer-live-score')?.value || '';
-        return openFlyerModal('live', { liveTitle, livePlayerId, liveScore });
+        renderCustomFlyerModal({ type: 'post', matchId }, '📲 Resultado Final IG');
+      } else if (type === 'lineup') {
+        renderCustomFlyerModal({ type: 'lineup' }, '📲 11 Titular IG');
+      } else if (type === 'table') {
+        const leagueId = leagues[0]?.id;
+        const stage = document.getElementById('dt-flyer-table-stage')?.value || 'apertura';
+        if (!leagueId) return alert('No hay liga cargada.');
+        renderCustomFlyerModal({ type: 'table', leagueId, stage }, '📲 Tabla de Posiciones IG');
+      } else if (type === 'tournament') {
+        const tournamentId = document.getElementById('dt-flyer-tournament-select')?.value || null;
+        renderCustomFlyerModal({ type: 'tournament', tournamentId }, '📲 Campeonato IG');
+      } else if (type === 'mvp') {
+        const mode = document.getElementById('dt-flyer-mvp-mode')?.value || 'player';
+        const playerId = document.getElementById('dt-flyer-mvp-player')?.value || null;
+        const subtitle = document.getElementById('dt-flyer-mvp-subtitle')?.value || 'FIGURA DEL PARTIDO';
+        renderCustomFlyerModal({ type: 'mvp', mode, playerId, subtitle }, '📲 Destacados / Ranking IG');
+      } else if (type === 'live') {
+        const title = document.getElementById('dt-flyer-live-title')?.value || '¡GOOOOL DEL MALA!';
+        const playerId = document.getElementById('dt-flyer-live-player')?.value || null;
+        const score = document.getElementById('dt-flyer-live-score')?.value || '';
+        renderCustomFlyerModal({ type: 'live', title, playerId, score }, '📲 Placa En Vivo IG');
       }
     }
 
-    async function refreshActiveStoryPreview(theme) {
-      if (theme) currentStoryTheme = theme;
-      const type = currentFlyerState.type || activeStoryConfig.mode || 'next';
-
-      const btnGreen = document.getElementById('btn-theme-green');
-      const btnGold = document.getElementById('btn-theme-gold');
-      if (btnGreen && btnGold) {
-        btnGreen.style.borderColor = currentStoryTheme === 'green' ? 'var(--green)' : 'var(--line)';
-        btnGreen.style.background = currentStoryTheme === 'green' ? 'rgba(166,230,91,0.18)' : 'var(--panel2)';
-        btnGold.style.borderColor = currentStoryTheme === 'gold' ? 'var(--gold)' : 'var(--line)';
-        btnGold.style.background = currentStoryTheme === 'gold' ? 'rgba(212,175,55,0.2)' : 'var(--panel2)';
-      }
-
-      const blob = await generateFlyerByType(type, currentStoryTheme);
-      if (!blob) return;
-
-      if (currentStoryUrl) URL.revokeObjectURL(currentStoryUrl);
-      currentStoryBlob = blob;
-      currentStoryUrl = URL.createObjectURL(blob);
-
-      const meta = getFlyerMeta(type);
-      const fileName = `${meta.prefix}${currentStoryTheme}_Story.png`;
-      const imgEl = document.getElementById('story-preview-img-el');
-      const dlEl = document.getElementById('story-download-link');
-      if (imgEl) imgEl.src = currentStoryUrl;
-      if (dlEl) {
-        dlEl.href = currentStoryUrl;
-        dlEl.download = fileName;
+    function syncFlyerButtonsVisibility() {
+      document.body.classList.toggle('is-dt-admin', Boolean(isLoggedAdmin));
+      document.querySelectorAll('.flyer-admin-only').forEach(el => {
+        el.classList.toggle('hide', !isLoggedAdmin);
+      });
+      if (isLoggedAdmin) {
+        onFlyerStudioTypeChange();
       }
     }
 
     function shareNextMatchWhatsApp() {
       const m = getNextMatch();
-      if (!m) return;
+      if (!m) return alert('No hay un próximo partido programado.');
 
-      // Calcula el nombre del día (Sábado, Domingo, etc.) con mayúscula inicial
-      let diaSemana = 'Partido';
-      if (m.match_date) {
-        const d = new Date(m.match_date + 'T00:00:00');
-        const nombreDia = d.toLocaleDateString('es-AR', { weekday: 'long' });
-        diaSemana = nombreDia.charAt(0).toUpperCase() + nombreDia.slice(1);
-      }
+      const h2h = getHeadToHead(m.opponent);
+      const h2hText = h2h.total > 0 
+        ? `\n📊 *Historial previo:* ${h2h.wins}G · ${h2h.draws}E · ${h2h.losses}P` 
+        : '';
 
-      const hora = m.match_time ? ` ${String(m.match_time).slice(0, 5)}hs` : '';
-      const cancha = m.venue ? `_${m.venue}_` : '_Cancha a confirmar_';
+      const text = `⚽ *MALA JUNTA FC - PRÓXIMO PARTIDO* ⚽\n\n` +
+                   `🆚 *Rival:* ${m.opponent}\n` +
+                   `📅 *Fecha:* ${date(m.match_date)}\n` +
+                   `🏟️ *Cancha:* ${m.venue || 'A confirmar'}${h2hText}\n\n` +
+                   `¡Vamos el Mala! 🧉💚`;
 
-      // Genera los números del 1 al 16
-      const lista = Array.from({ length: 16 }, (_, i) => `${i + 1}. `).join('\n');
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+    }
 
-      const mensaje = [
-        `*${diaSemana} vs ${m.opponent}${hora}*`,
-        cancha,
-        lista
-      ].join('\n');
-
-      const url = `https://wa.me/?text=${encodeURIComponent(mensaje)}`;
-      window.open(url, '_blank');
+    function ranking(kind) {
+      const c = {};
+      getAllGoals().forEach(g => {
+        const id = kind === 'goal' ? g.scorer_id : g.assist_id;
+        if (id) c[id] = (c[id] || 0) + 1;
+      });
+      const rows = Object.entries(c).sort((a,b) => b[1]-a[1]).slice(0, 10);
+      if (!rows.length) return '<div class="empty">Todavía no hay registros.</div>';
+      return `<div class="table-wrap"><table><thead><tr><th>#</th><th>Jugador</th><th>Total</th></tr></thead><tbody>${rows.map(([id, v], i) => `<tr><td>${i+1}</td><td><b>${esc(name(id))}</b></td><td><b style="color:var(--green)">${v}</b></td></tr>`).join('')}</tbody></table></div>`;
     }
 
     function beerRanking() {
       const rows = players
-        .map(p => ({ name: p.name, count: Number(playerBeerCounts[String(p.id)] || 0) }))
-        .filter(r => r.count > 0)
-        .sort((a, b) => b.count - a.count);
-
-      return rows.length ? `<div class="table-wrap"><table style="min-width:0;">
-        <thead><tr><th>#</th><th>Jugador</th><th>Birras</th></tr></thead>
-        <tbody>${rows.map((r, i) => `
-          <tr>
-            <td><b>${i === 0 ? '👑 #1' : '#' + (i + 1)}</b></td>
-            <td>${esc(r.name)}</td>
-            <td><span class="pill" style="background:rgba(255, 209, 102, 0.15); color:var(--yellow); border:1px solid rgba(255, 209, 102, 0.35);">🍺 ${r.count}</span></td>
-          </tr>`).join('')}
-        </tbody>
-      </table></div>` : '<div class="empty">Todavía no hay cervezas registradas en el tercer tiempo.</div>';
-    }
-    function ranking(kind) {
-      const counts = {};
-      getAllGoals().forEach(g => {
-        const id = kind === 'goal' ? g.scorer_id : g.assist_id;
-        if (id) counts[id] = (counts[id] || 0) + 1;
-      });
-      const rows = Object.entries(counts).map(([id, n]) => ({ name: name(id), n })).sort((a, b) => b.n - a.n);
-      return rows.length ? `<div class="table-wrap"><table style="min-width:0;">
-        <thead><tr><th>#</th><th>Jugador</th><th>Cant.</th></tr></thead>
-        <tbody>${rows.map((r, i) => `<tr><td><b>#${i + 1}</b></td><td>${esc(r.name)}</td><td><span class="pill">${r.n}</span></td></tr>`).join('')}</tbody>
-      </table></div>` : '<div class="empty">Sin registros.</div>';
+        .map(p => ({ id: p.id, name: p.name, beers: Number(playerBeerCounts[String(p.id)] || 0) }))
+        .filter(r => r.beers > 0)
+        .sort((a, b) => b.beers - a.beers || a.name.localeCompare(b.name, 'es'))
+        .slice(0, 10);
+      if (!rows.length) return '<div class="empty">Todavía no hay cervezas registradas.</div>';
+      return `<div class="table-wrap"><table><thead><tr><th>#</th><th>Jugador</th><th>🍺 Birras</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td>${i+1}</td><td><b>${esc(r.name)}</b></td><td><b style="color:var(--yellow)">${r.beers}</b></td></tr>`).join('')}</tbody></table></div>`;
     }
 
-    function switchTab(tabId) {
-      ['resumen', 'plantel', 'partidos', 'estadisticas', 'torneos', 'admin', 'detalle'].forEach(id => {
-        const el = document.getElementById(id);
-        if(el) el.classList.toggle('hide', id !== tabId);
-      });
-      document.querySelectorAll('[data-tab]').forEach(x => {
-        x.classList.toggle('active', x.dataset.tab === tabId);
-      });
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => {
-      currentMatchIdForView = null;
-      switchTab(b.dataset.tab);
-    }));
-
-    async function checkIsAdminUser(user) {
-      if (!user) return false;
-      try {
-        const { data, error } = await db
-          .from('profiles')
-          .select('role')
-          .eq('id', user.id)
-          .single();
-        if (error) return false;
-        return data?.role === 'admin';
-      } catch (e) {
-        return false;
-      }
-    }
-
-    function syncFlyerButtonsVisibility() {
-      document.body.classList.toggle('is-dt-admin', !!isLoggedAdmin);
-      document.querySelectorAll('.flyer-admin-only').forEach(el => {
-        el.classList.toggle('hide', !isLoggedAdmin);
-      });
-    }
-
-    async function updateAdminUI(user) {
-      isLoggedAdmin = user ? await checkIsAdminUser(user) : false;
-      syncFlyerButtonsVisibility();
-
-      const navAdminTab = document.getElementById('nav-admin-tab');
-      const mainNav = document.getElementById('main-nav');
-      const badgeStatus = document.getElementById('badge-status');
-      const loginFooter = document.getElementById('login-footer-container');
-      const adminGoalBox = document.getElementById('admin-goal-box');
-
-      if (isLoggedAdmin) {
-        if(navAdminTab) navAdminTab.classList.remove('hide');
-        if(mainNav) mainNav.classList.add('admin-active');
-        if(badgeStatus) {
-          badgeStatus.innerText = "MODO DT ACTIVO";
-          badgeStatus.style.background = "var(--green)";
-          badgeStatus.style.color = "#10170c";
-        }
-        if(loginFooter) loginFooter.classList.add('hide');
-        if(adminGoalBox) adminGoalBox.classList.remove('hide');
-      } else {
-        if(navAdminTab) navAdminTab.classList.add('hide');
-        if(mainNav) mainNav.classList.remove('admin-active');
-        if(badgeStatus) {
-          badgeStatus.innerText = "EN VIVO";
-          badgeStatus.style.background = "#243321";
-          badgeStatus.style.color = "var(--green)";
-        }
-        if(loginFooter) loginFooter.classList.remove('hide');
-        if(adminGoalBox) adminGoalBox.classList.add('hide');
-      }
-      render();
-      renderTournaments();
-    }
-
-    const adminModal = document.getElementById('admin-modal');
-    document.getElementById('btn-admin-login')?.addEventListener('click', () => adminModal.classList.remove('hide'));
-    document.getElementById('btn-login-cancel')?.addEventListener('click', () => adminModal.classList.add('hide'));
-
-    document.getElementById('btn-login-submit')?.addEventListener('click', async () => {
-      const email = document.getElementById('admin-email').value;
-      const password = document.getElementById('admin-pass').value;
-      const errDiv = document.getElementById('login-error');
-      const { data, error } = await db.auth.signInWithPassword({ email, password });
-      if (error) {
-        errDiv.textContent = "❌ Datos incorrectos, mirá que no es la PlayStation.";
-        errDiv.classList.remove('hide');
-      } else {
-        const esAdmin = await checkIsAdminUser(data.user);
-        if (!esAdmin) {
-          await db.auth.signOut();
-          await updateAdminUI(null);
-          errDiv.textContent = "❌ Tu cuenta no tiene permiso de administrador para compartir flyers o editar.";
-          errDiv.classList.remove('hide');
-          return;
-        }
-        errDiv.classList.add('hide');
-        adminModal.classList.add('hide');
-        await updateAdminUI(data.user);
-        alert("✅ ¡Bienvenido a la dirección técnica, DT!");
-      }
-    });
-
-    document.getElementById('btn-logout')?.addEventListener('click', async () => {
-      await db.auth.signOut();
-      updateAdminUI(null);
-      switchTab('resumen');
-      alert("👋 Sesión cerrada.");
-    });
-
-    async function deletePlayer(id) {
-      if (!confirm("⚠️ ¿Estás seguro de rajar a este jugador del plantel?")) return;
-      const { error } = await db.from('players').delete().eq('id', id);
-      if (error) alert("❌ Error al borrar: " + error.message);
-      else { alert("🗑️ Jugador borrado de la lista."); init(); }
-    }
-
-    async function editPlayer(id, currentName, currentNum) {
-      const newName = prompt("Editar Nombre del Jugador:", currentName);
-      if (newName === null) return; 
-      const newNum = prompt("Editar Número de Camiseta (Dorsal):", currentNum || '');
-      const { error } = await db.from('players').update({
-        name: newName,
-        number: newNum ? Number(newNum) : null
-      }).eq('id', id);
-      if (error) alert("❌ Error al actualizar: " + error.message);
-      else { alert("✏️ ¡Ficha actualizada con éxito!"); init(); }
-    }
-
-    async function deleteMatch(id) {
-      if (!confirm("⚠️ ¿Estás seguro de borrar este partido del fixture?")) return;
-      const { error } = await db.from('matches').delete().eq('id', id);
-      if (error) alert("❌ Error al borrar partido: " + error.message);
-      else { alert("🗑️ Partido eliminado de la agenda."); init(); }
-    }
-
-    async function editMatch(id, currentOpponent, currentDate, currentVenue) {
-      const currentMatch = matches.find(m => String(m.id) === String(id));
-      if (!currentMatch) return alert("No se encontró el partido.");
-      const newOpponent = prompt("Editar Rival:", currentOpponent || '');
-      if (newOpponent === null) return;
-      const newDate = prompt("Editar Fecha (AAAA-MM-DD):", currentDate || '');
-      if (newDate === null) return;
-      const newTime = prompt("Editar Horario:", currentMatch.match_time || '');
-      if (newTime === null) return;
-      const newVenue = prompt("Editar Cancha / Sede:", currentVenue || '');
-      if (newVenue === null) return;
-      if (!newOpponent.trim()) return alert("El rival no puede quedar vacío.");
-
-      const { error } = await db.from('matches').update({
-        opponent: newOpponent.trim(),
-        match_date: newDate || null,
-        match_time: newTime || null,
-        venue: newVenue || null
-      }).eq('id', id);
-
-      if (error) alert("❌ Error al actualizar: " + error.message);
-      else { alert("✏️ ¡Partido actualizado correctamente!"); await init(); }
-    }
-
-    const PLAYERS_BUCKET = 'jugadores';
-    let targetPlayerIdForPhoto = null;
-
-    function compressPlayerPhoto(file, maxSize = 360, quality = 0.84) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onerror = () => reject(new Error('No se pudo leer la imagen.'));
-        reader.onload = (e) => {
-          const img = new Image();
-          img.onerror = () => reject(new Error('Archivo de imagen inválido.'));
-          img.onload = () => {
-            const canvas = document.createElement('canvas');
-            const scale = Math.min(maxSize / img.width, maxSize / img.height, 1);
-            canvas.width = Math.round(img.width * scale);
-            canvas.height = Math.round(img.height * scale);
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            canvas.toBlob(
-              (blob) => blob ? resolve(blob) : reject(new Error('Error al comprimir la foto.')),
-              'image/jpeg',
-              quality
-            );
-          };
-          img.src = e.target.result;
-        };
-        reader.readAsDataURL(file);
-      });
-    }
-
-    async function uploadPlayerPhotoToSupabase(playerId, file) {
-      const compressedBlob = await compressPlayerPhoto(file);
-      const filePath = `player_${playerId}_${Date.now()}.jpg`;
-      const { error: uploadError } = await db.storage
-        .from(PLAYERS_BUCKET)
-        .upload(filePath, compressedBlob, { contentType: 'image/jpeg', upsert: true });
-      if (uploadError) throw uploadError;
-
-      const { data } = db.storage.from(PLAYERS_BUCKET).getPublicUrl(filePath);
-      const publicUrl = data.publicUrl;
-
-      const { error: updateError } = await db
-        .from('players')
-        .update({ photo_url: publicUrl })
-        .eq('id', playerId);
-      if (updateError) throw updateError;
-      return publicUrl;
-    }
-
-    function triggerPlayerPhotoUpload(playerId) {
-      targetPlayerIdForPhoto = playerId;
-      const input = document.getElementById('edit-player-photo-input');
-      if (!input) return;
-      input.value = '';
-      input.click();
-    }
-
-    document.getElementById('edit-player-photo-input')?.addEventListener('change', async (e) => {
-      const file = e.target.files?.[0];
-      if (!file || !targetPlayerIdForPhoto) return;
-      try {
-        await uploadPlayerPhotoToSupabase(targetPlayerIdForPhoto, file);
-        alert('📸 ¡Foto del jugador actualizada!');
-        await init();
-      } catch (err) {
-        alert('❌ Error al subir foto (verificá el bucket "jugadores" y la columna photo_url): ' + err.message);
-      } finally {
-        targetPlayerIdForPhoto = null;
-      }
-    });
-
-    function renderAdminLists() {
-      const playerListDiv = document.getElementById('admin-player-list');
-      if(!playerListDiv) return;
-      playerListDiv.innerHTML = players.length ? players.map(p => {
-        const initial = p.name ? p.name.charAt(0).toUpperCase() : '?';
-        const miniAvatar = p.photo_url
-          ? `<img src="${esc(p.photo_url)}" alt="${esc(p.name)}" style="width:32px; height:32px; border-radius:9px; object-fit:cover; object-position:center top; border:1px solid var(--line); flex:none;">`
-          : `<div style="width:32px; height:32px; border-radius:9px; background:rgba(166,230,91,0.1); border:1px solid var(--line); display:grid; place-items:center; font-weight:900; color:var(--green); font-size:13px; flex:none;">${initial}</div>`;
-        return `
-        <div style="display:flex; justify-content:space-between; align-items:center; background:var(--panel2); padding:10px 12px; border-radius:10px; border:1px solid var(--line); margin-bottom: 6px;">
-          <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
-            ${miniAvatar}
-            <span style="font-weight: 900; color: var(--green); font-size: 14px; min-width: 22px;">#${p.number ?? '-'}</span>
-            <div style="min-width:0;">
-              <b style="font-size: 13px; display: block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(p.name)}</b>
-              <small class="muted" style="font-size: 10.5px;">${esc(p.position)}</small>
-            </div>
-          </div>
-          <div style="display:flex; gap:5px; flex:none;">
-            <button onclick="triggerPlayerPhotoUpload('${p.id}')" title="Subir o cambiar foto" style="background:rgba(166,230,91,0.14); color:var(--green); border:1px solid rgba(166,230,91,0.4); padding:6px 9px; border-radius:8px; cursor:pointer; font-size:12px;">📷</button>
-            <button onclick="editPlayer('${p.id}', '${p.name.replace(/'/g, "\\'")}', '${p.number || ''}')" title="Editar nombre/dorsal" style="background:var(--panel); color:var(--white); border:1px solid var(--line); padding:6px 9px; border-radius:8px; cursor:pointer; font-size:12px;">✏️</button>
-            <button onclick="deletePlayer('${p.id}')" title="Borrar jugador" style="background:rgba(255,82,82,0.15); color:var(--red); border:1px solid var(--red); padding:6px 9px; border-radius:8px; cursor:pointer; font-size:12px;">🗑️</button>
-          </div>
-        </div>
-      `;
-      }).join('') : '<div class="empty" style="padding:15px;">No hay jugadores cargados.</div>';
-
-      const sortedPlayers = [...players].sort((a, b) => a.name.localeCompare(b.name, 'es'));
-      const playerOpts = sortedPlayers.map(p => `<option value="${p.id}">${esc(p.name)}${p.number != null ? ' (#' + p.number + ')' : ''}</option>`).join('');
-
-      const mvpSel = document.getElementById('dt-flyer-mvp-player');
-      if (mvpSel) mvpSel.innerHTML = playerOpts || '<option value="">Sin jugadores</option>';
-
-      const liveSel = document.getElementById('dt-flyer-live-player');
-      if (liveSel) liveSel.innerHTML = `<option value="">-- Solo escudo del club --</option>` + playerOpts;
-
-      const playedMatches = getAllMalaJuntaMatches()
-        .filter(m => m.status === 'Jugado')
-        .sort((a, b) => new Date(b.match_date || 0) - new Date(a.match_date || 0));
-      const postSel = document.getElementById('dt-flyer-post-match');
-      if (postSel) {
-        postSel.innerHTML = playedMatches.length
-          ? playedMatches.map(m => `<option value="${m.id}">Vs ${esc(m.opponent)} (${m.goals_for}-${m.goals_against} · ${date(m.match_date)})</option>`).join('')
-          : '<option value="">Sin partidos jugados</option>';
-      }
-    }
-
-    async function viewMatchDetail(matchId) {
+    function viewMatchDetail(matchId) {
       currentMatchIdForView = matchId;
-      populateDetailGoalSelects(); 
+      populateDetailGoalSelects();
       renderMatchDetail(matchId);
       switchTab('detalle');
     }
 
     function renderMatchDetail(matchId) {
-      const match = matches.find(m => m.id === matchId);
-      if (!match) return;
-      const h2h = getHeadToHead(match.opponent);
+      const m = matches.find(x => String(x.id) === String(matchId));
+      if (!m) return;
 
-      document.getElementById('view-match-title').innerText = `Vs ${match.opponent}`;
-      document.getElementById('view-match-info').innerHTML = `
-        📅 Fecha: ${date(match.match_date)} &nbsp;·&nbsp; 
-        📍 Cancha: ${esc(match.venue || 'No especificada')}<br>
-        📊 Resultado: <b>${match.status === 'Jugado' ? `${match.goals_for} - ${match.goals_against}` : 'Pendiente'}</b>
-        <div style="margin-top: 10px; padding: 8px 12px; background: var(--panel2); border-radius: 10px; border: 1px solid var(--line); display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-          <small style="color: var(--muted); font-weight: 700;">HISTORIAL (${h2h.total} PJ):</small>
-          <span class="pill badge-win">🟢 ${h2h.wins}V</span>
-          <span class="pill badge-draw">🟡 ${h2h.draws}E</span>
-          <span class="pill badge-loss">🔴 ${h2h.losses}D</span>
-        </div>
-        ${match.status === 'Jugado' ? `
-          <div style="margin-top:10px;">
-            <button class="btn-ig-story flyer-admin-only hide" onclick="openPostMatchStoryModal('${match.id}')">
-              📲 Generar Placa Resultado IG
-            </button>
-          </div>
-        ` : ''}`;
+      document.getElementById('view-match-title').innerText = `Vs ${m.opponent}`;
+      document.getElementById('view-match-info').innerHTML = `📅 ${date(m.match_date)} · 🏟️ ${esc(m.venue || 'Cancha a definir')} · ${getMatchBadge(m.goals_for, m.goals_against, m.status)}`;
 
-      const matchGoals = goals.filter(g => g.match_id === matchId);
-      const goalsListDiv = document.getElementById('view-goals-list');
-      const totalGoalsFor = Number(match.goals_for || 0);
-      const registeredGoalsCount = matchGoals.length;
-      const counterPill = document.getElementById('goals-counter-pill');
-      
-      if (registeredGoalsCount === totalGoalsFor) {
-        counterPill.className = "pill badge-win";
-        counterPill.innerText = `✅ ${registeredGoalsCount} / ${totalGoalsFor} Goles anotados`;
-      } else if (registeredGoalsCount > totalGoalsFor) {
-        counterPill.className = "pill badge-loss";
-        counterPill.innerText = `⚠️ Hay ${registeredGoalsCount} anotados (Sobran)`;
-      } else {
-        counterPill.className = "pill badge-draw";
-        counterPill.innerText = `⚠️ Faltan anotar (${registeredGoalsCount} / ${totalGoalsFor})`;
+      const matchGoals = goals.filter(g => String(g.match_id) === String(matchId));
+      const goalsForCount = Number(m.goals_for || 0);
+      const pill = document.getElementById('goals-counter-pill');
+      if (pill) {
+        pill.innerText = `${matchGoals.length} / ${goalsForCount} Goles`;
+        if (matchGoals.length === goalsForCount && goalsForCount > 0) pill.className = 'pill badge-win';
+        else if (matchGoals.length > goalsForCount) pill.className = 'pill badge-loss';
+        else pill.className = 'pill';
       }
 
-      if (matchGoals.length > 0) {
-        const groupedMap = {};
-        matchGoals.forEach(g => {
-          if (!groupedMap[g.scorer_id]) groupedMap[g.scorer_id] = { count: 0, assists: [] };
-          groupedMap[g.scorer_id].count += 1;
-          if (g.assist_id) groupedMap[g.scorer_id].assists.push(name(g.assist_id));
-        });
+      const goalBox = document.getElementById('admin-goal-box');
+      if (isLoggedAdmin) goalBox.classList.remove('hide'); else goalBox.classList.add('hide');
 
-        goalsListDiv.innerHTML = Object.entries(groupedMap).map(([scorerId, data]) => {
-          const scorerName = name(scorerId);
-          const assistsText = data.assists.length ? `<br><small class="muted">Asistencias: ${data.assists.join(', ')}</small>` : '';
-          const deleteBtn = isLoggedAdmin ? `<button onclick="deleteLastGoalForPlayer('${scorerId}', '${matchId}')" style="background:rgba(255,82,82,0.15); color:var(--red); border:1px solid var(--red); padding:6px 10px; border-radius:8px; cursor:pointer; font-size:12px;">🗑️ Borrar 1 Gol</button>` : '';
-          return `
-            <div style="display:flex; justify-content:space-between; align-items:center; background:var(--panel2); padding:10px 12px; border-radius:10px; border:1px solid var(--line);">
-              <div style="font-size: 13px;">
-                ⚽ <b>${esc(scorerName)}</b> <span class="pill" style="margin-left:6px;">x${data.count}</span>
-                ${assistsText}
-              </div>
-              ${deleteBtn}
-            </div>`;
-        }).join('');
-      } else {
-        goalsListDiv.innerHTML = '<div class="empty" style="padding:20px;">No hay goles cargados para este partido todavía.</div>';
-      }
-    }
-
-    async function deleteLastGoalForPlayer(scorerId, matchId) {
-      if (!confirm("⚠️ ¿Querés borrar un gol de este jugador?")) return;
-      const userGoals = goals.filter(g => g.match_id === matchId && g.scorer_id === scorerId);
-      if (!userGoals.length) return alert("❌ Error al ubicar el gol para borrar.");
-      userGoals.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-      const { error } = await db.from('goals').delete().eq('id', userGoals[0].id);
-      if (error) alert("❌ Error al borrar el gol: " + error.message);
-      else { alert("🗑️ GOL descontado de la cuenta."); await init(); }
-    }
-
-    document.getElementById('btn-detail-save-goal')?.addEventListener('click', async () => {
-      if (!currentMatchIdForView) return alert("⚠️ Error: No se detectó el partido actual.");
-      const scorerId = document.getElementById('detail-goal-scorer').value;
-      const assistId = document.getElementById('detail-goal-assist').value;
-      if (!scorerId) return alert("⚠️ Seleccioná quién hizo el gol.");
-
-      const { data: { user } } = await db.auth.getUser();
-      const { error } = await db.from('goals').insert([{
-        match_id: currentMatchIdForView,
-        scorer_id: scorerId,
-        assist_id: assistId ? assistId : null,
-        owner_id: user ? user.id : null
-      }]);
-
-      if (error) alert("❌ Error al anotar el gol: " + error.message);
-      else {
-        alert("GOOOOOOL! ⚽ ¡Anotado con éxito!");
-        document.getElementById('detail-goal-scorer').value = '';
-        document.getElementById('detail-goal-assist').value = '';
-        await init();
-      }
-    });
-
-    document.getElementById('btn-save-player')?.addEventListener('click', async () => {
-      const nameVal = document.getElementById('add-player-name').value;
-      const posVal = document.getElementById('add-player-pos').value;
-      const numVal = document.getElementById('add-player-num').value;
-      const photoInput = document.getElementById('add-player-photo');
-      const photoFile = photoInput?.files?.[0] || null;
-      if (!nameVal) return alert("⚠️ Poné al menos el nombre del jugador.");
-
-      const { data: { user } } = await db.auth.getUser();
-      const { data: insertedRows, error } = await db.from('players').insert([{
-        name: nameVal,
-        position: posVal || 'Jugador',
-        number: numVal ? Number(numVal) : null,
-        owner_id: user ? user.id : null
-      }]).select();
-
-      if (error) {
-        alert("❌ Error al guardar jugador: " + error.message);
+      const listContainer = document.getElementById('view-goals-list');
+      if (!matchGoals.length) {
+        listContainer.innerHTML = `<div class="empty">Todavía no hay goles anotados en este partido.</div>`;
         return;
       }
 
-      if (photoFile && insertedRows?.[0]?.id) {
-        try {
-          await uploadPlayerPhotoToSupabase(insertedRows[0].id, photoFile);
-        } catch (photoErr) {
-          alert("⚠️ Jugador creado, pero falló la subida de foto: " + photoErr.message);
-        }
+      listContainer.innerHTML = matchGoals.map(g => {
+        const scorerName = name(g.scorer_id);
+        const assistName = g.assist_id ? name(g.assist_id) : null;
+        return `
+          <div style="display:flex; justify-content:space-between; align-items:center; background:var(--panel2); padding:10px 12px; border-radius:10px; border:1px solid var(--line);">
+            <div>
+              <b style="color:var(--green); font-size:13px;">⚽ Gol de ${esc(scorerName)}</b>
+              ${assistName ? `<div style="font-size:11px; color:var(--yellow); margin-top:2px;">🎯 Asistencia: ${esc(assistName)}</div>` : ''}
+            </div>
+            ${isLoggedAdmin ? `<button onclick="deleteGoal('${g.id}', '${matchId}')" style="background:none; border:0; color:var(--red); cursor:pointer; font-size:14px;">🗑️</button>` : ''}
+          </div>`;
+      }).join('');
+    }
+
+    async function saveGoalFromDetail() {
+      if (!isLoggedAdmin || !currentMatchIdForView) return alert('Iniciá sesión como DT.');
+      const scorerId = document.getElementById('detail-goal-scorer').value;
+      const assistId = document.getElementById('detail-goal-assist').value;
+      if (!scorerId) return alert('Por favor, seleccioná quién hizo el gol.');
+
+      const { data: { user } } = await db.auth.getUser();
+      const { error } = await db.from('goals').insert({
+        match_id: currentMatchIdForView,
+        scorer_id: scorerId,
+        assist_id: assistId || null,
+        owner_id: user.id
+      });
+
+      if (error) return alert('Error al anotar gol: ' + error.message);
+
+      document.getElementById('detail-goal-assist').value = '';
+      await load();
+      renderMatchDetail(currentMatchIdForView);
+    }
+
+    async function deleteGoal(goalId, matchId) {
+      if (!isLoggedAdmin) return;
+      if (!confirm('¿Eliminar este gol anotado?')) return;
+      const { error } = await db.from('goals').delete().eq('id', goalId);
+      if (error) return alert('Error al eliminar: ' + error.message);
+      await load();
+      renderMatchDetail(matchId);
+    }
+
+    // 6. ACCIONES DE ADMINISTRACIÓN DEL DT
+    document.getElementById('btn-save-player')?.addEventListener('click', async () => {
+      const nameVal = document.getElementById('add-player-name').value.trim();
+      const pos = document.getElementById('add-player-pos').value.trim();
+      const num = document.getElementById('add-player-num').value;
+      const photoFile = document.getElementById('add-player-photo')?.files[0] || null;
+      if (!nameVal) return alert('Poné el nombre del jugador.');
+
+      const { data: { user } } = await db.auth.getUser();
+      let photoUrl = null;
+      if (photoFile) {
+        const ext = (photoFile.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+        const filePath = `${user.id}/${Date.now()}_${Math.random().toString(36).slice(2, 7)}.${ext}`;
+        const { error: upErr } = await db.storage.from('jugadores').upload(filePath, photoFile, { upsert: true });
+        if (upErr) return alert('Error al subir foto: ' + upErr.message);
+        const { data: pub } = db.storage.from('jugadores').getPublicUrl(filePath);
+        photoUrl = pub.publicUrl;
       }
 
-      alert("⚽ ¡Jugador cargado al plantel!");
+      const { error } = await db.from('players').insert({
+        name: nameVal, position: pos || 'Jugador', number: num ? Number(num) : null, photo_url: photoUrl, owner_id: user.id
+      });
+      if (error) return alert('Error: ' + error.message);
+
       document.getElementById('add-player-name').value = '';
       document.getElementById('add-player-pos').value = '';
       document.getElementById('add-player-num').value = '';
+      const photoInput = document.getElementById('add-player-photo');
       if (photoInput) photoInput.value = '';
       const photoLabel = document.getElementById('add-player-photo-label');
       if (photoLabel) photoLabel.innerText = '📷 Foto del jugador (opcional)';
-      init();
+      await load();
+      alert('✅ Jugador agregado.');
     });
 
+    function renderAdminLists() {
+      const pList = document.getElementById('admin-player-list');
+      if (pList) {
+        pList.innerHTML = players.map(p => `
+          <div style="display:flex; justify-content:space-between; align-items:center; background:var(--panel2); padding:8px 10px; border-radius:8px; font-size:12px;">
+            <span><b>#${p.number || '-'} ${esc(p.name)}</b> <small class="muted">(${esc(p.position || '')})</small></span>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <button onclick="triggerPlayerPhotoUpload('${p.id}')" title="Cambiar foto" style="background:rgba(166,230,91,0.14); color:var(--green); border:1px solid var(--line); padding:3px 7px; border-radius:6px; cursor:pointer;">📷</button>
+              ${p.photo_url ? `<button onclick="deletePlayerPhoto('${p.id}')" title="Quitar foto" style="background:rgba(255,209,102,0.14); color:var(--yellow); border:1px solid rgba(255,209,102,0.4); padding:3px 7px; border-radius:6px; cursor:pointer; font-size:10px;">Sin foto</button>` : ''}
+              <button onclick="editPlayer('${p.id}', '${esc(p.name).replace(/'/g, "\\'")}', '${esc(p.position || '').replace(/'/g, "\\'")}', '${p.number || ''}')" title="Editar" style="background:var(--panel); color:var(--white); border:1px solid var(--line); padding:3px 7px; border-radius:6px; cursor:pointer;">✏️</button>
+              <button onclick="deletePlayer('${p.id}')" style="background:none; border:0; color:var(--red); cursor:pointer; font-size:14px;">🗑️</button>
+            </div>
+          </div>`).join('');
+      }
+    }
+
+    let pendingPhotoPlayerId = null;
+    function triggerPlayerPhotoUpload(playerId) {
+      if (!isLoggedAdmin) return;
+      pendingPhotoPlayerId = String(playerId);
+      const inp = document.getElementById('edit-player-photo-input');
+      if (inp) { inp.value = ''; inp.click(); }
+    }
+
+    document.getElementById('edit-player-photo-input')?.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file || !pendingPhotoPlayerId || !isLoggedAdmin) return;
+      const { data: { user } } = await db.auth.getUser();
+      const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const filePath = `${user.id}/${pendingPhotoPlayerId}_${Date.now()}.${ext}`;
+      const { error: upErr } = await db.storage.from('jugadores').upload(filePath, file, { upsert: true });
+      if (upErr) return alert('Error al subir foto: ' + upErr.message);
+      const { data: pub } = db.storage.from('jugadores').getPublicUrl(filePath);
+      const { error: updErr } = await db.from('players').update({ photo_url: pub.publicUrl }).eq('id', pendingPhotoPlayerId);
+      pendingPhotoPlayerId = null;
+      if (updErr) return alert('Error al guardar foto: ' + updErr.message);
+      await load();
+      alert('✅ Foto actualizada.');
+    });
+
+    async function deletePlayerPhoto(id) {
+      if (!isLoggedAdmin || !confirm('¿Quitar la foto de este jugador?')) return;
+      const { error } = await db.from('players').update({ photo_url: null }).eq('id', id);
+      if (error) return alert('Error: ' + error.message);
+      await load();
+    }
+
+    async function editPlayer(id, currentName, currentPos, currentNum) {
+      if (!isLoggedAdmin) return;
+      const newName = prompt('Nombre del jugador:', currentName);
+      if (newName === null) return;
+      const newPos = prompt('Posición:', currentPos);
+      if (newPos === null) return;
+      const newNum = prompt('Número de camiseta (Dorsal):', currentNum);
+      if (newNum === null) return;
+      if (!newName.trim()) return alert('El nombre no puede quedar vacío.');
+
+      const { error } = await db.from('players').update({
+        name: newName.trim(), position: newPos.trim() || 'Jugador', number: newNum.trim() ? Number(newNum.trim()) : null
+      }).eq('id', id);
+      if (error) return alert('Error al actualizar: ' + error.message);
+      await load();
+      alert('✏️ Jugador actualizado.');
+    }
+
+    async function deletePlayer(id) {
+      if (!confirm('¿Borrar este jugador del plantel?')) return;
+      await db.from('players').delete().eq('id', id);
+      await load();
+    }
+
+    async function editMatch(id, currentOpponent, currentDate, currentVenue) {
+      if (!isLoggedAdmin) return;
+      const newOpponent = prompt('Nombre del rival:', currentOpponent);
+      if (newOpponent === null) return;
+      const newDate = prompt('Fecha (AAAA-MM-DD):', currentDate);
+      if (newDate === null) return;
+      const newVenue = prompt('Cancha / Sede:', currentVenue);
+      if (newVenue === null) return;
+      if (!newOpponent.trim()) return alert('El nombre del rival no puede quedar vacío.');
+
+      const { error } = await db.from('matches').update({
+        opponent: newOpponent.trim(), match_date: newDate.trim() || null, venue: newVenue.trim() || 'A confirmar'
+      }).eq('id', id);
+      if (error) return alert('Error al actualizar partido: ' + error.message);
+      await load();
+      alert('✏️ Partido actualizado.');
+    }
+
+    async function deleteMatch(id) {
+      if (!confirm('¿Borrar este partido?')) return;
+      await db.from('matches').delete().eq('id', id);
+      await load();
+    }
+
     document.getElementById('btn-save-match')?.addEventListener('click', async () => {
-      const opp = document.getElementById('add-match-opponent').value;
-      const mDate = document.getElementById('add-match-date').value;
-      const mTime = document.getElementById('add-match-time').value;
-      const mVenue = document.getElementById('add-match-venue').value;
-      if (!opp || !mDate) return alert("⚠️ Completá rival y fecha.");
+      const opp = document.getElementById('add-match-opponent').value.trim();
+      const dt = document.getElementById('add-match-date').value;
+      const tm = document.getElementById('add-match-time').value.trim();
+      const vn = document.getElementById('add-match-venue').value.trim();
+      if (!opp) return alert('Poné el nombre del rival.');
 
       const { data: { user } } = await db.auth.getUser();
-      const { error } = await db.from('matches').insert([{
-        opponent: opp,
-        match_date: mDate,
-        match_time: mTime || null,
-        venue: mVenue || null,
-        status: 'Programado',
-        owner_id: user ? user.id : null
-      }]);
+      const { error } = await db.from('matches').insert({
+        opponent: opp, match_date: dt || null, match_time: tm || null, venue: vn || 'A confirmar', status: 'Programado', owner_id: user.id
+      });
+      if (error) return alert('Error: ' + error.message);
 
-      if (error) alert("❌ Error al programar partido: " + error.message);
-      else {
-        alert("🗓️ ¡Partido guardado en la agenda!");
-        document.getElementById('add-match-opponent').value = '';
-        document.getElementById('add-match-date').value = '';
-        document.getElementById('add-match-time').value = '';
-        document.getElementById('add-match-venue').value = '';
-        init();
-      }
+      document.getElementById('add-match-opponent').value = '';
+      document.getElementById('add-match-date').value = '';
+      document.getElementById('add-match-time').value = '';
+      document.getElementById('add-match-venue').value = '';
+      await load();
+      alert('✅ Partido programado.');
     });
 
     document.getElementById('btn-save-result')?.addEventListener('click', async () => {
-      if (!isLoggedAdmin) return alert("⚠️ Tenés que iniciar sesión como DT.");
-      const matchId = document.getElementById('select-match-result').value;
-      const gf = document.getElementById('res-gf').value.trim();
-      const ga = document.getElementById('res-ga').value.trim();
-      if (!matchId) return alert("⚠️ Seleccioná un partido pendiente.");
-      if (gf === '' || ga === '') return alert("⚠️ Completá los goles de ambos equipos.");
+      const mId = document.getElementById('select-match-result').value;
+      const gf = document.getElementById('res-gf').value;
+      const ga = document.getElementById('res-ga').value;
+      if (!mId) return alert('Elegí un partido.');
+      if (gf === '' || ga === '') return alert('Poné los goles de ambos equipos.');
 
-      const goalsFor = Number(gf), goalsAgainst = Number(ga);
-      if (!Number.isInteger(goalsFor) || goalsFor < 0 || !Number.isInteger(goalsAgainst) || goalsAgainst < 0) {
-        return alert("⚠️ Los goles deben ser números enteros positivos.");
-      }
+      const { error } = await db.from('matches').update({ goals_for: Number(gf), goals_against: Number(ga), status: 'Jugado' }).eq('id', mId);
+      if (error) return alert('Error: ' + error.message);
 
-      const btn = document.getElementById('btn-save-result');
-      btn.disabled = true;
-      btn.textContent = "Guardando resultado...";
-
-      try {
-        const { data, error } = await db.from('matches').update({
-          goals_for: goalsFor,
-          goals_against: goalsAgainst,
-          status: 'Jugado'
-        }).eq('id', matchId).neq('status', 'Jugado').select('id, status, goals_for, goals_against').maybeSingle();
-
-        if (error) throw error;
-        if (!data) throw new Error("No se actualizó el partido.");
-
-        alert("🏆 ¡PARTIDO FINALIZADO!\n\nMalaJunta: " + data.goals_for + "\nRival: " + data.goals_against);
-        document.getElementById('res-gf').value = '';
-        document.getElementById('res-ga').value = '';
-
-        await init();
-        switchTab('partidos');
-      } catch (error) {
-        alert("❌ No se pudo finalizar el partido:\n" + error.message);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Finalizar y Guardar Resultado";
-      }
+      document.getElementById('res-gf').value = '';
+      document.getElementById('res-ga').value = '';
+      await load();
+      alert('✅ Resultado cargado.');
     });
 
-    // --- CACHÉ LOCAL PARA ARRANQUE INSTANTÁNEO (0 ms) ---
-    const MJ_CACHE_KEY = 'mj_club_cache_v2';
+    document.getElementById('btn-detail-save-goal')?.addEventListener('click', saveGoalFromDetail);
 
-    function guardarCacheClub(payload) {
-      try {
-        localStorage.setItem(MJ_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: payload }));
-      } catch (e) {}
+    // 7. AUTENTICACIÓN Y NAVEGACIÓN DE PESTAÑAS
+    function switchTab(tabId) {
+      document.querySelectorAll('section.tab-content').forEach(s => s.classList.add('hide'));
+      document.getElementById(tabId)?.classList.remove('hide');
+      document.querySelectorAll('#main-nav button').forEach(b => {
+        b.classList.remove('active');
+        if (b.dataset.tab === tabId) b.classList.add('active');
+      });
+      if (tabId === 'torneos') renderTournaments();
+      if (tabId === 'admin') {
+        populateFlyerStudioSelects();
+        onFlyerStudioTypeChange();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    function leerCacheClub() {
-      try {
-        const raw = localStorage.getItem(MJ_CACHE_KEY);
-        return raw ? (JSON.parse(raw).data || null) : null;
-      } catch (e) {
-        return null;
+    document.querySelectorAll('#main-nav button').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    const modal = document.getElementById('admin-modal');
+    document.getElementById('btn-admin-login')?.addEventListener('click', () => modal?.classList.remove('hide'));
+    document.getElementById('btn-login-cancel')?.addEventListener('click', () => {
+      modal?.classList.add('hide');
+      document.getElementById('login-error')?.classList.add('hide');
+    });
+
+    document.getElementById('btn-login-submit')?.addEventListener('click', async () => {
+      const email = document.getElementById('admin-email').value.trim();
+      const pass = document.getElementById('admin-pass').value;
+      const errDiv = document.getElementById('login-error');
+      errDiv?.classList.add('hide');
+      if (!email || !pass) {
+        errDiv.innerText = 'Completá tu correo y contraseña.';
+        errDiv.classList.remove('hide');
+        return;
       }
+
+      const { data, error } = await db.auth.signInWithPassword({ email, password: pass });
+      if (error) {
+        errDiv.innerText = 'Error: ' + error.message;
+        errDiv.classList.remove('hide');
+        return;
+      }
+
+      await checkAdminRole(data.user.id);
+      modal?.classList.add('hide');
+      await load();
+      alert('¡Bienvenido, DT! Ya podés gestionar la pizarra.');
+    });
+
+    document.getElementById('btn-logout')?.addEventListener('click', async () => {
+      await db.auth.signOut();
+      isLoggedAdmin = false;
+      updateAdminUI();
+      switchTab('resumen');
+      alert('Sesión cerrada.');
+    });
+
+    async function checkAdminRole(userId) {
+      if (!userId) { isLoggedAdmin = false; updateAdminUI(); return; }
+      const { data } = await db.from('profiles').select('role').eq('id', userId).maybeSingle();
+      isLoggedAdmin = (data && data.role === 'admin');
+      updateAdminUI();
     }
 
-    async function init() {
-      const cache = leerCacheClub();
-      if (cache) {
-        players = cache.players || [];
-        matches = cache.matches || [];
-        keepers = cache.keepers || [];
-        goals = cache.goals || [];
-        playerBeerCounts = cache.playerBeerCounts || {};
-        tournaments = cache.tournaments || [];
-        tournamentTeams = cache.tournamentTeams || [];
-        tournamentMatches = cache.tournamentMatches || [];
-        leagues = cache.leagues || [];
-        leagueMatches = cache.leagueMatches || [];
-        if (!activeTournamentId && tournaments.length) activeTournamentId = tournaments[0].id;
+    function updateAdminUI() {
+      const navAdmin = document.getElementById('nav-admin-tab');
+      const mainNav = document.getElementById('main-nav');
+      const loginBtn = document.getElementById('btn-admin-login');
+      const statusBadge = document.getElementById('badge-status');
 
-        render();
-        renderTournaments();
-        document.getElementById('status').classList.add('hide');
-        document.getElementById('site').classList.remove('hide');
+      if (isLoggedAdmin) {
+        navAdmin?.classList.remove('hide');
+        mainNav?.classList.add('admin-active');
+        loginBtn?.classList.add('hide');
+        if (statusBadge) { statusBadge.innerText = 'MODO DT ACTIVO'; statusBadge.style.background = '#d4af37'; statusBadge.style.color = '#10170c'; }
+      } else {
+        navAdmin?.classList.add('hide');
+        mainNav?.classList.remove('admin-active');
+        loginBtn?.classList.remove('hide');
+        if (statusBadge) { statusBadge.innerText = 'EN VIVO'; statusBadge.style.background = '#243321'; statusBadge.style.color = '#a6e65b'; }
       }
+      syncFlyerButtonsVisibility();
+    }
 
-  try {
-        const [rpcRes, goalsRes, authRes] = await Promise.all([
-          db.rpc('get_malajunta_public_data'),
-          db.from('goals').select('id, match_id, scorer_id, assist_id, created_at'),
-          db.auth.getUser()
+    async function load() {
+      const status = document.getElementById('status');
+      const site = document.getElementById('site');
+
+      try {
+        const [{ data: { session } }, r1, r2, r3, r4] = await Promise.all([
+          db.auth.getSession(),
+          db.from('players').select('id, name, position, number, photo_url'),
+          db.from('matches').select('*').order('match_date', { ascending: false }),
+          db.from('goals').select('*'),
+          db.from('keeper_appearances').select('*')
         ]);
 
-        if (rpcRes.error) throw rpcRes.error;
-        if (goalsRes.error) throw goalsRes.error;
+        if (r1.error) throw r1.error;
+        if (r2.error) throw r2.error;
+        if (r3.error) throw r3.error;
+        if (r4.error) throw r4.error;
 
-        const data = rpcRes.data || {};
-        players = data.players || [];
-        matches = data.matches || [];
-        keepers = data.goalkeepers || [];
-        goals = goalsRes.data || [];
+        players = r1.data || [];
+        matches = r2.data || [];
+        goals = r3.data || [];
+        keepers = r4.data || [];
 
-        const user = authRes?.data?.user || null;
-        isLoggedAdmin = user ? await checkIsAdminUser(user) : false;
-        syncFlyerButtonsVisibility();
+        await checkAdminRole(session?.user?.id);
+        await loadPlayerBeerCounts();
+        await loadLeaguesData();
+        await loadTournaments();
 
-        await Promise.all([
-          loadPlayerBeerCounts(),
-          loadTournaments(),
-          loadLeaguesData()
-        ]);
-
-        guardarCacheClub({
-          players, matches, keepers, goals, playerBeerCounts,
-          tournaments, tournamentTeams, tournamentMatches,
-          leagues, leagueMatches
-        });
-
+        status?.classList.add('hide');
+        site?.classList.remove('hide');
         render();
-        renderTournaments();
-
-        document.getElementById('status').classList.add('hide');
-        document.getElementById('site').classList.remove('hide');
-
-        await updateAdminUI(user);
-
-        if (currentMatchIdForView) renderMatchDetail(currentMatchIdForView);
       } catch (e) {
-        if (!cache) {
-          document.getElementById('status').innerHTML = `<div class="error">❌ Error al cargar datos.<br><small>${esc(e.message || e)}</small></div>`;
-        }
+        console.error('Error al cargar datos:', e);
+        if (status) status.innerHTML = `<div class="error">Error al cargar datos: ${esc(e.message)}</div>`;
       }
     }
 
-    init();
- // --- CONTADOR DE VISITAS EXCLUSIVO PARA PANEL DT (SIN AUTO-CONTEO) ---
-function esModoDT() {
-  if (typeof isDT !== 'undefined' && isDT) return true;
-  if (typeof dtMode !== 'undefined' && dtMode) return true;
-  if (typeof isAdmin !== 'undefined' && isAdmin) return true;
-  if (localStorage.getItem('mj_dt_auth') || localStorage.getItem('dt_auth') || localStorage.getItem('isDT') === 'true') return true;
-  const adminTab = document.getElementById('nav-admin-tab');
-  if (adminTab && !adminTab.classList.contains('hide')) return true;
-  return false;
-}
+    db.auth.onAuthStateChange(async (_event, session) => {
+      await checkAdminRole(session?.user?.id);
+      render();
+    });
 
-async function trackAndLoadVisits() {
-  try {
-    const client = typeof db !== 'undefined' ? db : (typeof supabaseClient !== 'undefined' ? supabaseClient : supabase);
-    if (!client) return;
+    load();
+  </script>
 
-    const soyDTAhora = esModoDT();
-    // Recuerda este navegador para siempre como dispositivo del DT
-    if (soyDTAhora) {
-      localStorage.setItem('mj_ignore_my_visits', '1');
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
     }
-
-    const esDispositivoDT = soyDTAhora || localStorage.getItem('mj_ignore_my_visits') === '1';
-
-    // 1. Solo cuenta si NO es tu dispositivo de DT
-    if (!esDispositivoDT) {
-      let visitorId = localStorage.getItem('mj_visitor_id');
-      if (!visitorId) {
-        visitorId = 'v_' + Math.random().toString(36).substring(2) + Date.now().toString(36);
-        localStorage.setItem('mj_visitor_id', visitorId);
-      }
-      if (!sessionStorage.getItem('mj_visit_logged')) {
-        await client.from('page_visits').insert({ visitor_id: visitorId });
-        sessionStorage.setItem('mj_visit_logged', '1');
-      }
-      return;
-    }
-
-    // 2. Si estás con la sesión de DT abierta, muestra los números en el Panel DT
-    if (!soyDTAhora) return;
-
-    const { data, error } = await client.from('page_visits').select('visitor_id');
-    if (error || !data) return;
-
-    const totalVisitas = data.length;
-    const personasUnicas = new Set(data.map(r => r.visitor_id)).size;
-    const resumenTexto = `${totalVisitas} visitas · ${personasUnicas} personas`;
-
-    const adminSection = document.getElementById('admin');
-    if (!adminSection) return;
-
-    let box = document.getElementById('visit-stats-box');
-    if (!box) {
-      box = document.createElement('div');
-      box.id = 'visit-stats-box';
-      box.style.cssText = 'display:flex; align-items:center; justify-content:space-between; font-size:12px; color:var(--muted); padding:10px 12px; background:var(--panel2); border:1px solid var(--line); border-radius:10px; margin-bottom:14px;';
-      box.innerHTML = `
-        <div style="display:flex; align-items:center; gap:8px;">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-            <circle cx="12" cy="12" r="3"/>
-          </svg>
-          <span style="font-weight:700; color:var(--white);">Tráfico de la web</span>
-        </div>
-        <span id="visit-stats" style="font-weight:800; color:var(--green);"></span>
-      `;
-      adminSection.prepend(box);
-    }
-
-    const span = document.getElementById('visit-stats');
-    if (span) span.textContent = resumenTexto;
-  } catch (e) {
-    console.error('Error en contador de visitas:', e);
-  }
-}
-
-window.addEventListener('load', () => setTimeout(trackAndLoadVisits, 500));
-document.addEventListener('click', (e) => {
-  if (e.target.closest('[data-tab="admin"]') || e.target.closest('#nav-admin-tab')) {
-    setTimeout(trackAndLoadVisits, 150);
-  }
-});
-
-// --- OPTIMIZACIÓN EN MEMORIA: TABLAS, GOLEADORES Y RESALTADO MALAJUNTA ---
-function optimizarTablasEnMemoria() {
-  // 0. Ocultar barra de temas LNK (solo si sigue visible)
-  document.querySelectorAll('audio').forEach(audio => {
-    const tarjeta = audio.closest('div');
-    if (tarjeta && tarjeta.style.display !== 'none') {
-      tarjeta.style.display = 'none';
-    }
-  });
-
-  // 1. Resaltado sutil en toda la fila de MalaJunta FC en tabla de posiciones
-  document.querySelectorAll('table tr:not([data-mj-listo])').forEach(tr => {
-    const celdas = tr.querySelectorAll('td');
-    const texto = tr.textContent.toLowerCase();
-
-    if (celdas.length >= 5 && (texto.includes('malajunta') || texto.includes('mala junta'))) {
-      tr.dataset.mjListo = '1';
-      if (celdas[1]) {
-        celdas[1].style.setProperty('font-weight', '700', 'important');
-      }
-    }
-  });
-
-  // 2. Mejora filas de Últimos Partidos usando `goals` y `players` ya cargados en memoria
-  const filas = document.querySelectorAll('.matches-table tr:not([data-partido-ok])');
-  if (!filas.length) return;
-
-  const mapaJugadores = {};
-  (players || []).forEach(p => { mapaJugadores[String(p.id)] = p.name || 'Jugador'; });
-
-  const golesPorPartido = {};
-  (goals || []).forEach(g => {
-    const mId = String(g.match_id || '');
-    if (!mId) return;
-    const jug = mapaJugadores[String(g.scorer_id)] || 'Gol';
-    if (!golesPorPartido[mId]) golesPorPartido[mId] = {};
-    golesPorPartido[mId][jug] = (golesPorPartido[mId][jug] || 0) + 1;
-  });
-
-  filas.forEach(tr => {
-    const celdas = tr.querySelectorAll('td');
-    if (celdas.length < 4) return;
-    const btnGoles = celdas[3].querySelector('button');
-    if (!btnGoles || !btnGoles.textContent.includes('Goles')) return;
-
-    tr.dataset.partidoOk = '1';
-    if (celdas[2].textContent.includes('PROG')) {
-      celdas[3].innerHTML = '<span style="font-size:11px; color:var(--muted);">Próximo</span>';
-      return;
-    }
-
-    btnGoles.innerHTML = '⚽ <span class="txt-btn-goles">Ver goles</span>';
-    const matchId = ((btnGoles.getAttribute('onclick') || '').match(/['"]([^'"]+)['"]/) || [])[1];
-
-    if (matchId && golesPorPartido[String(matchId)] && !celdas[1].querySelector('.lista-goleadores-inline')) {
-      const resumen = Object.entries(golesPorPartido[String(matchId)])
-        .map(([jug, cant]) => (cant > 1 ? `${jug} (${cant})` : jug))
-        .join(', ');
-      if (resumen) {
-        const div = document.createElement('div');
-        div.className = 'lista-goleadores-inline';
-        div.style.cssText = 'font-size:11px; color:var(--green); margin-top:3px; opacity:0.9; white-space:normal;';
-        div.textContent = `⚽ ${resumen}`;
-        celdas[1].appendChild(div);
-      }
-    }
-  });
-}
-
-let timerTablas = null;
-const observerTablas = new MutationObserver(() => {
-  clearTimeout(timerTablas);
-  timerTablas = setTimeout(optimizarTablasEnMemoria, 120);
-});
-const contenedorSite = document.getElementById('site');
-if (contenedorSite) {
-  observerTablas.observe(contenedorSite, { childList: true, subtree: true });
-}
-window.addEventListener('load', () => setTimeout(optimizarTablasEnMemoria, 150));
   </script>
 </body>
 </html>
