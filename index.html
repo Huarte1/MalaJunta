@@ -881,6 +881,11 @@ section {
   from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
 }
+    
+body:not(.is-dt-admin) .flyer-admin-only {
+  display: none !important;
+}
+
     </style>
 </head>
 <body>
@@ -2688,7 +2693,7 @@ function getTeamCrestHTML(teamName, large = false) {
             <td>${getMatchBadge(m.goals_for, m.goals_against, m.status)}</td>
             <td>
               <div style="display:flex; gap:4px; align-items:center;">
-                ${m.status === 'Jugado' ? `<button onclick="openPostMatchStoryModal('${m.id}')" title="Placa Resultado IG" style="background:rgba(225,48,108,0.16); color:#ff8ab5; border:1px solid rgba(225,48,108,0.45); padding:4px 7px; border-radius:6px; cursor:pointer; font-size:11px; font-weight:bold;">📲</button>` : ''}
+                ${m.status === 'Jugado' ? `<button class="flyer-admin-only hide" onclick="openPostMatchStoryModal('${m.id}')" title="Placa Resultado IG" style="background:rgba(225,48,108,0.16); color:#ff8ab5; border:1px solid rgba(225,48,108,0.45); padding:4px 7px; border-radius:6px; cursor:pointer; font-size:11px; font-weight:bold;">📲</button>` : ''}
                 ${m.isTournament 
                   ? `<button onclick="openTournament('${m.tournament_id}')" style="background:var(--panel2); color:var(--gold); border:1px solid var(--gold); padding:4px 8px; border-radius:6px; cursor:pointer; font-size:11px; font-weight:bold;">🏆 Torneo</button>`
                   : `<button onclick="viewMatchDetail('${m.id}')" style="background:var(--panel2); color:var(--green); border:1px solid var(--line); padding:4px 8px; border-radius:6px; cursor:pointer; font-size:11px; font-weight:bold;">🔍 Goles</button>`
@@ -3014,7 +3019,7 @@ function getTeamCrestHTML(teamName, large = false) {
               ` : ''}
 
               <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:4px;">
-                <button class="btn-ig-story" onclick="openNextMatchStoryModal()">
+                <button class="btn-ig-story flyer-admin-only hide" onclick="openNextMatchStoryModal()">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
                   Historia IG
                 </button>
@@ -3036,7 +3041,7 @@ ${leagues.map(l => `
         Tabla de Posiciones · ${esc(l.name)}
       </h2>
       <div style="display:flex; align-items:center; gap:6px;">
-        <button type="button" class="btn-ig-story" style="margin:0; padding:4px 10px; font-size:10.5px;" onclick="openTableFlyerModal('${l.id}')">📲 Flyer IG</button>
+        <button type="button" class="btn-ig-story flyer-admin-only hide" style="margin:0; padding:4px 10px; font-size:10.5px;" onclick="openTableFlyerModal('${l.id}')">📲 Flyer IG</button>
         <span class="pill">LIGA</span>
       </div>
     </div>
@@ -3082,7 +3087,7 @@ ${leagues.map(l => `
       document.getElementById('plantel').innerHTML = `
         <div class="formation-tools">
           <button id="formation-toggle" class="btn-action formation-toggle" onclick="toggleFormationBuilder()">⚽ Armar formación</button>
-          <button class="btn-ig-story" style="margin:0;" onclick="openLineupFlyerModal()">📲 Flyer Formación IG</button>
+          <button class="btn-ig-story flyer-admin-only hide" style="margin:0;" onclick="openLineupFlyerModal()">📲 Flyer Formación IG</button>
         </div>
         <div id="formation-builder" class="hide"></div>
         <div id="squad-summary-container"></div>
@@ -3143,6 +3148,7 @@ ${leagues.map(l => `
 
       populateMatchSelect();
       renderAdminLists();
+      syncFlyerButtonsVisibility();
 
       if (currentMatchIdForView) {
         populateDetailGoalSelects();
@@ -3877,6 +3883,7 @@ function syncLeagueStageInputs() {
     }
 
     async function openNextMatchStoryModal() {
+      if (!isLoggedAdmin) return;
       const m = getNextMatch();
       if (!m) return alert('No hay ningún próximo partido programado.');
       activeStoryConfig = { mode: 'next', matchId: String(m.id) };
@@ -4234,6 +4241,7 @@ function syncLeagueStageInputs() {
     }
 
     async function openPostMatchStoryModal(matchId) {
+      if (!isLoggedAdmin) return;
       const m = getMatchByIdUnified(matchId);
       if (!m) return alert('No se encontró el partido.');
       await openFlyerModal('post', { matchId: String(matchId) });
@@ -5085,6 +5093,7 @@ function syncLeagueStageInputs() {
     }
 
     async function openFlyerModal(type = 'next', options = {}) {
+      if (!isLoggedAdmin) return;
       currentFlyerState = { ...currentFlyerState, ...options, type };
       activeStoryConfig = { mode: type, matchId: currentFlyerState.matchId };
 
@@ -5169,10 +5178,12 @@ function syncLeagueStageInputs() {
     }
 
     function openLineupFlyerModal() {
+      if (!isLoggedAdmin) return;
       openFlyerModal('lineup');
     }
 
     function openTableFlyerModal(leagueId) {
+      if (!isLoggedAdmin) return;
       const stage = leagueStageFilter[leagueId] || 'apertura';
       openFlyerModal('table', { tableStage: stage });
     }
@@ -5186,6 +5197,7 @@ function syncLeagueStageInputs() {
     }
 
     function generateFlyerFromStudio() {
+      if (!isLoggedAdmin) return;
       const type = document.getElementById('dt-flyer-type')?.value || 'next';
       if (type === 'next') {
         return openFlyerModal('next');
@@ -5321,15 +5333,39 @@ function syncLeagueStageInputs() {
       switchTab(b.dataset.tab);
     }));
 
-    function updateAdminUI(user) {
-      isLoggedAdmin = !!user;
+    async function checkIsAdminUser(user) {
+      if (!user) return false;
+      try {
+        const { data, error } = await db
+          .from('profiles')
+          .select('role')
+          .eq('id', user.id)
+          .single();
+        if (error) return false;
+        return data?.role === 'admin';
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function syncFlyerButtonsVisibility() {
+      document.body.classList.toggle('is-dt-admin', !!isLoggedAdmin);
+      document.querySelectorAll('.flyer-admin-only').forEach(el => {
+        el.classList.toggle('hide', !isLoggedAdmin);
+      });
+    }
+
+    async function updateAdminUI(user) {
+      isLoggedAdmin = user ? await checkIsAdminUser(user) : false;
+      syncFlyerButtonsVisibility();
+
       const navAdminTab = document.getElementById('nav-admin-tab');
       const mainNav = document.getElementById('main-nav');
       const badgeStatus = document.getElementById('badge-status');
       const loginFooter = document.getElementById('login-footer-container');
       const adminGoalBox = document.getElementById('admin-goal-box');
 
-      if (user) {
+      if (isLoggedAdmin) {
         if(navAdminTab) navAdminTab.classList.remove('hide');
         if(mainNav) mainNav.classList.add('admin-active');
         if(badgeStatus) {
@@ -5367,9 +5403,17 @@ function syncLeagueStageInputs() {
         errDiv.textContent = "❌ Datos incorrectos, mirá que no es la PlayStation.";
         errDiv.classList.remove('hide');
       } else {
+        const esAdmin = await checkIsAdminUser(data.user);
+        if (!esAdmin) {
+          await db.auth.signOut();
+          await updateAdminUI(null);
+          errDiv.textContent = "❌ Tu cuenta no tiene permiso de administrador para compartir flyers o editar.";
+          errDiv.classList.remove('hide');
+          return;
+        }
         errDiv.classList.add('hide');
         adminModal.classList.add('hide');
-        updateAdminUI(data.user);
+        await updateAdminUI(data.user);
         alert("✅ ¡Bienvenido a la dirección técnica, DT!");
       }
     });
@@ -5573,7 +5617,7 @@ function syncLeagueStageInputs() {
         </div>
         ${match.status === 'Jugado' ? `
           <div style="margin-top:10px;">
-            <button class="btn-ig-story" onclick="openPostMatchStoryModal('${match.id}')">
+            <button class="btn-ig-story flyer-admin-only hide" onclick="openPostMatchStoryModal('${match.id}')">
               📲 Generar Placa Resultado IG
             </button>
           </div>
@@ -5819,7 +5863,8 @@ function syncLeagueStageInputs() {
         goals = goalsRes.data || [];
 
         const user = authRes?.data?.user || null;
-        isLoggedAdmin = !!user;
+        isLoggedAdmin = user ? await checkIsAdminUser(user) : false;
+        syncFlyerButtonsVisibility();
 
         await Promise.all([
           loadPlayerBeerCounts(),
@@ -5839,7 +5884,7 @@ function syncLeagueStageInputs() {
         document.getElementById('status').classList.add('hide');
         document.getElementById('site').classList.remove('hide');
 
-        updateAdminUI(user);
+        await updateAdminUI(user);
 
         if (currentMatchIdForView) renderMatchDetail(currentMatchIdForView);
       } catch (e) {
