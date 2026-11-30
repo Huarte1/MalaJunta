@@ -5500,211 +5500,7 @@ function syncLeagueStageInputs() {
       return new Promise(resolve => canvas.toBlob(resolve, 'image/png', 1.0));
     }
 
-   async function generateTournamentStoryBlob(tournamentId = null, theme = currentStoryTheme, extraOpts = {}) {
-      const targetTournament = tournamentId
-        ? tournaments.find(x => String(x.id) === String(tournamentId))
-        : (tournaments.find(x => String(x.id) === String(activeTournamentId)) || tournaments[0] || null);
-
-      const W = 1080, H = 1920;
-      const canvas = document.createElement('canvas');
-      canvas.width = W; canvas.height = H;
-      const ctx = canvas.getContext('2d');
-
-      const [pitchBg, mjLogo] = await Promise.all([
-        loadImageCORS('cancha_fondo.jpg'),
-        loadImageCORS('logo_malajunta_transparente.png')
-      ]);
-
-      const { accent, accentRgb, cardTop, safeTop, safeBottom } = drawFlyerBaseBackground(ctx, W, H, theme, pitchBg, mjLogo);
-
-      ctx.textAlign = 'center';
-      ctx.fillStyle = accent;
-      ctx.font = '800 32px "Barlow Condensed", sans-serif';
-
-      if (targetTournament) {
-        const teams = tournamentTeams.filter(x => String(x.tournament_id) === String(targetTournament.id));
-        const tMatches = tournamentMatches.filter(x => String(x.tournament_id) === String(targetTournament.id));
-        const groupMatches = tMatches.filter(x => x.phase === 'Grupos');
-        const knockoutMatches = tMatches.filter(x => x.phase === 'Eliminatorias');
-        const champion = tournamentChampion(targetTournament);
-        const seasonTxt = targetTournament.season ? `TEMPORADA ${String(targetTournament.season).toUpperCase()} · ` : '';
-
-        const groups = [...new Set(teams.map(x => x.group_name || 'A'))];
-        const selectedGroup = extraOpts.groupName && groups.includes(extraOpts.groupName)
-          ? extraOpts.groupName
-          : (groups.find(g => teams.some(t => (t.group_name || 'A') === g && t.name.toLowerCase().includes('malajunta'))) || groups[0] || 'A');
-
-        const groupTeams = teams.filter(x => (x.group_name || 'A') === selectedGroup);
-        const groupRes = groupMatches.filter(x => (x.group_name || 'A') === selectedGroup);
-        const tableRows = calculateGroupTable(groupTeams, groupRes);
-        const stageMatches = (groupRes.length ? groupRes : knockoutMatches).slice(-4).reverse();
-
-        ctx.fillText(`${seasonTxt}${(targetTournament.status || 'EN CURSO').toUpperCase()}`, W / 2, safeTop + 88);
-
-        ctx.fillStyle = '#f4f7f3';
-        ctx.font = '800 80px "Barlow Condensed", sans-serif';
-        const titleLines = wrapCanvasText(ctx, (targetTournament.name || 'CAMPEONATO').toUpperCase(), W - 140).slice(0, 2);
-        titleLines.forEach((line, idx) => {
-          ctx.fillText(line, W / 2, safeTop + 172 + idx * 74);
-        });
-
-        const bannerY = safeTop + (titleLines.length > 1 ? 315 : 242);
-        const statusBanner = champion
-          ? `🏆 CAMPEÓN: ${champion.name.toUpperCase()}`
-          : (knockoutMatches.length
-              ? `⚔️ FASE ELIMINATORIA · ZONA ${String(selectedGroup).toUpperCase()}`
-              : `🟢 FASE DE GRUPOS · ZONA ${String(selectedGroup).toUpperCase()}`);
-
-        ctx.fillStyle = champion ? '#d4af37' : accent;
-        ctx.font = '800 34px "Barlow Condensed", sans-serif';
-        ctx.fillText(statusBanner, W / 2, bannerY);
-
-        // Caja de tabla de posiciones del grupo
-        const tblX = 76;
-        const tblY = bannerY + 34;
-        const tblW = W - 152;
-        const tblH = 560;
-
-        ctx.fillStyle = cardTop;
-        drawRoundRect(ctx, tblX, tblY, tblW, tblH, 30);
-        ctx.fill();
-        ctx.strokeStyle = `rgba(${accentRgb}, 0.42)`;
-        ctx.lineWidth = 3;
-        ctx.stroke();
-
-        ctx.fillStyle = '#9aa79d';
-        ctx.font = '700 22px "JetBrains Mono", monospace';
-        ctx.textAlign = 'left';
-        ctx.fillText('#', tblX + 24, tblY + 46);
-        ctx.fillText(`EQUIPO (ZONA ${String(selectedGroup).toUpperCase()})`, tblX + 76, tblY + 46);
-        ctx.textAlign = 'center';
-        ctx.fillText('PJ', tblX + tblW - 215, tblY + 46);
-        ctx.fillText('DG', tblX + tblW - 135, tblY + 46);
-        ctx.fillStyle = accent;
-        ctx.fillText('PTS', tblX + tblW - 52, tblY + 46);
-
-        const visibleRows = tableRows.slice(0, 7);
-        const rowStep = (tblH - 72) / Math.max(visibleRows.length, 1);
-
-        if (visibleRows.length) {
-          visibleRows.forEach((r, idx) => {
-            const ry = tblY + 64 + idx * rowStep;
-            const isMJ = r.name.toLowerCase().includes('malajunta');
-            if (isMJ) {
-              ctx.fillStyle = `rgba(${accentRgb}, 0.18)`;
-              drawRoundRect(ctx, tblX + 14, ry, tblW - 28, rowStep - 6, 12);
-              ctx.fill();
-              ctx.strokeStyle = accent;
-              ctx.lineWidth = 2;
-              ctx.stroke();
-            }
-
-            const cy = ry + (rowStep - 6) * 0.65;
-            ctx.textAlign = 'left';
-            ctx.fillStyle = isMJ ? accent : '#9aa79d';
-            ctx.font = '800 30px "Barlow Condensed", sans-serif';
-            ctx.fillText(String(idx + 1), tblX + 26, cy);
-
-            ctx.fillStyle = isMJ ? '#ffffff' : '#e8eee9';
-            ctx.font = '800 30px "Barlow Condensed", sans-serif';
-            const tLabel = r.name.length > 21 ? r.name.slice(0, 20) + '…' : r.name;
-            ctx.fillText(tLabel, tblX + 76, cy);
-
-            ctx.textAlign = 'center';
-            ctx.fillStyle = '#c5d0c7';
-            ctx.font = '700 24px "JetBrains Mono", monospace';
-            ctx.fillText(String(r.pj), tblX + tblW - 215, cy);
-
-            const dgStr = r.dg > 0 ? `+${r.dg}` : String(r.dg);
-            ctx.fillStyle = r.dg > 0 ? '#a6e65b' : (r.dg < 0 ? '#ff6b6b' : '#9aa79d');
-            ctx.fillText(dgStr, tblX + tblW - 135, cy);
-
-            ctx.fillStyle = isMJ ? accent : '#ffffff';
-            ctx.font = '800 34px "Barlow Condensed", sans-serif';
-            ctx.fillText(String(r.pts), tblX + tblW - 52, cy);
-          });
-        } else {
-          ctx.textAlign = 'center';
-          ctx.fillStyle = '#9aa79d';
-          ctx.font = '700 30px "Barlow Condensed", sans-serif';
-          ctx.fillText('SIN EQUIPOS CARGADOS EN ESTA ZONA', W / 2, tblY + 290);
-        }
-
-        // Caja inferior: Partidos de la fase / zona
-        const mBoxY = tblY + tblH + 26;
-        const mBoxH = 310;
-        ctx.fillStyle = cardTop;
-        drawRoundRect(ctx, tblX, mBoxY, tblW, mBoxH, 28);
-        ctx.fill();
-        ctx.strokeStyle = `rgba(${accentRgb}, 0.28)`;
-        ctx.lineWidth = 2.5;
-        ctx.stroke();
-
-        ctx.textAlign = 'center';
-        ctx.fillStyle = accent;
-        ctx.font = '800 26px "Barlow Condensed", sans-serif';
-        ctx.fillText(groupRes.length ? 'RESULTADOS / PARTIDOS DE ZONA' : 'CRUCES DEL TORNEO', W / 2, mBoxY + 46);
-
-        if (stageMatches.length) {
-          stageMatches.forEach((gm, idx) => {
-            const my = mBoxY + 94 + idx * 54;
-            const hName = tournamentTeam(gm.home_team_id);
-            const aName = tournamentTeam(gm.away_team_id);
-            const scoreTxt = gm.status === 'Jugado' ? `${gm.home_goals} - ${gm.away_goals}` : 'VS';
-            const lineTxt = `${hName}  ${scoreTxt}  ${aName}`;
-            const hasMJ = hName.toLowerCase().includes('malajunta') || aName.toLowerCase().includes('malajunta');
-
-            ctx.fillStyle = hasMJ ? '#ffffff' : '#d2dcd4';
-            ctx.font = hasMJ ? '800 30px "Barlow Condensed", sans-serif' : '700 28px "Barlow Condensed", sans-serif';
-            ctx.fillText(wrapCanvasText(ctx, lineTxt, tblW - 60)[0] || lineTxt, W / 2, my);
-          });
-        } else {
-          ctx.fillStyle = '#9aa79d';
-          ctx.font = '700 28px "Barlow Condensed", sans-serif';
-          ctx.fillText('AÚN NO HAY PARTIDOS REGISTRADOS', W / 2, mBoxY + 170);
-        }
-      } else {
-        ctx.fillText('COPAS Y CAMPEONATOS · MALAJUNTA FC', W / 2, safeTop + 92);
-        ctx.fillStyle = '#f4f7f3';
-        ctx.font = '800 88px "Barlow Condensed", sans-serif';
-        ctx.fillText('TORNEOS', W / 2, safeTop + 188);
-
-        const activeList = tournaments.filter(t => !tournamentChampion(t) && (t.status || '').toLowerCase() !== 'suspendido').slice(0, 4);
-        const listToShow = activeList.length ? activeList : tournaments.slice(0, 4);
-
-        if (listToShow.length) {
-          listToShow.forEach((t, idx) => {
-            const ry = safeTop + 260 + idx * 215;
-            ctx.fillStyle = cardTop;
-            drawRoundRect(ctx, 88, ry, W - 176, 185, 28);
-            ctx.fill();
-            ctx.strokeStyle = `rgba(${accentRgb}, 0.35)`;
-            ctx.lineWidth = 2.5;
-            ctx.stroke();
-
-            ctx.textAlign = 'left';
-            ctx.fillStyle = '#ffffff';
-            ctx.font = '800 44px "Barlow Condensed", sans-serif';
-            ctx.fillText(`🏆 ${(t.name || 'TORNEO').toUpperCase()}`, 124, ry + 78);
-
-            const tTeams = tournamentTeams.filter(x => String(x.tournament_id) === String(t.id)).length;
-            ctx.fillStyle = '#9aa79d';
-            ctx.font = '700 22px "JetBrains Mono", monospace';
-            ctx.fillText(`${t.season ? 'TEMP. ' + String(t.season).toUpperCase() + ' · ' : ''}${tTeams} EQUIPOS · ${(t.status || 'EN CURSO').toUpperCase()}`, 124, ry + 132);
-            ctx.textAlign = 'center';
-          });
-        } else {
-          ctx.fillStyle = '#9aa79d';
-          ctx.font = '700 34px "Barlow Condensed", sans-serif';
-          ctx.fillText('SIN CAMPEONATOS CARGADOS AÚN', W / 2, safeTop + 620);
-        }
-      }
-
-      drawFlyerFooter(ctx, W, safeBottom, accent);
-      return new Promise(resolve => canvas.toBlob(resolve, 'image/png', 1.0));
-    }
-
-    function openTournamentFlyerModal(tournamentId) {
+        function openTournamentFlyerModal(tournamentId) {
       if (!isLoggedAdmin) return;
       renderCustomFlyerModal({ type: 'tournament', tournamentId: String(tournamentId) }, '📲 Flyer Campeonato IG');
     }
@@ -5759,7 +5555,7 @@ function syncLeagueStageInputs() {
       currentStoryBlob = blob;
       currentStoryUrl = URL.createObjectURL(blob);
 
-      const fileName = `MalaJunta_Flyer_${customFlyerSpec.type}_${currentStoryTheme}_Story.png`;
+      const fileName = `MalaJunta_Flyer_${customFlyerSpec.type}${customFlyerSpec.focus ? '_' + customFlyerSpec.focus : ''}_${currentStoryTheme}_Story.png`;
       const imgEl = document.getElementById('story-preview-img-el');
       const dlEl = document.getElementById('story-download-link');
       if (imgEl) imgEl.src = currentStoryUrl;
@@ -5793,7 +5589,7 @@ function syncLeagueStageInputs() {
       if (currentStoryUrl) URL.revokeObjectURL(currentStoryUrl);
       currentStoryBlob = blob;
       currentStoryUrl = URL.createObjectURL(blob);
-      const fileName = `MalaJunta_Flyer_${spec.type}_${currentStoryTheme}_Story.png`;
+      const fileName = `MalaJunta_Flyer_${spec.type}${spec.focus ? '_' + spec.focus : ''}_${currentStoryTheme}_Story.png`;
 
       modal.innerHTML = `
         <div style="display:flex; flex-direction:column; align-items:center; gap:10px; width:100%; max-width:380px;">
@@ -5829,7 +5625,7 @@ function syncLeagueStageInputs() {
 
       document.getElementById('btn-share-ig-native')?.addEventListener('click', async () => {
         const activeBlob = currentStoryBlob || blob;
-        const activeName = `MalaJunta_Flyer_${spec.type}_${currentStoryTheme}_Story.png`;
+        const activeName = `MalaJunta_Flyer_${spec.type}${spec.focus ? '_' + spec.focus : ''}_${currentStoryTheme}_Story.png`;
         const file = new File([activeBlob], activeName, { type: 'image/png' });
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
           try {
