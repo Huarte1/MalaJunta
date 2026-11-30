@@ -1063,8 +1063,12 @@ body:not(.is-dt-admin) .flyer-admin-only {
             </select>
           </div>
 
-          <div id="flyer-opts-tournament" class="hide">
+         <div id="flyer-opts-tournament" class="hide">
             <select id="dt-flyer-tournament-select" class="input-field" onchange="populateTournamentFlyerGroups()"></select>
+            <select id="dt-flyer-tournament-focus" class="input-field" onchange="toggleTournamentGroupSelect()">
+              <option value="malajunta">💚 Foco MalaJunta FC (Campaña, Goles y Cruces)</option>
+              <option value="full">🏆 Tabla de Zona + Eliminatorias</option>
+            </select>
             <select id="dt-flyer-tournament-group" class="input-field">
               <option value="">Zona automática (prioriza Zona de MalaJunta)</option>
             </select>
@@ -1223,6 +1227,384 @@ body:not(.is-dt-admin) .flyer-admin-only {
       '"Jugamos como nunca, perdimos como siempre"'
     ];
 
+function toggleTournamentGroupSelect() {
+      const focus = document.getElementById('dt-flyer-tournament-focus')?.value || 'malajunta';
+      const gSel = document.getElementById('dt-flyer-tournament-group');
+      if (!gSel) return;
+      gSel.classList.toggle('hide', focus === 'malajunta');
+    }
+
+    function populateTournamentFlyerGroups() {
+      const tId = document.getElementById('dt-flyer-tournament-select')?.value;
+      const gSel = document.getElementById('dt-flyer-tournament-group');
+      if (!gSel) return;
+      if (!tId) {
+        gSel.innerHTML = `<option value="">Zona automática (prioriza Zona de MalaJunta)</option>`;
+        toggleTournamentGroupSelect();
+        return;
+      }
+      const teams = tournamentTeams.filter(x => String(x.tournament_id) === String(tId));
+      const groups = [...new Set(teams.map(x => x.group_name || 'A'))];
+      gSel.innerHTML = `<option value="">Zona automática (prioriza Zona de MalaJunta)</option>` +
+        groups.map(g => `<option value="${esc(g)}">Zona ${esc(g)}</option>`).join('');
+      toggleTournamentGroupSelect();
+    }
+
+    function getMalaJuntaTournamentSummary(tournamentId) {
+      const teams = tournamentTeams.filter(x => String(x.tournament_id) === String(tournamentId));
+      const mjTeam = teams.find(t => t.name.toLowerCase().replace(/[^a-z0-9]/g, '').includes('malajunta'));
+      if (!mjTeam) return null;
+
+      const tMatches = tournamentMatches.filter(x => String(x.tournament_id) === String(tournamentId) && x.status !== 'Suspendido');
+      const groupName = mjTeam.group_name || 'A';
+      const groupTeams = teams.filter(x => (x.group_name || 'A') === groupName);
+      const groupRes = tMatches.filter(x => x.phase === 'Grupos' && (x.group_name || 'A') === groupName);
+      const table = calculateGroupTable(groupTeams, groupRes);
+      const posIndex = table.findIndex(r => String(r.id) === String(mjTeam.id));
+      const groupRow = posIndex >= 0 ? table[posIndex] : null;
+
+      const mjMatches = tMatches.filter(m => String(m.home_team_id) === String(mjTeam.id) || String(m.away_team_id) === String(mjTeam.id));
+      let pj = 0, pg = 0, pe = 0, pp = 0, gf = 0, gc = 0, pts = 0;
+
+      mjMatches.filter(m => m.status === 'Jugado').forEach(m => {
+        const isHome = String(m.home_team_id) === String(mjTeam.id);
+        const mGf = Number(isHome ? m.home_goals : m.away_goals);
+        const mGa = Number(isHome ? m.away_goals : m.home_goals);
+        pj++;
+        gf += mGf;
+        gc += mGa;
+        if (mGf > mGa) { pg++; pts += 3; }
+        else if (mGf === mGa) { pe++; pts += 1; }
+        else { pp++; }
+      });
+
+      const tourneyObj = tournaments.find(x => String(x.id) === String(tournamentId));
+      const tData = getTournamentDataFromDescription(tourneyObj);
+      const scorerCounts = {};
+      (tData.goals || []).forEach(g => {
+        if (g.scorer_id) scorerCounts[g.scorer_id] = (scorerCounts[g.scorer_id] || 0) + 1;
+      });
+      const topScorers = Object.entries(scorerCounts)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 3)
+        .map(([pid, count]) => `${name(pid)} (${count})`);
+
+      const recentOrNext = [...mjMatches].slice(-3).reverse().map(m => {
+        const isHome = String(m.home_team_id) === String(mjTeam.id);
+        const rival = tournamentTeam(isHome ? m.away_team_id : m.home_team_id);
+        const phaseTag = m.round_name ? `${m.round_name}: ` : '';
+        if (m.status === 'Jugado') {
+          const mGf = isHome ? m.home_goals : m.away_goals;
+          const mGa = isHome ? m.away_goals : m.home_goals;
+          const tag = Number(mGf) > Number(mGa) ? 'G' : (Number(mGf) === Number(mGa) ? 'E' : 'P');
+          return `[${tag}] ${phaseTag}vs ${rival} (${mGf}-${mGa})`;
+        }
+        return `[PROG] ${phaseTag}vs ${rival}`;
+      });
+
+      return {
+        teamName: mjTeam.name,
+        groupName,
+        position: posIndex >= 0 ? posIndex + 1 : null,
+        totalInGroup: table.length,
+        pj, pg, pe, pp, gf, gc, pts,
+        groupPts: groupRow ? groupRow.pts : pts,
+        topScorers,
+        recentOrNext
+      };
+    }
+
+    async function generateTournamentStoryBlob(tournamentId = null, theme = currentStoryTheme, extraOpts = {}) {
+      const targetTournament = tournamentId
+        ? tournaments.find(x => String(x.id) === String(tournamentId))
+        : (tournaments.find(x => String(x.id) === String(activeTournamentId)) || tournaments[0] || null);
+
+      const W = 1080, H = 1920;
+      const canvas = document.createElement('canvas');
+      canvas.width = W; canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      const [pitchBg, mjLogo] = await Promise.all([
+        loadImageCORS('cancha_fondo.jpg'),
+        loadImageCORS('logo_malajunta_transparente.png')
+      ]);
+
+      const { accent, accentRgb, cardTop, safeTop, safeBottom } = drawFlyerBaseBackground(ctx, W, H, theme, pitchBg, mjLogo);
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = accent;
+      ctx.font = '800 32px "Barlow Condensed", sans-serif';
+
+      if (targetTournament) {
+        const focusMode = extraOpts.focus || 'malajunta';
+        const teams = tournamentTeams.filter(x => String(x.tournament_id) === String(targetTournament.id));
+        const tMatches = tournamentMatches.filter(x => String(x.tournament_id) === String(targetTournament.id) && x.status !== 'Suspendido');
+        const groupMatches = tMatches.filter(x => x.phase === 'Grupos');
+        const knockoutMatches = tMatches.filter(x => x.phase === 'Eliminatorias');
+        const champion = tournamentChampion(targetTournament);
+        const seasonTxt = targetTournament.season ? `TEMPORADA ${String(targetTournament.season).toUpperCase()} · ` : '';
+
+        ctx.fillText(`${seasonTxt}${(targetTournament.status || 'EN CURSO').toUpperCase()}`, W / 2, safeTop + 88);
+
+        ctx.fillStyle = '#f4f7f3';
+        ctx.font = '800 78px "Barlow Condensed", sans-serif';
+        const titleLines = wrapCanvasText(ctx, (targetTournament.name || 'CAMPEONATO').toUpperCase(), W - 140).slice(0, 2);
+        titleLines.forEach((line, idx) => {
+          ctx.fillText(line, W / 2, safeTop + 170 + idx * 72);
+        });
+
+        const bannerY = safeTop + (titleLines.length > 1 ? 310 : 238);
+        const mjSummary = getMalaJuntaTournamentSummary(targetTournament.id);
+
+        if (focusMode === 'malajunta' && mjSummary) {
+          const posBadge = mjSummary.position ? `PUESTO #${mjSummary.position} EN ZONA ${mjSummary.groupName}` : `ZONA ${mjSummary.groupName}`;
+          ctx.fillStyle = accent;
+          ctx.font = '800 34px "Barlow Condensed", sans-serif';
+          ctx.fillText(`MALAJUNTA FC · ${posBadge}`, W / 2, bannerY);
+
+          // Tarjeta 1: Campaña de MalaJunta en el torneo
+          const boxX = 76;
+          const b1Y = bannerY + 32;
+          const boxW = W - 152;
+          const b1H = 290;
+
+          ctx.fillStyle = cardTop;
+          drawRoundRect(ctx, boxX, b1Y, boxW, b1H, 30);
+          ctx.fill();
+          ctx.strokeStyle = `rgba(${accentRgb}, 0.45)`;
+          ctx.lineWidth = 3;
+          ctx.stroke();
+
+          const stats = [
+            { label: 'PTS', val: mjSummary.pts },
+            { label: 'PJ', val: mjSummary.pj },
+            { label: 'PG', val: mjSummary.pg },
+            { label: 'PE', val: mjSummary.pe },
+            { label: 'PP', val: mjSummary.pp },
+            { label: 'GF/GC', val: `${mjSummary.gf}/${mjSummary.gc}` }
+          ];
+
+          stats.forEach((s, i) => {
+            const cx = boxX + (boxW / stats.length) * (i + 0.5);
+            ctx.fillStyle = i === 0 ? accent : '#ffffff';
+            ctx.font = i === 5 ? '800 44px "Barlow Condensed", sans-serif' : '800 62px "Barlow Condensed", sans-serif';
+            ctx.fillText(String(s.val), cx, b1Y + 135);
+            ctx.fillStyle = '#9aa79d';
+            ctx.font = '700 20px "JetBrains Mono", monospace';
+            ctx.fillText(s.label, cx, b1Y + 195);
+          });
+
+          // Tarjeta 2: Partidos de MalaJunta (últimos / próximos)
+          const b2Y = b1Y + b1H + 24;
+          const b2H = 290;
+          ctx.fillStyle = cardTop;
+          drawRoundRect(ctx, boxX, b2Y, boxW, b2H, 30);
+          ctx.fill();
+          ctx.strokeStyle = `rgba(${accentRgb}, 0.3)`;
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+
+          ctx.fillStyle = accent;
+          ctx.font = '800 26px "Barlow Condensed", sans-serif';
+          ctx.fillText('PARTIDOS DE MALAJUNTA EN EL TORNEO', W / 2, b2Y + 46);
+
+          if (mjSummary.recentOrNext.length) {
+            mjSummary.recentOrNext.forEach((line, idx) => {
+              ctx.fillStyle = '#f4f7f3';
+              ctx.font = '700 30px "Barlow Condensed", sans-serif';
+              ctx.fillText(wrapCanvasText(ctx, line, boxW - 60)[0] || line, W / 2, b2Y + 102 + idx * 54);
+            });
+          } else {
+            ctx.fillStyle = '#9aa79d';
+            ctx.font = '700 28px "Barlow Condensed", sans-serif';
+            ctx.fillText('SIN PARTIDOS REGISTRADOS AÚN', W / 2, b2Y + 150);
+          }
+
+          // Tarjeta 3: Goleadores de MalaJunta en el torneo o Campeón
+          const b3Y = b2Y + b2H + 24;
+          const b3H = 225;
+          ctx.fillStyle = cardTop;
+          drawRoundRect(ctx, boxX, b3Y, boxW, b3H, 30);
+          ctx.fill();
+          ctx.strokeStyle = `rgba(${accentRgb}, 0.3)`;
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+
+          ctx.fillStyle = champion ? '#d4af37' : accent;
+          ctx.font = '800 26px "Barlow Condensed", sans-serif';
+          ctx.fillText(champion ? `🏆 CAMPEÓN: ${champion.name.toUpperCase()}` : 'GOLEADORES DEL MALA EN EL TORNEO', W / 2, b3Y + 46);
+
+          const scorersText = mjSummary.topScorers.length
+            ? `⚽ ${mjSummary.topScorers.join('  ·  ')}`
+            : 'AÚN SIN GOLES ANOTADOS EN ESTE TORNEO';
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '700 30px "Barlow Condensed", sans-serif';
+          const sLines = wrapCanvasText(ctx, scorersText, boxW - 60).slice(0, 2);
+          sLines.forEach((sl, idx) => {
+            ctx.fillText(sl, W / 2, b3Y + 106 + idx * 46);
+          });
+        } else {
+          // Modo Tabla + Eliminatorias
+          const groups = [...new Set(teams.map(x => x.group_name || 'A'))];
+          const selectedGroup = extraOpts.groupName && groups.includes(extraOpts.groupName)
+            ? extraOpts.groupName
+            : (groups.find(g => teams.some(t => (t.group_name || 'A') === g && t.name.toLowerCase().includes('malajunta'))) || groups[0] || 'A');
+
+          const groupTeams = teams.filter(x => (x.group_name || 'A') === selectedGroup);
+          const groupRes = groupMatches.filter(x => (x.group_name || 'A') === selectedGroup);
+          const tableRows = calculateGroupTable(groupTeams, groupRes);
+
+          const statusBanner = champion
+            ? `🏆 CAMPEÓN: ${champion.name.toUpperCase()}`
+            : (knockoutMatches.length
+                ? `⚔️ ELIMINATORIAS · ZONA ${String(selectedGroup).toUpperCase()}`
+                : `🟢 ZONA ${String(selectedGroup).toUpperCase()} · FASE DE GRUPOS`);
+
+          ctx.fillStyle = champion ? '#d4af37' : accent;
+          ctx.font = '800 34px "Barlow Condensed", sans-serif';
+          ctx.fillText(statusBanner, W / 2, bannerY);
+
+          const tblX = 76;
+          const tblY = bannerY + 32;
+          const tblW = W - 152;
+          const tblH = 540;
+
+          ctx.fillStyle = cardTop;
+          drawRoundRect(ctx, tblX, tblY, tblW, tblH, 30);
+          ctx.fill();
+          ctx.strokeStyle = `rgba(${accentRgb}, 0.42)`;
+          ctx.lineWidth = 3;
+          ctx.stroke();
+
+          ctx.fillStyle = '#9aa79d';
+          ctx.font = '700 22px "JetBrains Mono", monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText('#', tblX + 24, tblY + 46);
+          ctx.fillText(`EQUIPO (ZONA ${String(selectedGroup).toUpperCase()})`, tblX + 76, tblY + 46);
+          ctx.textAlign = 'center';
+          ctx.fillText('PJ', tblX + tblW - 215, tblY + 46);
+          ctx.fillText('DG', tblX + tblW - 135, tblY + 46);
+          ctx.fillStyle = accent;
+          ctx.fillText('PTS', tblX + tblW - 52, tblY + 46);
+
+          const visibleRows = tableRows.slice(0, 7);
+          const rowStep = (tblH - 72) / Math.max(visibleRows.length, 1);
+
+          visibleRows.forEach((r, idx) => {
+            const ry = tblY + 64 + idx * rowStep;
+            const isMJ = r.name.toLowerCase().includes('malajunta');
+            if (isMJ) {
+              ctx.fillStyle = `rgba(${accentRgb}, 0.18)`;
+              drawRoundRect(ctx, tblX + 14, ry, tblW - 28, rowStep - 6, 12);
+              ctx.fill();
+              ctx.strokeStyle = accent;
+              ctx.lineWidth = 2;
+              ctx.stroke();
+            }
+
+            const cy = ry + (rowStep - 6) * 0.65;
+            ctx.textAlign = 'left';
+            ctx.fillStyle = isMJ ? accent : '#9aa79d';
+            ctx.font = '800 30px "Barlow Condensed", sans-serif';
+            ctx.fillText(String(idx + 1), tblX + 26, cy);
+
+            ctx.fillStyle = isMJ ? '#ffffff' : '#e8eee9';
+            ctx.font = '800 30px "Barlow Condensed", sans-serif';
+            const tLabel = r.name.length > 21 ? r.name.slice(0, 20) + '…' : r.name;
+            ctx.fillText(tLabel, tblX + 76, cy);
+
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#c5d0c7';
+            ctx.font = '700 24px "JetBrains Mono", monospace';
+            ctx.fillText(String(r.pj), tblX + tblW - 215, cy);
+
+            const dgStr = r.dg > 0 ? `+${r.dg}` : String(r.dg);
+            ctx.fillStyle = r.dg > 0 ? '#a6e65b' : (r.dg < 0 ? '#ff6b6b' : '#9aa79d');
+            ctx.fillText(dgStr, tblX + tblW - 135, cy);
+
+            ctx.fillStyle = isMJ ? accent : '#ffffff';
+            ctx.font = '800 34px "Barlow Condensed", sans-serif';
+            ctx.fillText(String(r.pts), tblX + tblW - 52, cy);
+          });
+
+          const mBoxY = tblY + tblH + 26;
+          const mBoxH = 320;
+          ctx.fillStyle = cardTop;
+          drawRoundRect(ctx, tblX, mBoxY, tblW, mBoxH, 28);
+          ctx.fill();
+          ctx.strokeStyle = `rgba(${accentRgb}, 0.28)`;
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+
+          const showKnockout = knockoutMatches.length > 0;
+          const matchesToShow = (showKnockout ? knockoutMatches : groupRes).slice(-4).reverse();
+
+          ctx.textAlign = 'center';
+          ctx.fillStyle = showKnockout ? '#d4af37' : accent;
+          ctx.font = '800 26px "Barlow Condensed", sans-serif';
+          ctx.fillText(showKnockout ? 'CRUCES DE ELIMINATORIAS' : 'ÚLTIMOS / PRÓXIMOS PARTIDOS DE ZONA', W / 2, mBoxY + 46);
+
+          if (matchesToShow.length) {
+            matchesToShow.forEach((gm, idx) => {
+              const my = mBoxY + 96 + idx * 54;
+              const hName = tournamentTeam(gm.home_team_id);
+              const aName = tournamentTeam(gm.away_team_id);
+              const rTag = gm.round_name ? `[${gm.round_name}] ` : '';
+              const scoreTxt = gm.status === 'Jugado' ? `${gm.home_goals} - ${gm.away_goals}` : 'VS';
+              const lineTxt = `${rTag}${hName}  ${scoreTxt}  ${aName}`;
+              const hasMJ = hName.toLowerCase().includes('malajunta') || aName.toLowerCase().includes('malajunta');
+
+              ctx.fillStyle = hasMJ ? '#ffffff' : '#d2dcd4';
+              ctx.font = hasMJ ? '800 29px "Barlow Condensed", sans-serif' : '700 27px "Barlow Condensed", sans-serif';
+              ctx.fillText(wrapCanvasText(ctx, lineTxt, tblW - 60)[0] || lineTxt, W / 2, my);
+            });
+          } else {
+            ctx.fillStyle = '#9aa79d';
+            ctx.font = '700 28px "Barlow Condensed", sans-serif';
+            ctx.fillText('AÚN NO HAY PARTIDOS REGISTRADOS', W / 2, mBoxY + 170);
+          }
+        }
+      } else {
+        ctx.fillText('COPAS Y CAMPEONATOS · MALAJUNTA FC', W / 2, safeTop + 92);
+        ctx.fillStyle = '#f4f7f3';
+        ctx.font = '800 88px "Barlow Condensed", sans-serif';
+        ctx.fillText('TORNEOS', W / 2, safeTop + 188);
+
+        const activeList = tournaments.filter(t => !tournamentChampion(t) && (t.status || '').toLowerCase() !== 'suspendido').slice(0, 4);
+        const listToShow = activeList.length ? activeList : tournaments.slice(0, 4);
+
+        if (listToShow.length) {
+          listToShow.forEach((t, idx) => {
+            const ry = safeTop + 260 + idx * 215;
+            ctx.fillStyle = cardTop;
+            drawRoundRect(ctx, 88, ry, W - 176, 185, 28);
+            ctx.fill();
+            ctx.strokeStyle = `rgba(${accentRgb}, 0.35)`;
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '800 44px "Barlow Condensed", sans-serif';
+            ctx.fillText(`🏆 ${(t.name || 'TORNEO').toUpperCase()}`, 124, ry + 78);
+
+            const tTeams = tournamentTeams.filter(x => String(x.tournament_id) === String(t.id)).length;
+            ctx.fillStyle = '#9aa79d';
+            ctx.font = '700 22px "JetBrains Mono", monospace';
+            ctx.fillText(`${t.season ? 'TEMP. ' + String(t.season).toUpperCase() + ' · ' : ''}${tTeams} EQUIPOS · ${(t.status || 'EN CURSO').toUpperCase()}`, 124, ry + 132);
+            ctx.textAlign = 'center';
+          });
+        } else {
+          ctx.fillStyle = '#9aa79d';
+          ctx.font = '700 34px "Barlow Condensed", sans-serif';
+          ctx.fillText('SIN CAMPEONATOS CARGADOS AÚN', W / 2, safeTop + 620);
+        }
+      }
+
+      drawFlyerFooter(ctx, W, safeBottom, accent);
+      return new Promise(resolve => canvas.toBlob(resolve, 'image/png', 1.0));
+    }
+    
     function populateTournamentFlyerGroups() {
       const tId = document.getElementById('dt-flyer-tournament-select')?.value;
       const gSel = document.getElementById('dt-flyer-tournament-group');
@@ -5252,7 +5634,12 @@ function syncLeagueStageInputs() {
       if (spec.type === 'post') return generatePostMatchStoryBlob(spec.matchId, theme);
       if (spec.type === 'lineup') return generateLineupStoryBlob(theme);
       if (spec.type === 'table') return generateTableStoryBlob(spec.leagueId, spec.stage || 'apertura', theme);
-      if (spec.type === 'tournament') return generateTournamentStoryBlob(spec.tournamentId || null, theme, { groupName: spec.groupName || null });
+      if (spec.type === 'tournament') {
+        return generateTournamentStoryBlob(spec.tournamentId || null, theme, {
+          groupName: spec.groupName || null,
+          focus: spec.focus || 'malajunta'
+        });
+      }
       if (spec.type === 'mvp') return generateMvpOrRankingStoryBlob(spec, theme);
       if (spec.type === 'live') return generateLiveAlertStoryBlob(spec, theme);
       return null;
@@ -5392,12 +5779,13 @@ function syncLeagueStageInputs() {
           : '<option value="">Sin partidos jugados</option>';
       }
 
-      const tourneySel = document.getElementById('dt-flyer-tournament-select');
+    const tourneySel = document.getElementById('dt-flyer-tournament-select');
       if (tourneySel) {
         tourneySel.innerHTML = tournaments.length
           ? `<option value="">-- Resumen de todos los campeonatos --</option>` +
             tournaments.map(t => `<option value="${t.id}">${esc(t.name)} (${esc(t.status || 'En curso')})</option>`).join('')
           : '<option value="">Sin campeonatos cargados</option>';
+        populateTournamentFlyerGroups();
       }
 
       const sortedPlayers = [...players].sort((a, b) => a.name.localeCompare(b.name, 'es'));
@@ -5436,10 +5824,11 @@ function syncLeagueStageInputs() {
         const stage = document.getElementById('dt-flyer-table-stage')?.value || 'apertura';
         if (!leagueId) return alert('No hay liga cargada.');
         renderCustomFlyerModal({ type: 'table', leagueId, stage }, '📲 Tabla de Posiciones IG');
-     } else if (type === 'tournament') {
+    } else if (type === 'tournament') {
         const tournamentId = document.getElementById('dt-flyer-tournament-select')?.value || null;
+        const focus = document.getElementById('dt-flyer-tournament-focus')?.value || 'malajunta';
         const groupName = document.getElementById('dt-flyer-tournament-group')?.value || null;
-        renderCustomFlyerModal({ type: 'tournament', tournamentId, groupName }, '📲 Campeonato IG');
+        renderCustomFlyerModal({ type: 'tournament', tournamentId, focus, groupName }, '📲 Campeonato IG');
       } else if (type === 'mvp') {
         const mode = document.getElementById('dt-flyer-mvp-mode')?.value || 'player';
         const playerId = document.getElementById('dt-flyer-mvp-player')?.value || null;
