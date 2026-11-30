@@ -1068,6 +1068,7 @@ body:not(.is-dt-admin) .flyer-admin-only {
            <select id="dt-flyer-tournament-focus" class="input-field" onchange="toggleTournamentGroupSelect()">
               <option value="malajunta">💚 Foco MalaJunta FC (Campaña, Goles y Cruces)</option>
               <option value="champion">🏆 Campeón y Demás (Podio, Goleadores y Recorrido)</option>
+              <option value="knockout">⚔️ Cruces de Eliminatorias</option>
               <option value="full">📊 Tabla de Zona + Eliminatorias</option>
             </select>
             <select id="dt-flyer-tournament-group" class="input-field">
@@ -1275,8 +1276,70 @@ function toggleTournamentGroupSelect() {
         });
 
         const bannerY = safeTop + (titleLines.length > 1 ? 310 : 238);
+        const boxX = 76;
+        const boxW = W - 152;
 
-        if (focusMode === 'champion') {
+        if (focusMode === 'knockout') {
+          const roundOrder = ['Octavos', 'Octavos de final', 'Cuartos', 'Cuartos de final', 'Semifinal', 'Semifinales', 'Tercer puesto', 'Final'];
+          const orderedKo = [...knockoutMatches].sort((a, b) => {
+            const ia = roundOrder.findIndex(r => r.toLowerCase() === String(a.round_name || '').toLowerCase());
+            const ib = roundOrder.findIndex(r => r.toLowerCase() === String(b.round_name || '').toLowerCase());
+            const rankA = ia >= 0 ? ia : 99;
+            const rankB = ib >= 0 ? ib : 99;
+            if (rankA !== rankB) return rankA - rankB;
+            return new Date(a.match_date || 0) - new Date(b.match_date || 0);
+          });
+
+          const activeRound = orderedKo.length ? (orderedKo[orderedKo.length - 1].round_name || 'ELIMINATORIAS') : 'ELIMINATORIAS';
+          ctx.fillStyle = '#d4af37';
+          ctx.font = '800 34px "Barlow Condensed", sans-serif';
+          ctx.fillText(`⚔️ FASE ELIMINATORIA · ${String(activeRound).toUpperCase()}`, W / 2, bannerY);
+
+          const koBoxY = bannerY + 32;
+          const koBoxH = 825;
+          ctx.fillStyle = cardTop;
+          drawRoundRect(ctx, boxX, koBoxY, boxW, koBoxH, 30);
+          ctx.fill();
+          ctx.strokeStyle = `rgba(${accentRgb}, 0.42)`;
+          ctx.lineWidth = 3;
+          ctx.stroke();
+
+          const visibleKo = orderedKo.slice(-6);
+          if (visibleKo.length) {
+            const slotH = (koBoxH - 48) / visibleKo.length;
+            visibleKo.forEach((km, idx) => {
+              const sy = koBoxY + 24 + idx * slotH;
+              const hName = tournamentTeam(km.home_team_id);
+              const aName = tournamentTeam(km.away_team_id);
+              const hasMJ = hName.toLowerCase().includes('malajunta') || aName.toLowerCase().includes('malajunta');
+              const isPlayed = km.status === 'Jugado';
+              const scoreTxt = isPlayed ? `${km.home_goals} - ${km.away_goals}` : 'VS';
+              const rLabel = (km.round_name || 'CRUCE').toUpperCase();
+
+              if (hasMJ) {
+                ctx.fillStyle = `rgba(${accentRgb}, 0.16)`;
+                drawRoundRect(ctx, boxX + 16, sy + 4, boxW - 32, slotH - 10, 16);
+                ctx.fill();
+                ctx.strokeStyle = accent;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+              }
+
+              ctx.fillStyle = hasMJ ? accent : '#c9b978';
+              ctx.font = '700 20px "JetBrains Mono", monospace';
+              ctx.fillText(rLabel, W / 2, sy + 30);
+
+              ctx.fillStyle = hasMJ ? '#ffffff' : '#f4f7f3';
+              ctx.font = '800 34px "Barlow Condensed", sans-serif';
+              const matchLine = `${hName}   ${scoreTxt}   ${aName}`;
+              ctx.fillText(wrapCanvasText(ctx, matchLine, boxW - 64)[0] || matchLine, W / 2, sy + 72);
+            });
+          } else {
+            ctx.fillStyle = '#9aa79d';
+            ctx.font = '700 30px "Barlow Condensed", sans-serif';
+            ctx.fillText('AÚN NO HAY CRUCES ELIMINATORIOS CARGADOS', W / 2, koBoxY + 410);
+          }
+        } else if (focusMode === 'champion') {
           const finalMatch = knockoutMatches.find(m => m.round_name === 'Final' && m.status === 'Jugado');
           let runnerUpName = null;
           let finalScoreTxt = null;
@@ -1297,10 +1360,6 @@ function toggleTournamentGroupSelect() {
           ctx.font = '800 34px "Barlow Condensed", sans-serif';
           ctx.fillText('CONSAGRACIÓN · CAMPEÓN Y DEMÁS', W / 2, bannerY);
 
-          const boxX = 76;
-          const boxW = W - 152;
-
-          // Bloque 1: Campeón destacado
           const b1Y = bannerY + 32;
           const b1H = 270;
           ctx.fillStyle = cardTop;
@@ -1325,7 +1384,6 @@ function toggleTournamentGroupSelect() {
           ctx.font = '700 24px "JetBrains Mono", monospace';
           ctx.fillText(wrapCanvasText(ctx, subChamp, boxW - 60)[0] || subChamp, W / 2, b1Y + 206);
 
-          // Bloque 2: Subcampeón y demas destacados (goleadores del torneo)
           const b2Y = b1Y + b1H + 24;
           const b2H = 260;
           ctx.fillStyle = cardTop;
@@ -1365,7 +1423,6 @@ function toggleTournamentGroupSelect() {
             ctx.fillText(sl, W / 2, b2Y + (runnerUpName ? 156 : 112) + idx * 42);
           });
 
-          // Bloque 3: Demas cruces decisivos / eliminatorias
           const b3Y = b2Y + b2H + 24;
           const b3H = 250;
           ctx.fillStyle = cardTop;
@@ -1406,9 +1463,7 @@ function toggleTournamentGroupSelect() {
             ctx.font = '800 34px "Barlow Condensed", sans-serif';
             ctx.fillText(`MALAJUNTA FC · ${posBadge}`, W / 2, bannerY);
 
-            const boxX = 76;
             const b1Y = bannerY + 32;
-            const boxW = W - 152;
             const b1H = 290;
 
             ctx.fillStyle = cardTop;
@@ -1504,13 +1559,11 @@ function toggleTournamentGroupSelect() {
             ctx.font = '800 34px "Barlow Condensed", sans-serif';
             ctx.fillText(statusBanner, W / 2, bannerY);
 
-            const tblX = 76;
             const tblY = bannerY + 32;
-            const tblW = W - 152;
             const tblH = 540;
 
             ctx.fillStyle = cardTop;
-            drawRoundRect(ctx, tblX, tblY, tblW, tblH, 30);
+            drawRoundRect(ctx, boxX, tblY, boxW, tblH, 30);
             ctx.fill();
             ctx.strokeStyle = `rgba(${accentRgb}, 0.42)`;
             ctx.lineWidth = 3;
@@ -1519,13 +1572,13 @@ function toggleTournamentGroupSelect() {
             ctx.fillStyle = '#9aa79d';
             ctx.font = '700 22px "JetBrains Mono", monospace';
             ctx.textAlign = 'left';
-            ctx.fillText('#', tblX + 24, tblY + 46);
-            ctx.fillText(`EQUIPO (ZONA ${String(selectedGroup).toUpperCase()})`, tblX + 76, tblY + 46);
+            ctx.fillText('#', boxX + 24, tblY + 46);
+            ctx.fillText(`EQUIPO (ZONA ${String(selectedGroup).toUpperCase()})`, boxX + 76, tblY + 46);
             ctx.textAlign = 'center';
-            ctx.fillText('PJ', tblX + tblW - 215, tblY + 46);
-            ctx.fillText('DG', tblX + tblW - 135, tblY + 46);
+            ctx.fillText('PJ', boxX + boxW - 215, tblY + 46);
+            ctx.fillText('DG', boxX + boxW - 135, tblY + 46);
             ctx.fillStyle = accent;
-            ctx.fillText('PTS', tblX + tblW - 52, tblY + 46);
+            ctx.fillText('PTS', boxX + boxW - 52, tblY + 46);
 
             const visibleRows = tableRows.slice(0, 7);
             const rowStep = (tblH - 72) / Math.max(visibleRows.length, 1);
@@ -1535,7 +1588,7 @@ function toggleTournamentGroupSelect() {
               const isMJ = r.name.toLowerCase().includes('malajunta');
               if (isMJ) {
                 ctx.fillStyle = `rgba(${accentRgb}, 0.18)`;
-                drawRoundRect(ctx, tblX + 14, ry, tblW - 28, rowStep - 6, 12);
+                drawRoundRect(ctx, boxX + 14, ry, boxW - 28, rowStep - 6, 12);
                 ctx.fill();
                 ctx.strokeStyle = accent;
                 ctx.lineWidth = 2;
@@ -1546,31 +1599,31 @@ function toggleTournamentGroupSelect() {
               ctx.textAlign = 'left';
               ctx.fillStyle = isMJ ? accent : '#9aa79d';
               ctx.font = '800 30px "Barlow Condensed", sans-serif';
-              ctx.fillText(String(idx + 1), tblX + 26, cy);
+              ctx.fillText(String(idx + 1), boxX + 26, cy);
 
               ctx.fillStyle = isMJ ? '#ffffff' : '#e8eee9';
               ctx.font = '800 30px "Barlow Condensed", sans-serif';
               const tLabel = r.name.length > 21 ? r.name.slice(0, 20) + '…' : r.name;
-              ctx.fillText(tLabel, tblX + 76, cy);
+              ctx.fillText(tLabel, boxX + 76, cy);
 
               ctx.textAlign = 'center';
               ctx.fillStyle = '#c5d0c7';
               ctx.font = '700 24px "JetBrains Mono", monospace';
-              ctx.fillText(String(r.pj), tblX + tblW - 215, cy);
+              ctx.fillText(String(r.pj), boxX + boxW - 215, cy);
 
               const dgStr = r.dg > 0 ? `+${r.dg}` : String(r.dg);
               ctx.fillStyle = r.dg > 0 ? '#a6e65b' : (r.dg < 0 ? '#ff6b6b' : '#9aa79d');
-              ctx.fillText(dgStr, tblX + tblW - 135, cy);
+              ctx.fillText(dgStr, boxX + boxW - 135, cy);
 
               ctx.fillStyle = isMJ ? accent : '#ffffff';
               ctx.font = '800 34px "Barlow Condensed", sans-serif';
-              ctx.fillText(String(r.pts), tblX + tblW - 52, cy);
+              ctx.fillText(String(r.pts), boxX + boxW - 52, cy);
             });
 
             const mBoxY = tblY + tblH + 26;
             const mBoxH = 320;
             ctx.fillStyle = cardTop;
-            drawRoundRect(ctx, tblX, mBoxY, tblW, mBoxH, 28);
+            drawRoundRect(ctx, boxX, mBoxY, boxW, mBoxH, 28);
             ctx.fill();
             ctx.strokeStyle = `rgba(${accentRgb}, 0.28)`;
             ctx.lineWidth = 2.5;
@@ -1596,7 +1649,7 @@ function toggleTournamentGroupSelect() {
 
                 ctx.fillStyle = hasMJ ? '#ffffff' : '#d2dcd4';
                 ctx.font = hasMJ ? '800 29px "Barlow Condensed", sans-serif' : '700 27px "Barlow Condensed", sans-serif';
-                ctx.fillText(wrapCanvasText(ctx, lineTxt, tblW - 60)[0] || lineTxt, W / 2, my);
+                ctx.fillText(wrapCanvasText(ctx, lineTxt, boxW - 60)[0] || lineTxt, W / 2, my);
               });
             } else {
               ctx.fillStyle = '#9aa79d';
