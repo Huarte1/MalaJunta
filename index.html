@@ -1072,12 +1072,15 @@ body:not(.is-dt-admin) .flyer-admin-only {
       <section id="partidos" class="tab-content hide"></section>
       <section id="estadisticas" class="tab-content hide"></section>
       
-      <section id="torneos" class="tab-content hide">
+     <section id="torneos" class="tab-content hide">
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
-            <div>
-              <h2 style="margin:0 0 4px;">🏆 Campeonatos MalaJunta</h2>
-              <p class="muted" style="margin:0;">Torneos oficiales y copas disputadas por el club.</p>
+            <div style="display:flex; align-items:center; gap:12px;">
+              <img src="logo_malajunta_transparente.png" alt="Escudo MalaJunta FC" style="width:36px; height:36px; object-fit:contain; flex-shrink:0;">
+              <div>
+                <h2 style="margin:0 0 4px;">🏆 Campeonatos MalaJunta</h2>
+                <p class="muted" style="margin:0;">Torneos oficiales y copas disputadas por el club.</p>
+              </div>
             </div>
             <button type="button" class="btn-ig-story flyer-admin-only hide" style="margin:0;" onclick="openTournamentsOverviewFlyerModal()">
               📲 Flyer Campeonatos IG
@@ -1163,7 +1166,7 @@ body:not(.is-dt-admin) .flyer-admin-only {
               <option value="full">📊 Tabla de Zona + Eliminatorias</option>
             </select>
             <select id="dt-flyer-tournament-group" class="input-field">
-              <option value="">Zona automática (prioriza Zona de MalaJunta)</option>
+              <option value="">utomática (prioriza Zona de MalaJunta)</option>
             </select>
           </div>
           <div id="flyer-opts-mvp" class="hide">
