@@ -2701,12 +2701,20 @@ function renderLeagueFixtures(leagueId) {
       const currentT = tournaments.find(x => x.id === activeTournamentId);
       const tData = getTournamentDataFromDescription(currentT);
 
+      const sortedMatches = [...matchesList].sort((a, b) => {
+        if (!a.match_date && !b.match_date) return 0;
+        if (!a.match_date) return 1;
+        if (!b.match_date) return -1;
+        return new Date(a.match_date + 'T' + (a.match_time || '00:00')) - new Date(b.match_date + 'T' + (b.match_time || '00:00'));
+      });
+
       return `<div style="display:flex; flex-direction:column; gap:9px">
-        ${matchesList.map(m => {
+        ${sortedMatches.map(m => {
           const homeName = tournamentTeam(m.home_team_id);
           const awayName = tournamentTeam(m.away_team_id);
           const isMalaJuntaMatch = homeName.toLowerCase().includes('malajunta') || awayName.toLowerCase().includes('malajunta');
           const isSuspended = m.status === 'Suspendido';
+          const timeFormatted = m.match_time ? String(m.match_time).slice(0, 5) + ' hs' : '';
 
           const mGoals = (tData.goals || []).filter(g => String(g.match_id) === String(m.id));
           const goalsSummary = mGoals.length 
@@ -2718,7 +2726,15 @@ function renderLeagueFixtures(leagueId) {
             <div style="display:flex; justify-content:space-between; gap:8px; align-items:center">
               <div style="flex:1">
                 <div class="team-with-crest" style="flex-wrap:wrap;">${getTeamCrestHTML(homeName)} <b>${esc(homeName)}</b> <span class="muted">vs</span> ${getTeamCrestHTML(awayName)} <b>${esc(awayName)}</b></div>
-                <div class="muted" style="font-size:10px">${esc(m.round_name || m.group_name || 'Fase de grupos')}</div>
+                <div class="muted" style="font-size:10.5px; margin-top:3px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                  <span>${esc(m.round_name || (m.group_name ? 'Zona ' + m.group_name : 'Fase de grupos'))}</span>
+                  ${(m.match_date || timeFormatted) ? `
+                    <span>·</span>
+                    <span style="color:var(--green); font-family:'JetBrains Mono', monospace; font-weight:700;">
+                      📅 ${m.match_date ? date(m.match_date) : 'Fecha a def.'}${timeFormatted ? ` · ⏰ ${esc(timeFormatted)}` : ''}
+                    </span>
+                  ` : ''}
+                </div>
                 ${goalsSummary}
               </div>
               <div style="display:flex; align-items:center; gap:6px; font-size:16px; font-weight:900; white-space:nowrap">
@@ -2730,6 +2746,11 @@ function renderLeagueFixtures(leagueId) {
             </div>
             ${isLoggedAdmin ? `
               <div style="display:flex; gap:6px; margin-top:9px; flex-wrap:wrap;">
+                <input id="tg-date-${m.id}" type="date" class="input-field" style="margin:0; flex:1.3; min-width:125px; padding:6px 8px; font-size:11px;" value="${m.match_date || ''}" title="Fecha del partido">
+                <input id="tg-time-${m.id}" type="text" class="input-field" style="margin:0; flex:1; min-width:85px; padding:6px 8px; font-size:11px;" placeholder="Hora (21:00)" value="${m.match_time ? String(m.match_time).slice(0, 5) : ''}" title="Horario">
+                <button class="btn-action" style="width:auto; margin:0; padding:6px 10px; background:var(--panel); color:var(--green); border:1px solid var(--green); font-size:11px;" onclick="saveTournamentSchedule('${m.id}')" title="Guardar fecha y hora">📅 Guardar Horario</button>
+              </div>
+              <div style="display:flex; gap:6px; margin-top:6px; flex-wrap:wrap;">
                 <input id="tg-home-${m.id}" type="number" min="0" class="input-field" style="margin:0; flex:1; min-width:55px;" placeholder="Local" value="${m.home_goals ?? ''}">
                 <input id="tg-away-${m.id}" type="number" min="0" class="input-field" style="margin:0; flex:1; min-width:55px;" placeholder="Visitante" value="${m.away_goals ?? ''}">
                 <button class="btn-action" style="width:auto; margin:0; padding:8px 10px;" onclick="saveTournamentResult('${m.id}')">Guardar</button>
@@ -2931,10 +2952,29 @@ function renderLeagueFixtures(leagueId) {
       alert('Fixture generado correctamente.');
     }
 
+   async function saveTournamentSchedule(id) {
+      if (!isLoggedAdmin) return;
+      const matchDate = document.getElementById('tg-date-' + id)?.value || null;
+      const matchTime = document.getElementById('tg-time-' + id)?.value.trim() || null;
+
+      const { error } = await db
+        .from('tournament_matches')
+        .update({ match_date: matchDate, match_time: matchTime })
+        .eq('id', id);
+
+      if (error) return alert('❌ Error al guardar horario: ' + error.message);
+
+      await loadTournaments();
+      render();
+      alert('📅 Fecha y horario actualizados.');
+    }
+
     async function saveTournamentResult(id) {
       if (!isLoggedAdmin) return;
       const hg = document.getElementById('tg-home-' + id).value;
       const ag = document.getElementById('tg-away-' + id).value;
+      const matchDate = document.getElementById('tg-date-' + id)?.value || null;
+      const matchTime = document.getElementById('tg-time-' + id)?.value.trim() || null;
       if (hg === '' || ag === '') return alert('Completá ambos resultados.');
 
       const home = Number(hg), away = Number(ag);
@@ -2944,7 +2984,13 @@ function renderLeagueFixtures(leagueId) {
       if (!match) return alert('No se encontró el partido.');
       if (match.phase === 'Eliminatorias' && home === away) return alert('En eliminatorias hay que definir el ganador por penales.');
 
-      const { error } = await db.from('tournament_matches').update({ home_goals: home, away_goals: away, status: 'Jugado' }).eq('id', id);
+      const { error } = await db.from('tournament_matches').update({
+        home_goals: home,
+        away_goals: away,
+        match_date: matchDate,
+        match_time: matchTime,
+        status: 'Jugado'
+      }).eq('id', id);
       if (error) return alert('Error al guardar: ' + error.message);
 
       await loadTournaments();
@@ -3130,7 +3176,7 @@ function getTeamCrestHTML(teamName, large = false) {
             raw_id: tm.id,
             tournament_id: tm.tournament_id,
             opponent: tournamentTeam(rivalId),
-            match_date: tm.match_date || (tm.created_at ? tm.created_at.split('T')[0] : null),
+         match_date: tm.match_date || null,
             match_time: tm.match_time || null,
             venue: tourneyObj ? `🏆 ${tourneyObj.name}` : 'Torneo Oficial',
             goals_for: tm.status === 'Jugado' ? (isHome ? tm.home_goals : tm.away_goals) : null,
