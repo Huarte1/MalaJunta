@@ -882,6 +882,97 @@ section {
   to { opacity: 1; transform: translateY(0); }
 }
     
+
+    /* --- REDISEÑO PRO DE TORNEOS --- */
+    .tourney-hero-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+    }
+    .tourney-stat-pill {
+      background: var(--panel2);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 6px;
+      text-align: center;
+    }
+    .tourney-stat-pill small {
+      display: block;
+      font-size: 9.5px;
+      color: var(--muted);
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+    .tourney-stat-pill b {
+      display: block;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 18px;
+      color: var(--green);
+      margin-top: 2px;
+    }
+    .tourney-subtabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .tourney-subtab-btn {
+      padding: 8px 4px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--panel2);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+    }
+    .tourney-subtab-btn.active {
+      background: rgba(166, 230, 91, 0.16);
+      color: var(--green);
+      border-color: var(--green);
+    }
+    .tourney-filter-bar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .tourney-chip {
+      padding: 5px 11px;
+      border-radius: 20px;
+      border: 1px solid var(--line);
+      background: var(--panel2);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tourney-chip.active {
+      background: rgba(166, 230, 91, 0.16);
+      color: var(--green);
+      border-color: var(--green);
+    }
+    .bracket-round-box {
+      background: var(--panel2);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .bracket-round-title {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--gold);
+      letter-spacing: 0.6px;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+    }
+
 body:not(.is-dt-admin) .flyer-admin-only {
   display: none !important;
 }
@@ -2111,9 +2202,33 @@ function renderLeagueFixtures(leagueId) {
       renderFormationBuilder();
     }
 
-    // 4. MÓDULO TORNEOS Y CAMPEONATOS
+    // 4. MÓDULO TORNEOS Y CAMPEONATOS (REDISEÑADO PRO)
     let tournaments = [], tournamentTeams = [], tournamentMatches = [];
     let activeTournamentId = null, tournamentView = 'list';
+    let tournamentSubTab = 'posiciones'; // 'posiciones' | 'fixture' | 'eliminatorias' | 'plantel'
+    let tournamentZoneFilter = 'ALL';
+    let tournamentOnlyMJ = false;
+    let openTournamentEditMatchId = null;
+
+    function setTournamentSubTab(tab) {
+      tournamentSubTab = tab;
+      renderTournaments();
+    }
+
+    function setTournamentZoneFilter(zone) {
+      tournamentZoneFilter = zone;
+      renderTournaments();
+    }
+
+    function toggleTournamentOnlyMJ() {
+      tournamentOnlyMJ = !tournamentOnlyMJ;
+      renderTournaments();
+    }
+
+    function toggleTournamentMatchEdit(matchId) {
+      openTournamentEditMatchId = (String(openTournamentEditMatchId) === String(matchId)) ? null : String(matchId);
+      renderTournaments();
+    }
 
     function tournamentTeam(id) {
       return tournamentTeams.find(t => t.id === id)?.name || 'Por definir';
@@ -2174,24 +2289,24 @@ function renderLeagueFixtures(leagueId) {
       const groups = [...new Set(teams.map(x => x.group_name || 'A'))];
 
       return `
-        <details class="section card" style="border-color:var(--green)">
-          <summary style="font-size:16px; font-weight:900; color:var(--green); cursor:pointer;">
-            ⚙️ Administración del campeonato
+        <details class="section card" style="border-color:var(--green); margin-top:14px;">
+          <summary style="font-size:15px; font-weight:900; color:var(--green); cursor:pointer;">
+            ⚙️ Administración del campeonato (DT)
           </summary>
           
           <div style="margin-top:14px;">
-            <details style="background:var(--panel2); padding:12px; border-radius:10px; margin-bottom:14px; border:1px solid var(--line);">
+            <details style="background:var(--panel2); padding:12px; border-radius:10px; margin-bottom:12px; border:1px solid var(--line);">
               <summary style="font-size:13px; font-weight:800; color:var(--white); cursor:pointer;">
                 👥 1. Cargar equipos y zonas
               </summary>
               <div style="margin-top:10px;">
                 <p class="muted" style="font-size:11px">Un equipo por línea. Indicá la zona después de un guion.</p>
-                <textarea id="bulk-team-list" class="input-field" rows="6" placeholder="MalaJunta - A&#10;Los Pibes - A&#10;La Quinta - B&#10;Pelusa FC - B" style="resize:vertical"></textarea>
+                <textarea id="bulk-team-list" class="input-field" rows="5" placeholder="MalaJunta - A&#10;Los Pibes - A&#10;La Quinta - B&#10;Pelusa FC - B" style="resize:vertical"></textarea>
                 <button class="btn-action" onclick="addTournamentTeamsBulk()">➕ Cargar equipos</button>
               </div>
             </details>
 
-            <details style="background:var(--panel2); padding:12px; border-radius:10px; margin-bottom:14px; border:1px solid var(--line);">
+            <details style="background:var(--panel2); padding:12px; border-radius:10px; margin-bottom:12px; border:1px solid var(--line);">
               <summary style="font-size:13px; font-weight:800; color:var(--white); cursor:pointer;">
                 📋 2. Equipos y grupos (${teams.length})
               </summary>
@@ -2213,7 +2328,7 @@ function renderLeagueFixtures(leagueId) {
               </div>
             </details>
 
-            <details style="background:var(--panel2); padding:12px; border-radius:10px; margin-bottom:14px; border:1px solid var(--line);">
+            <details style="background:var(--panel2); padding:12px; border-radius:10px; margin-bottom:12px; border:1px solid var(--line);">
               <summary style="font-size:13px; font-weight:800; color:var(--white); cursor:pointer;">
                 ⚽ 3. Fixture de grupos
               </summary>
@@ -2304,12 +2419,29 @@ function renderLeagueFixtures(leagueId) {
         return clean.includes('malajunta');
       });
 
-      if (!malaJuntaTeam) return '';
-
       const tData = getTournamentDataFromDescription(currentTournament);
       const rosterIds = tData.roster || [];
       const rosterPlayers = players.filter(p => rosterIds.includes(String(p.id)));
       const layout = formationLayouts[tData.formation] || formationLayouts['4-3-3'];
+
+      // Tabla de goleadores de MalaJunta en este torneo
+      const scorerMap = {};
+      (tData.goals || []).forEach(g => {
+        if (!g.scorer_id) return;
+        if (!scorerMap[g.scorer_id]) scorerMap[g.scorer_id] = { goals: 0, assists: 0 };
+        scorerMap[g.scorer_id].goals++;
+        if (g.assist_id) {
+          if (!scorerMap[g.assist_id]) scorerMap[g.assist_id] = { goals: 0, assists: 0 };
+          scorerMap[g.assist_id].assists++;
+        }
+      });
+      const scorerRows = Object.entries(scorerMap)
+        .filter(([, v]) => v.goals > 0 || v.assists > 0)
+        .sort((a, b) => b[1].goals - a[1].goals || b[1].assists - a[1].assists);
+
+      if (!malaJuntaTeam) {
+        return '<div class="card empty">MalaJunta FC no figura inscripto en este torneo.</div>';
+      }
 
       const shirtSVG = `
         <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
@@ -2347,50 +2479,62 @@ function renderLeagueFixtures(leagueId) {
       }).join('');
 
       return `
-        <details class="section card" open style="border-color: var(--green);">
-          <summary style="font-size:16px; font-weight:900; color:var(--green); cursor:pointer;">
-            💚 Convocados y Formación En Vivo (${esc(malaJuntaTeam.name)})
-          </summary>
-
-          <div style="margin-top:14px;">
-            <p class="muted" style="font-size:12px; margin-bottom:12px;">Pizarra táctica oficial de MalaJunta para este torneo.</p>
-
-            <div style="background:var(--panel2); padding:12px; border-radius:12px; border:1px solid var(--line); margin-bottom:14px;">
-              <h3 style="margin-top:0; font-size:13px; color:var(--white);">1. Convocados (${rosterPlayers.length})</h3>
-              <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
-                ${rosterPlayers.length ? rosterPlayers.map(p => `
-                  <span class="team-roster-chip">
-                    <b>#${p.number || '-'} ${esc(p.name)}</b>
-                    ${isLoggedAdmin ? `<button onclick="removePlayerFromTournamentTeam('${currentTournament.id}', '${p.id}')" style="background:none; border:none; color:var(--red); cursor:pointer; font-weight:bold;">✕</button>` : ''}
-                  </span>
-                `).join('') : '<span class="muted" style="font-size:11px">Aún no hay convocados cargados para este torneo.</span>'}
-              </div>
-              ${isLoggedAdmin ? `
-                <div style="display:flex; gap:6px;">
-                  <select id="select-add-roster-player" class="input-field" style="margin:0">
-                    <option value="">-- Convocar Jugador del Plantel --</option>
-                    ${players.filter(p => !rosterIds.includes(String(p.id))).map(p => `<option value="${p.id}">${esc(p.name)} (${esc(p.position || 'Sin pos.')})</option>`).join('')}
-                  </select>
-                  <button class="btn-action" style="width:auto; margin:0; white-space:nowrap" onclick="addPlayerToTournamentTeam('${currentTournament.id}')">➕ Convocar</button>
-                </div>` : ''}
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <div class="card" style="border-color: var(--green);">
+            <h3 style="margin:0 0 8px; font-size:14px; color:var(--green);">💚 Convocados (${rosterPlayers.length})</h3>
+            <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+              ${rosterPlayers.length ? rosterPlayers.map(p => `
+                <span class="team-roster-chip">
+                  <b>#${p.number || '-'} ${esc(p.name)}</b>
+                  ${isLoggedAdmin ? `<button onclick="removePlayerFromTournamentTeam('${currentTournament.id}', '${p.id}')" style="background:none; border:none; color:var(--red); cursor:pointer; font-weight:bold;">✕</button>` : ''}
+                </span>
+              `).join('') : '<span class="muted" style="font-size:11px">Aún no hay convocados cargados para este torneo.</span>'}
             </div>
-
-            <div style="background:var(--panel2); padding:12px; border-radius:12px; border:1px solid var(--line);">
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                <h3 style="margin:0; font-size:13px; color:var(--white);">2. Pizarra Táctica</h3>
-                <select ${!isLoggedAdmin ? 'disabled' : ''} style="width:auto; padding:5px 8px; font-size:11px;" onchange="changeTournamentTeamScheme('${currentTournament.id}', this.value)">
-                  ${Object.keys(formationLayouts).map(s => `<option value="${s}" ${s === tData.formation ? 'selected' : ''}>${s}</option>`).join('')}
+            ${isLoggedAdmin ? `
+              <div style="display:flex; gap:6px;">
+                <select id="select-add-roster-player" class="input-field" style="margin:0">
+                  <option value="">-- Convocar Jugador del Plantel --</option>
+                  ${players.filter(p => !rosterIds.includes(String(p.id))).map(p => `<option value="${p.id}">${esc(p.name)} (${esc(p.position || 'Sin pos.')})</option>`).join('')}
                 </select>
+                <button class="btn-action" style="width:auto; margin:0; white-space:nowrap" onclick="addPlayerToTournamentTeam('${currentTournament.id}')">➕ Convocar</button>
+              </div>` : ''}
+          </div>
+
+          <div class="card">
+            <h3 style="margin:0 0 8px; font-size:14px; color:var(--gold);">⚽ Goleadores y Asistencias en el Torneo</h3>
+            ${scorerRows.length ? `
+              <div class="table-wrap">
+                <table style="min-width:0;">
+                  <thead><tr><th>Jugador</th><th style="text-align:center;">Goles</th><th style="text-align:center;">Asist.</th></tr></thead>
+                  <tbody>
+                    ${scorerRows.map(([pid, st]) => `
+                      <tr>
+                        <td><b>${esc(name(pid))}</b></td>
+                        <td style="text-align:center; color:var(--green); font-weight:900;">${st.goals}</td>
+                        <td style="text-align:center; color:var(--yellow); font-weight:800;">${st.assists}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
               </div>
-              
-              <div class="pitch" style="min-height:480px; padding:14px 4px;">
-                <div class="pitch-midline"></div>
-                <div class="pitch-circle"></div>
-                ${rows}
-              </div>
+            ` : '<div class="empty" style="padding:14px;">Sin goles registrados en este torneo todavía.</div>'}
+          </div>
+
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+              <h3 style="margin:0; font-size:14px; color:var(--white);">📋 Pizarra Táctica (${esc(malaJuntaTeam.name)})</h3>
+              <select ${!isLoggedAdmin ? 'disabled' : ''} style="width:auto; padding:5px 8px; font-size:11px;" onchange="changeTournamentTeamScheme('${currentTournament.id}', this.value)">
+                ${Object.keys(formationLayouts).map(s => `<option value="${s}" ${s === tData.formation ? 'selected' : ''}>${s}</option>`).join('')}
+              </select>
+            </div>
+            
+            <div class="pitch" style="min-height:460px; padding:14px 4px;">
+              <div class="pitch-midline"></div>
+              <div class="pitch-circle"></div>
+              ${rows}
             </div>
           </div>
-        </details>`;
+        </div>`;
     }
 
     async function addPlayerToTournamentTeam(tournamentId) {
@@ -2444,27 +2588,22 @@ function renderLeagueFixtures(leagueId) {
         const activeTournaments = tournaments.filter(t => !tournamentChampion(t) && (t.status || '').toLowerCase() !== 'suspendido');
 
         root.innerHTML = `
-          <div class="section">
-            <h2 style="color:var(--green)">🏆 Campeonatos</h2>
-            <p class="muted" style="font-size:12px">Seleccioná un torneo para ver sus equipos, partidos y resultados.</p>
-          </div>
-
           ${tournamentCreateForm()}
 
           ${champions.length ? `
-            <div class="section" style="margin-bottom:22px">
-              <h2 style="color:var(--gold);font-size:16px">👑 HISTORIAL DE CAMPEONES</h2>
+            <div class="section" style="margin-bottom:20px">
+              <h3 style="color:var(--gold); font-size:14px; letter-spacing:0.6px; margin-bottom:10px;">👑 HISTORIAL DE CAMPEONES</h3>
               <div style="display:flex;flex-direction:column;gap:12px">
                 ${champions.map(t => {
                   const champion = tournamentChampion(t);
                   return `
-                    <div class="card-glow-gold" style="position:relative; overflow:hidden; padding:20px 16px; border-radius:16px; background:linear-gradient(135deg,#282314,#151810 65%,#111713);">
+                    <div class="card-glow-gold" style="position:relative; overflow:hidden; padding:18px 16px; border-radius:16px; background:linear-gradient(135deg,#282314,#151810 65%,#111713);">
                       <div style="text-align:center">
-                        <div style="font-size:30px;margin-bottom:5px">🏆</div>
+                        <div style="font-size:28px;margin-bottom:4px">🏆</div>
                         <div style="color:var(--gold); font-size:10px; font-weight:900; letter-spacing:2px;">CAMPEÓN DEL TORNEO</div>
-                        <div style="font-size:23px; font-weight:950; margin:9px 0; color:#fff;">${esc(champion.name)}</div>
+                        <div style="font-size:22px; font-weight:950; margin:7px 0; color:#fff;">${esc(champion.name)}</div>
                         <div style="color:#c9b978; font-size:11px; font-weight:700;">${esc(t.name)} ${t.season ? ' · TEMPORADA ' + esc(t.season) : ''}</div>
-                        <button onclick="openTournament('${t.id}')" style="width:100%; margin-top:17px; padding:12px; border:0; border-radius:9px; background:var(--gold); color:#15130b; font-weight:900; cursor:pointer;">VER TORNEO Y RECORRIDO →</button>
+                        <button onclick="openTournament('${t.id}')" style="width:100%; margin-top:14px; padding:11px; border:0; border-radius:9px; background:var(--gold); color:#15130b; font-weight:900; cursor:pointer;">VER TORNEO Y RECORRIDO →</button>
                       </div>
                     </div>`;
                 }).join('')}
@@ -2472,19 +2611,26 @@ function renderLeagueFixtures(leagueId) {
             </div>` : ''}
 
           <div class="section">
-            <h2 style="color:var(--green)">⚽ Torneos en curso</h2>
+            <h3 style="color:var(--green); font-size:14px; letter-spacing:0.5px; margin-bottom:10px;">⚽ Torneos en curso</h3>
             ${activeTournaments.length ? `
               <div style="display:flex;flex-direction:column;gap:10px">
                 ${activeTournaments.map(t => {
                   const teamCount = tournamentTeams.filter(x => x.tournament_id === t.id).length;
                   const matchCount = tournamentMatches.filter(x => x.tournament_id === t.id).length;
+                  const mjSummary = typeof getMalaJuntaTournamentSummary === 'function' ? getMalaJuntaTournamentSummary(t.id) : null;
+                  const mjBadge = mjSummary && mjSummary.position
+                    ? `<span class="pill badge-win" style="font-size:9.5px;">MalaJunta: #${mjSummary.position} Zona ${esc(mjSummary.groupName)} (${mjSummary.pts} pts)</span>`
+                    : '';
                   return `
                     <div style="display:flex; align-items:stretch; gap:8px;">
-                      <button onclick="openTournament('${t.id}')" style="flex:1; min-width:0; text-align:left; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px; background:var(--panel); color:var(--white); border:1px solid var(--line); border-radius:14px; cursor:pointer;">
+                      <button onclick="openTournament('${t.id}')" style="flex:1; min-width:0; text-align:left; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 16px; background:var(--panel2); color:var(--white); border:1px solid var(--line); border-radius:14px; cursor:pointer;">
                         <div style="min-width:0">
-                          <div style="font-size:16px;font-weight:900;margin-bottom:5px">⚽ ${esc(t.name)}</div>
+                          <div style="font-size:16px;font-weight:900;margin-bottom:4px">🏆 ${esc(t.name)}</div>
                           <div class="muted" style="font-size:11px">${t.season ? 'Temporada ' + esc(t.season) + ' · ' : ''}${teamCount} equipos · ${matchCount} partidos</div>
-                          <div style="margin-top:9px"><span class="pill">${esc(t.status || 'En curso')}</span></div>
+                          <div style="margin-top:8px; display:flex; flex-wrap:wrap; gap:6px;">
+                            <span class="pill">${esc(t.status || 'En curso')}</span>
+                            ${mjBadge}
+                          </div>
                         </div>
                         <span style="font-size:23px;color:var(--green)">›</span>
                       </button>
@@ -2496,10 +2642,10 @@ function renderLeagueFixtures(leagueId) {
 
           ${suspendedTournaments.length ? `
             <div class="section" style="margin-top:20px;">
-              <h2 style="color:var(--red); font-size:15px;">⏸️ Torneos Suspendidos</h2>
+              <h3 style="color:var(--red); font-size:14px; margin-bottom:10px;">⏸️ Torneos Suspendidos</h3>
               <div style="display:flex;flex-direction:column;gap:10px">
                 ${suspendedTournaments.map(t => `
-                  <button onclick="openTournament('${t.id}')" style="width:100%; text-align:left; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 16px; background:var(--panel); color:var(--white); border:1px solid rgba(255,82,82,0.35); border-radius:14px; cursor:pointer; opacity:0.85;">
+                  <button onclick="openTournament('${t.id}')" style="width:100%; text-align:left; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 16px; background:var(--panel2); color:var(--white); border:1px solid rgba(255,82,82,0.35); border-radius:14px; cursor:pointer; opacity:0.85;">
                     <div style="min-width:0">
                       <div style="font-size:15px;font-weight:900;margin-bottom:4px">⏸️ ${esc(t.name)}</div>
                       <div class="muted" style="font-size:11px">${t.season ? 'Temporada ' + esc(t.season) : ''}</div>
@@ -2523,71 +2669,190 @@ function renderLeagueFixtures(leagueId) {
       const tMatches = tournamentMatches.filter(x => x.tournament_id === t.id);
       const groups = [...new Set(teams.map(x => x.group_name || 'Sin zona'))];
       const isSuspended = (t.status || '').toLowerCase() === 'suspendido';
+      const champ = tournamentChampion(t);
 
-      root.innerHTML = `
-        <button onclick="backToTournaments()" style="background:var(--panel2); color:var(--green); border:1px solid var(--line); padding:9px 13px; border-radius:9px; cursor:pointer; font-weight:800; margin-bottom:14px">← Volver a torneos</button>
-        <div class="card ${isSuspended ? '' : 'card-glow-green'}" style="border-color:${isSuspended ? 'var(--red)' : 'var(--green)'}; margin-bottom:14px">
-          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
-            <div>
-              <div class="eyebrow">CAMPEONATO</div>
-              <h2 style="font-size:22px; margin:6px 0; color:${isSuspended ? 'var(--red)' : 'var(--green)'}">🏆 ${esc(t.name)}</h2>
-              <div class="muted" style="font-size:12px">${t.season ? 'Temporada ' + esc(t.season) + ' · ' : ''}${teams.length} equipos · ${tMatches.length} partidos</div>
-              <div style="margin-top:10px"><span class="pill ${isSuspended ? 'badge-loss' : ''}">${esc(t.status || 'En curso')}</span></div>
+      // Resumen rápido de MalaJunta en este torneo
+      const mjTeam = teams.find(x => String(x.name || '').toLowerCase().replace(/[^a-z0-9]/g, '').includes('malajunta'));
+      const mjSummary = typeof getMalaJuntaTournamentSummary === 'function' ? getMalaJuntaTournamentSummary(t.id) : null;
+      const mjNextMatch = mjTeam ? tMatches
+        .filter(m => m.status === 'Programado' && (String(m.home_team_id) === String(mjTeam.id) || String(m.away_team_id) === String(mjTeam.id)))
+        .sort((a, b) => new Date(a.match_date || '2099-12-31') - new Date(b.match_date || '2099-12-31'))[0] : null;
+
+      let nextMatchShort = 'Sin programar';
+      if (mjNextMatch) {
+        const isH = String(mjNextMatch.home_team_id) === String(mjTeam.id);
+        const opp = tournamentTeam(isH ? mjNextMatch.away_team_id : mjNextMatch.home_team_id);
+        const dtStr = mjNextMatch.match_date ? date(mjNextMatch.match_date) : '';
+        const tmStr = mjNextMatch.match_time ? String(mjNextMatch.match_time).slice(0, 5) : '';
+        nextMatchShort = `vs ${opp}${dtStr ? ' (' + dtStr + (tmStr ? ' ' + tmStr : '') + ')' : ''}`;
+      }
+
+      // Contenido de cada sub-solapa
+      let subTabContent = '';
+
+      if (tournamentSubTab === 'posiciones') {
+        const visibleGroups = tournamentZoneFilter === 'ALL' ? groups : groups.filter(g => g === tournamentZoneFilter);
+        subTabContent = `
+          ${groups.length > 1 ? `
+            <div class="tourney-filter-bar">
+              <button class="tourney-chip ${tournamentZoneFilter === 'ALL' ? 'active' : ''}" onclick="setTournamentZoneFilter('ALL')">Todas las zonas</button>
+              ${groups.map(g => `<button class="tourney-chip ${tournamentZoneFilter === g ? 'active' : ''}" onclick="setTournamentZoneFilter('${esc(g)}')">Zona ${esc(g)}</button>`).join('')}
             </div>
-            <button type="button" class="btn-ig-story flyer-admin-only hide" style="margin:0;" onclick="openTournamentFlyerModal('${t.id}')">📲 Flyer Torneo IG</button>
-          </div>
-        </div>
-        ${tournamentManagementButtons(t)}
-        ${renderTeamRosterSection(teams, t)}
-        ${tournamentAdmin()}
-        ${teams.length ? groups.map(group => {
-          const groupTeams = teams.filter(x => (x.group_name || 'Sin zona') === group);
-          const groupMatches = tMatches.filter(x => x.phase === 'Grupos' && (x.group_name || 'Sin zona') === group);
-          const table = calculateGroupTable(groupTeams, groupMatches);
-          return `
-            <details class="section card">
-              <summary style="font-size:16px; font-weight:900; color:var(--green); cursor:pointer;">
-                🟢 Zona ${esc(group)} (Posiciones y Partidos)
-              </summary>
-              <div style="margin-top:14px;">
+          ` : ''}
+
+          ${teams.length ? visibleGroups.map(group => {
+            const groupTeams = teams.filter(x => (x.group_name || 'Sin zona') === group);
+            const groupMatches = tMatches.filter(x => x.phase === 'Grupos' && (x.group_name || 'Sin zona') === group);
+            const table = calculateGroupTable(groupTeams, groupMatches);
+            return `
+              <div class="card" style="margin-bottom:12px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                  <h3 style="margin:0; font-size:15px; color:var(--green);">🟢 Zona ${esc(group)}</h3>
+                  <span class="muted" style="font-size:11px;">${groupTeams.length} equipos</span>
+                </div>
                 <div class="table-wrap">
-                  <table style="min-width:520px">
-                    <thead><tr><th>#</th><th>Equipo</th><th>PJ</th><th>PG</th><th>PE</th><th>PP</th><th>GF</th><th>GC</th><th>DG</th><th>Pts</th></tr></thead>
+                  <table class="standings-table">
+                    <thead>
+                      <tr>
+                        <th>#</th>
+                        <th>Equipo</th>
+                        <th style="color:var(--green);">PTS</th>
+                        <th>PJ</th>
+                        <th>PG</th>
+                        <th>PE</th>
+                        <th>PP</th>
+                        <th>GF</th>
+                        <th>GC</th>
+                        <th>DIF</th>
+                      </tr>
+                    </thead>
                     <tbody>
-                      ${table.map((r,i) => `
-                        <tr>
-                          <td>${i+1}</td>
-                         <td><div class="team-with-crest">${getTeamCrestHTML(r.name)} <b>${esc(r.name)}</b></div></td>
-                          <td>${r.pj}</td><td>${r.pg}</td><td>${r.pe}</td><td>${r.pp}</td><td>${r.gf}</td><td>${r.gc}</td><td>${r.dg}</td>
-                          <td><b style="color:var(--green)">${r.pts}</b></td>
-                        </tr>
-                      `).join('')}
+                      ${table.map((r, i) => {
+                        const pos = i + 1;
+                        const isMJ = r.name.toLowerCase().includes('malajunta');
+                        const badge = pos <= 2 ? 'top-qualify' : '';
+                        return `
+                          <tr class="${isMJ ? 'standings-row-mj' : ''}">
+                            <td><span class="pos-badge ${badge}">${pos}</span></td>
+                            <td>
+                              <div style="display:flex; align-items:center; gap:7px; white-space:nowrap;">
+                                ${getTeamCrestHTML(r.name, false)}
+                                <span>${esc(r.name)}</span>
+                              </div>
+                            </td>
+                            <td style="font-family:'Barlow Condensed',sans-serif; font-size:16px; font-weight:800; color:var(--white);">${r.pts}</td>
+                            <td>${r.pj}</td>
+                            <td>${r.pg}</td>
+                            <td>${r.pe}</td>
+                            <td>${r.pp}</td>
+                            <td>${r.gf}</td>
+                            <td>${r.gc}</td>
+                            <td style="color:${r.dg > 0 ? 'var(--green)' : (r.dg < 0 ? 'var(--red)' : 'var(--muted)')};">
+                              ${r.dg > 0 ? '+' + r.dg : r.dg}
+                            </td>
+                          </tr>`;
+                      }).join('')}
                     </tbody>
                   </table>
                 </div>
-                <h3 style="margin-top:14px;">Partidos de zona</h3>
-                ${renderTournamentMatches(groupMatches)}
-              </div>
-            </details>`;
-        }).join('') : `<div class="card empty">Todavía no hay equipos cargados en este torneo.${isLoggedAdmin ? '<br>Podés agregarlos desde Administración del campeonato.' : ''}</div>`}
+              </div>`;
+          }).join('') : `<div class="card empty">Todavía no hay equipos cargados en este torneo.${isLoggedAdmin ? '<br>Podés agregarlos desde Administración del campeonato.' : ''}</div>`}
+        `;
+      } else if (tournamentSubTab === 'fixture') {
+        let filteredMatches = [...tMatches];
+        if (tournamentOnlyMJ && mjTeam) {
+          filteredMatches = filteredMatches.filter(m => String(m.home_team_id) === String(mjTeam.id) || String(m.away_team_id) === String(mjTeam.id));
+        }
+        if (tournamentZoneFilter !== 'ALL') {
+          filteredMatches = filteredMatches.filter(m => m.phase !== 'Grupos' || (m.group_name || 'Sin zona') === tournamentZoneFilter);
+        }
 
-        <details class="section card">
-          <summary style="font-size:16px; font-weight:900; color:var(--gold); cursor:pointer;">
-            🏆 Fase eliminatoria
-          </summary>
-          <div style="margin-top:14px;">
-            ${['Octavos de final', 'Cuartos de final', 'Semifinal', 'Tercer puesto', 'Final'].map(round => {
-              const roundMatches = tMatches.filter(x => x.phase === 'Eliminatorias' && x.round_name === round);
-              if (!roundMatches.length) return '';
-              return `
-                <div style="margin-top:15px">
-                  <h3 style="color:var(--green);font-size:14px">${round === 'Final' ? '🏆 GRAN FINAL' : round === 'Tercer puesto' ? '🥉 TERCER PUESTO' : '⚔️ ' + round.toUpperCase()}</h3>
-                  ${renderTournamentMatches(roundMatches)}
-                </div>`;
-            }).join('')}
-            ${tMatches.some(x => x.phase === 'Eliminatorias') ? '' : '<div class="empty">Las eliminatorias todavía no fueron generadas.</div>'}
+        const upcoming = filteredMatches.filter(m => m.status === 'Programado');
+        const finished = filteredMatches.filter(m => m.status !== 'Programado');
+
+        subTabContent = `
+          <div class="tourney-filter-bar">
+            ${mjTeam ? `<button class="tourney-chip ${tournamentOnlyMJ ? 'active' : ''}" onclick="toggleTournamentOnlyMJ()">💚 Solo MalaJunta</button>` : ''}
+            ${groups.length > 1 ? `
+              <button class="tourney-chip ${tournamentZoneFilter === 'ALL' ? 'active' : ''}" onclick="setTournamentZoneFilter('ALL')">Todas</button>
+              ${groups.map(g => `<button class="tourney-chip ${tournamentZoneFilter === g ? 'active' : ''}" onclick="setTournamentZoneFilter('${esc(g)}')">Zona ${esc(g)}</button>`).join('')}
+            ` : ''}
           </div>
-        </details>`;
+
+          <div class="card" style="margin-bottom:12px;">
+            <h3 style="margin:0 0 10px; font-size:14px; color:var(--green);">⏳ Próximos Partidos (${upcoming.length})</h3>
+            ${upcoming.length ? renderTournamentMatches(upcoming) : '<div class="empty" style="padding:14px;">No hay partidos pendientes con este filtro.</div>'}
+          </div>
+
+          <div class="card">
+            <h3 style="margin:0 0 10px; font-size:14px; color:var(--white);">✅ Resultados Disputados (${finished.length})</h3>
+            ${finished.length ? renderTournamentMatches(finished) : '<div class="empty" style="padding:14px;">Todavía no hay resultados cargados.</div>'}
+          </div>
+        `;
+      } else if (tournamentSubTab === 'eliminatorias') {
+        const rounds = ['Octavos de final', 'Cuartos de final', 'Semifinal', 'Tercer puesto', 'Final'];
+        const hasKO = tMatches.some(x => x.phase === 'Eliminatorias');
+        subTabContent = hasKO ? rounds.map(round => {
+          const roundMatches = tMatches.filter(x => x.phase === 'Eliminatorias' && x.round_name === round);
+          if (!roundMatches.length) return '';
+          const rIcon = round === 'Final' ? '🏆 GRAN FINAL' : (round === 'Tercer puesto' ? '🥉 TERCER PUESTO' : '⚔️ ' + round.toUpperCase());
+          return `
+            <div class="bracket-round-box">
+              <div class="bracket-round-title">${rIcon}</div>
+              ${renderTournamentMatches(roundMatches)}
+            </div>`;
+        }).join('') : '<div class="card empty">Las llaves eliminatorias todavía no fueron generadas.</div>';
+      } else if (tournamentSubTab === 'plantel') {
+        subTabContent = renderTeamRosterSection(teams, t);
+      }
+
+      root.innerHTML = `
+        <button onclick="backToTournaments()" style="background:var(--panel2); color:var(--green); border:1px solid var(--line); padding:8px 13px; border-radius:9px; cursor:pointer; font-weight:800; margin-bottom:12px; font-size:12px;">← Volver a torneos</button>
+
+        <div class="card ${isSuspended ? '' : (champ ? 'card-glow-gold' : 'card-glow-green')}" style="border-color:${isSuspended ? 'var(--red)' : (champ ? 'var(--gold)' : 'var(--green)')}; margin-bottom:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
+            <div>
+              <div class="eyebrow">${champ ? '🏆 TORNEO FINALIZADO' : 'CAMPEONATO OFICIAL'}</div>
+              <h2 style="font-size:22px; margin:4px 0; color:${isSuspended ? 'var(--red)' : (champ ? 'var(--gold)' : 'var(--green)')}">🏆 ${esc(t.name)}</h2>
+              <div class="muted" style="font-size:11.5px">${t.season ? 'Temporada ' + esc(t.season) + ' · ' : ''}${teams.length} equipos · ${tMatches.length} partidos</div>
+              <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap;">
+                <span class="pill ${isSuspended ? 'badge-loss' : ''}">${esc(t.status || 'En curso')}</span>
+                ${champ ? `<span class="pill badge-invicto">👑 Campeón: ${esc(champ.name)}</span>` : ''}
+              </div>
+            </div>
+            <button type="button" class="btn-ig-story flyer-admin-only hide" style="margin:0;" onclick="openTournamentFlyerModal('${t.id}')">📲 Flyer Torneo IG</button>
+          </div>
+
+          ${mjSummary ? `
+            <div class="tourney-hero-stats">
+              <div class="tourney-stat-pill">
+                <small>Posición</small>
+                <b>${mjSummary.position ? '#' + mjSummary.position + ' Zona ' + esc(mjSummary.groupName) : 'Zona ' + esc(mjSummary.groupName)}</b>
+              </div>
+              <div class="tourney-stat-pill">
+                <small>Campaña MJ</small>
+                <b>${mjSummary.pts} PTS (${mjSummary.pg}G ${mjSummary.pe}E ${mjSummary.pp}P)</b>
+              </div>
+              <div class="tourney-stat-pill">
+                <small>Próximo Cruce</small>
+                <b style="font-size:14px; color:var(--white);">${esc(nextMatchShort)}</b>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+
+        <div class="tourney-subtabs">
+          <button class="tourney-subtab-btn ${tournamentSubTab === 'posiciones' ? 'active' : ''}" onclick="setTournamentSubTab('posiciones')">📊 Zonas</button>
+          <button class="tourney-subtab-btn ${tournamentSubTab === 'fixture' ? 'active' : ''}" onclick="setTournamentSubTab('fixture')">📅 Partidos</button>
+          <button class="tourney-subtab-btn ${tournamentSubTab === 'eliminatorias' ? 'active' : ''}" onclick="setTournamentSubTab('eliminatorias')">⚔️ Llaves</button>
+          <button class="tourney-subtab-btn ${tournamentSubTab === 'plantel' ? 'active' : ''}" onclick="setTournamentSubTab('plantel')">💚 El Mala</button>
+        </div>
+
+        ${subTabContent}
+
+        ${tournamentManagementButtons(t)}
+        ${tournamentAdmin()}
+      `;
       syncFlyerButtonsVisibility();
     }
 
@@ -2595,8 +2860,8 @@ function renderLeagueFixtures(leagueId) {
       if (!isLoggedAdmin) return '';
       const isSuspended = (t.status || '').toLowerCase() === 'suspendido';
       return `
-        <div class="section card" style="border-color:var(--gold)">
-          <h2>⚙️ Gestionar campeonato</h2>
+        <div class="section card" style="border-color:var(--gold); margin-top:14px;">
+          <h2 style="font-size:14px;">⚙️ Gestionar campeonato</h2>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button class="btn-action" style="flex:1; background:var(--panel2); color:var(--green); border:1px solid var(--green)" onclick="editTournament('${t.id}')">✏️ Editar</button>
             <button class="btn-action" style="flex:1; background:rgba(255,209,102,0.15); color:var(--yellow); border:1px solid var(--yellow)" onclick="toggleSuspendTournament('${t.id}')">${isSuspended ? '▶️ Reanudar' : '⏸️ Suspender'}</button>
@@ -2624,16 +2889,16 @@ function renderLeagueFixtures(leagueId) {
       if (!isLoggedAdmin) return;
       const tournament = tournaments.find(t => t.id === id);
       if (!tournament) return alert('No se encontró el torneo.');
-      const name = prompt('Nombre del campeonato:', tournament.name);
-      if (name === null) return;
+      const nameVal = prompt('Nombre del campeonato:', tournament.name);
+      if (nameVal === null) return;
       const season = prompt('Temporada:', tournament.season || '');
       if (season === null) return;
       const status = prompt('Estado del torneo (En curso, Finalizado o Suspendido):', tournament.status || 'En curso');
       if (status === null) return;
-      if (!name.trim()) return alert('El nombre no puede quedar vacío.');
+      if (!nameVal.trim()) return alert('El nombre no puede quedar vacío.');
 
       const { error } = await db.from('tournaments').update({
-        name: name.trim(), season: season.trim(), status: status.trim() || 'En curso'
+        name: nameVal.trim(), season: season.trim(), status: status.trim() || 'En curso'
       }).eq('id', id);
 
       if (error) return alert('Error al editar: ' + error.message);
@@ -2669,6 +2934,9 @@ function renderLeagueFixtures(leagueId) {
     function openTournament(id) {
       activeTournamentId = id;
       tournamentView = 'detail';
+      tournamentSubTab = 'posiciones';
+      tournamentZoneFilter = 'ALL';
+      openTournamentEditMatchId = null;
       switchTab('torneos');
       renderTournaments();
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2714,6 +2982,7 @@ function renderLeagueFixtures(leagueId) {
           const awayName = tournamentTeam(m.away_team_id);
           const isMalaJuntaMatch = homeName.toLowerCase().includes('malajunta') || awayName.toLowerCase().includes('malajunta');
           const isSuspended = m.status === 'Suspendido';
+          const isEditingThis = isLoggedAdmin && String(openTournamentEditMatchId) === String(m.id);
           const timeFormatted = m.match_time ? String(m.match_time).slice(0, 5) + ' hs' : '';
 
           const mGoals = (tData.goals || []).filter(g => String(g.match_id) === String(m.id));
@@ -2722,11 +2991,15 @@ function renderLeagueFixtures(leagueId) {
             : '';
 
           return `
-          <div style="background:var(--panel2); border:1px solid ${isSuspended ? 'var(--red)' : 'var(--line)'}; padding:11px; border-radius:10px">
+          <div style="background:${isMalaJuntaMatch ? 'rgba(166, 230, 91, 0.06)' : 'var(--panel2)'}; border:1px solid ${isSuspended ? 'var(--red)' : (isMalaJuntaMatch ? 'rgba(166, 230, 91, 0.35)' : 'var(--line)')}; padding:11px; border-radius:10px">
             <div style="display:flex; justify-content:space-between; gap:8px; align-items:center">
-              <div style="flex:1">
-                <div class="team-with-crest" style="flex-wrap:wrap;">${getTeamCrestHTML(homeName)} <b>${esc(homeName)}</b> <span class="muted">vs</span> ${getTeamCrestHTML(awayName)} <b>${esc(awayName)}</b></div>
-                <div class="muted" style="font-size:10.5px; margin-top:3px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <div style="flex:1; min-width:0;">
+                <div class="team-with-crest" style="flex-wrap:wrap;">
+                  ${getTeamCrestHTML(homeName)} <b style="${homeName.toLowerCase().includes('malajunta') ? 'color:var(--green);' : ''}">${esc(homeName)}</b>
+                  <span class="muted">vs</span>
+                  ${getTeamCrestHTML(awayName)} <b style="${awayName.toLowerCase().includes('malajunta') ? 'color:var(--green);' : ''}">${esc(awayName)}</b>
+                </div>
+                <div class="muted" style="font-size:10.5px; margin-top:4px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                   <span>${esc(m.round_name || (m.group_name ? 'Zona ' + m.group_name : 'Fase de grupos'))}</span>
                   ${(m.match_date || timeFormatted) ? `
                     <span>·</span>
@@ -2741,25 +3014,46 @@ function renderLeagueFixtures(leagueId) {
                 ${(isLoggedAdmin && m.status === 'Jugado') ? `<button type="button" class="flyer-admin-only" onclick="openTournamentMatchFlyerModal('${m.id}')" title="Placa Resultado IG" style="background:rgba(225,48,108,0.16); color:#ff8ab5; border:1px solid rgba(225,48,108,0.45); padding:4px 7px; border-radius:6px; cursor:pointer; font-size:11px; font-weight:bold;">📲</button>` : ''}
                 ${isSuspended 
                   ? '<span class="pill badge-loss">SUSPENDIDO</span>' 
-                  : (m.status === 'Jugado' ? `${m.home_goals} - ${m.away_goals}` : ' - ')}
+                  : (m.status === 'Jugado' ? `<span style="background:var(--bg); padding:3px 9px; border-radius:7px; border:1px solid var(--line); font-family:'Barlow Condensed',sans-serif; font-size:18px;">${m.home_goals} - ${m.away_goals}</span>` : '<span class="pill">Prog.</span>')}
+                ${isLoggedAdmin ? `<button type="button" onclick="toggleTournamentMatchEdit('${m.id}')" title="Cargar fecha o resultado" style="background:${isEditingThis ? 'var(--green)' : 'var(--panel)'}; color:${isEditingThis ? '#10170c' : 'var(--muted)'}; border:1px solid var(--line); padding:4px 8px; border-radius:6px; cursor:pointer; font-size:11px; font-weight:bold;">${isEditingThis ? '✕' : '⚙️'}</button>` : ''}
               </div>
             </div>
-            ${isLoggedAdmin ? `
-              <div style="display:flex; gap:6px; margin-top:9px; flex-wrap:wrap;">
-                <input id="tg-date-${m.id}" type="date" class="input-field" style="margin:0; flex:1.3; min-width:125px; padding:6px 8px; font-size:11px;" value="${m.match_date || ''}" title="Fecha del partido">
-                <input id="tg-time-${m.id}" type="text" class="input-field" style="margin:0; flex:1; min-width:85px; padding:6px 8px; font-size:11px;" placeholder="Hora (21:00)" value="${m.match_time ? String(m.match_time).slice(0, 5) : ''}" title="Horario">
-                <button class="btn-action" style="width:auto; margin:0; padding:6px 10px; background:var(--panel); color:var(--green); border:1px solid var(--green); font-size:11px;" onclick="saveTournamentSchedule('${m.id}')" title="Guardar fecha y hora">📅 Guardar Horario</button>
-              </div>
-              <div style="display:flex; gap:6px; margin-top:6px; flex-wrap:wrap;">
-                <input id="tg-home-${m.id}" type="number" min="0" class="input-field" style="margin:0; flex:1; min-width:55px;" placeholder="Local" value="${m.home_goals ?? ''}">
-                <input id="tg-away-${m.id}" type="number" min="0" class="input-field" style="margin:0; flex:1; min-width:55px;" placeholder="Visitante" value="${m.away_goals ?? ''}">
-                <button class="btn-action" style="width:auto; margin:0; padding:8px 10px;" onclick="saveTournamentResult('${m.id}')">Guardar</button>
-                ${isMalaJuntaMatch ? `<button class="btn-action" style="width:auto; margin:0; padding:8px 10px; background:var(--gold); color:#10170c;" onclick="openTournamentGoalModal('${m.id}')">⚽ Goles (${mGoals.length})</button>` : ''}
-                <button class="btn-action btn-danger" style="width:auto; margin:0; padding:8px 10px;" onclick="toggleSuspendTournamentMatch('${m.id}')" title="Suspender o reanudar partido">${isSuspended ? '▶️ Reanudar' : '⏸️ Suspender'}</button>
+            ${isEditingThis ? `
+              <div style="margin-top:10px; padding-top:10px; border-top:1px dashed var(--line);">
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <input id="tg-date-${m.id}" type="date" class="input-field" style="margin:0; flex:1.3; min-width:125px; padding:6px 8px; font-size:11px;" value="${m.match_date || ''}" title="Fecha del partido">
+                  <input id="tg-time-${m.id}" type="text" class="input-field" style="margin:0; flex:1; min-width:85px; padding:6px 8px; font-size:11px;" placeholder="Hora (21:00)" value="${m.match_time ? String(m.match_time).slice(0, 5) : ''}" title="Horario">
+                  <button class="btn-action" style="width:auto; margin:0; padding:6px 10px; background:var(--panel); color:var(--green); border:1px solid var(--green); font-size:11px;" onclick="saveTournamentSchedule('${m.id}')">📅 Guardar Horario</button>
+                </div>
+                <div style="display:flex; gap:6px; margin-top:6px; flex-wrap:wrap;">
+                  <input id="tg-home-${m.id}" type="number" min="0" class="input-field" style="margin:0; flex:1; min-width:55px;" placeholder="Local" value="${m.home_goals ?? ''}">
+                  <input id="tg-away-${m.id}" type="number" min="0" class="input-field" style="margin:0; flex:1; min-width:55px;" placeholder="Visitante" value="${m.away_goals ?? ''}">
+                  <button class="btn-action" style="width:auto; margin:0; padding:8px 10px;" onclick="saveTournamentResult('${m.id}')">💾 Resultado</button>
+                  ${isMalaJuntaMatch ? `<button class="btn-action" style="width:auto; margin:0; padding:8px 10px; background:var(--gold); color:#10170c;" onclick="openTournamentGoalModal('${m.id}')">⚽ Goles (${mGoals.length})</button>` : ''}
+                  <button class="btn-action btn-danger" style="width:auto; margin:0; padding:8px 10px;" onclick="toggleSuspendTournamentMatch('${m.id}')">${isSuspended ? '▶️ Reanudar' : '⏸️ Suspender'}</button>
+                </div>
               </div>` : ''}
           </div>`;
         }).join('')}
       </div>`;
+    }
+
+    async function saveTournamentSchedule(id) {
+      if (!isLoggedAdmin) return;
+      const matchDate = document.getElementById('tg-date-' + id)?.value || null;
+      const matchTime = document.getElementById('tg-time-' + id)?.value.trim() || null;
+
+      const { error } = await db
+        .from('tournament_matches')
+        .update({ match_date: matchDate, match_time: matchTime })
+        .eq('id', id);
+
+      if (error) return alert('❌ Error al guardar horario: ' + error.message);
+
+      openTournamentEditMatchId = null;
+      await loadTournaments();
+      render();
+      alert('📅 Fecha y horario actualizados.');
     }
 
     async function toggleSuspendTournamentMatch(matchId) {
@@ -2952,23 +3246,6 @@ function renderLeagueFixtures(leagueId) {
       alert('Fixture generado correctamente.');
     }
 
-   async function saveTournamentSchedule(id) {
-      if (!isLoggedAdmin) return;
-      const matchDate = document.getElementById('tg-date-' + id)?.value || null;
-      const matchTime = document.getElementById('tg-time-' + id)?.value.trim() || null;
-
-      const { error } = await db
-        .from('tournament_matches')
-        .update({ match_date: matchDate, match_time: matchTime })
-        .eq('id', id);
-
-      if (error) return alert('❌ Error al guardar horario: ' + error.message);
-
-      await loadTournaments();
-      render();
-      alert('📅 Fecha y horario actualizados.');
-    }
-
     async function saveTournamentResult(id) {
       if (!isLoggedAdmin) return;
       const hg = document.getElementById('tg-home-' + id).value;
@@ -2993,6 +3270,7 @@ function renderLeagueFixtures(leagueId) {
       }).eq('id', id);
       if (error) return alert('Error al guardar: ' + error.message);
 
+      openTournamentEditMatchId = null;
       await loadTournaments();
       render();
       if (match.phase === 'Eliminatorias') await advanceTournamentRound();
@@ -3176,7 +3454,7 @@ function getTeamCrestHTML(teamName, large = false) {
             raw_id: tm.id,
             tournament_id: tm.tournament_id,
             opponent: tournamentTeam(rivalId),
-         match_date: tm.match_date || null,
+            match_date: tm.match_date || null,
             match_time: tm.match_time || null,
             venue: tourneyObj ? `🏆 ${tourneyObj.name}` : 'Torneo Oficial',
             goals_for: tm.status === 'Jugado' ? (isHome ? tm.home_goals : tm.away_goals) : null,
