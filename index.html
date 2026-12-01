@@ -4015,12 +4015,14 @@ const leagueSel = document.getElementById('dt-league-select');
     let leagueMatches = [];
 let leagueBase = [];
    async function loadLeaguesData() {
-      const [{ data: lData }, { data: lmData }] = await Promise.all([
+      const [leaguesResult, matchesResult] = await Promise.all([
         db.from('leagues').select('*').order('created_at', { ascending: false }),
         db.from('league_matches').select('*').order('matchday', { ascending: true })
       ]);
-      leagues = lData || [];
-      leagueMatches = lmData || [];
+      if (leaguesResult.error) throw leaguesResult.error;
+      if (matchesResult.error) throw matchesResult.error;
+      leagues = leaguesResult.data || [];
+      leagueMatches = matchesResult.data || [];
     }
 
     let leagueStageFilter = {}; // Guarda qué pestaña está viendo el usuario en cada liga
@@ -6350,60 +6352,52 @@ function syncLeagueStageInputs() {
       const site = document.getElementById('site');
 
       try {
-        // Solo esperamos los datos imprescindibles para pintar la pantalla principal.
-        const [playersResult, matchesResult] = await Promise.all([
-          db.from('players').select('id, name, position, number, photo_url'),
-          db.from('matches').select('*').order('match_date', { ascending: false })
+        // Cargar todos los módulos en paralelo y mostrar la web una sola vez,
+        // cuando los datos iniciales ya estén disponibles.
+        const [
+          playersResult,
+          matchesResult,
+          goalsResult,
+          keepersResult,
+          beerTask,
+          leaguesTask,
+          tournamentsTask,
+          sessionResult
+        ] = await Promise.all([
+          db.from('players').select('*'),
+          db.from('matches').select('*').order('match_date', { ascending: false }),
+          db.from('goals').select('*'),
+          db.from('keeper_appearances').select('*'),
+          loadPlayerBeerCounts(),
+          loadLeaguesData(),
+          loadTournaments(),
+          db.auth.getSession()
         ]);
 
         if (playersResult.error) throw playersResult.error;
         if (matchesResult.error) throw matchesResult.error;
+        if (goalsResult.error) throw goalsResult.error;
+        if (keepersResult.error) throw keepersResult.error;
+        if (sessionResult.error) throw sessionResult.error;
 
         players = playersResult.data || [];
         matches = matchesResult.data || [];
+        goals = goalsResult.data || [];
+        keepers = keepersResult.data || [];
 
-        // La web ya puede mostrarse. Nada secundario debe bloquear esta primera renderización.
+        await checkAdminRole(sessionResult.data?.session?.user?.id);
+
+        // La pantalla aparece completa, con estadísticas, torneos y permisos ya cargados.
         status?.classList.add('hide');
         site?.classList.remove('hide');
         render();
-
-        // Permisos y módulos secundarios se consultan en paralelo y se actualizan al terminar.
-        const backgroundTasks = await Promise.allSettled([
-          (async () => {
-            const { data, error } = await db.auth.getSession();
-            if (error) throw error;
-            await checkAdminRole(data?.session?.user?.id);
-          })(),
-          (async () => {
-            const { data, error } = await db.from('goals').select('*');
-            if (error) throw error;
-            goals = data || [];
-          })(),
-          (async () => {
-            const { data, error } = await db.from('keeper_appearances').select('*');
-            if (error) throw error;
-            keepers = data || [];
-          })(),
-          loadPlayerBeerCounts(),
-          loadLeaguesData(),
-          loadTournaments()
-        ]);
-
-        backgroundTasks.forEach((result, index) => {
-          if (result.status === 'rejected') {
-            console.warn(`No se pudo completar la carga secundaria (${index + 1}):`, result.reason);
-          }
-        });
-
-        // Refresca las secciones que dependen de ligas, torneos, permisos o estadísticas extra.
-        render();
       } catch (e) {
-        console.error('Error al cargar datos principales:', e);
+        console.error('Error al cargar la información:', e);
         if (status) status.innerHTML = `<div class="error">Error al cargar datos: ${esc(e.message || 'Error desconocido')}</div>`;
       }
     }
 
-    // No esperar consultas a Supabase dentro del callback de autenticación.
+    // No esperar consultas a Supabase dentro del callback a Supabase dentro del callback de autenticación.
     db.auth.onAuthStateChange((_event, session) => {
       setTimeout(async () => {
         try {
