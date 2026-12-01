@@ -1338,6 +1338,8 @@ function toggleTournamentGroupSelect() {
       const ctx = canvas.getContext('2d');
 
       const [pitchBg, mjLogo] = await Promise.all([
+        const tLogoUrl = targetTournament ? getTournamentLogoUrl(targetTournament) : '';
+const tLogo = tLogoUrl ? await loadImageCORS(tLogoUrl) : null;
         loadImageCORS('cancha_fondo.jpg'),
         loadImageCORS('logo_malajunta_transparente.png')
       ]);
@@ -2272,16 +2274,30 @@ function renderLeagueFixtures(leagueId) {
       renderTournaments();
     }
 
-    function tournamentCreateForm() {
-      if (!isLoggedAdmin) return '';
-      return `
-        <div class="section card" style="border-color:var(--green)">
-          <h2>➕ Crear campeonato</h2>
-          <input id="new-tournament-name" class="input-field" placeholder="Nombre del torneo">
-          <input id="new-tournament-season" class="input-field" placeholder="Temporada (ej. 2026)">
-          <button class="btn-action" onclick="createTournament()">Crear torneo</button>
-        </div>`;
-    }
+   function tournamentCreateForm() {
+  if (!isLoggedAdmin) return '';
+  return `
+    <div class="section card" style="border-color:var(--green)">
+      <h2>➕ Crear campeonato</h2>
+      <input id="new-tournament-name" class="input-field" placeholder="Nombre del torneo">
+      <input id="new-tournament-season" class="input-field" placeholder="Temporada (ej. 2026)">
+      <label style="display:flex; align-items:center; justify-content:space-between; gap:8px; background:var(--panel2); border:1px dashed var(--line); border-radius:10px; padding:9px 12px; margin-bottom:10px; cursor:pointer; font-size:12px; color:var(--muted);">
+        <span id="new-tournament-logo-label">🖼️ Logo del torneo en PNG (opcional)</span>
+        <input type="file" id="new-tournament-logo" accept="image/png,image/*" style="display:none;" onchange="document.getElementById('new-tournament-logo-label').innerText = this.files[0] ? '✅ ' + this.files[0].name : '🖼️ Logo del torneo en PNG (opcional)'">
+        <span style="background:rgba(166,230,91,0.15); color:var(--green); padding:3px 8px; border-radius:6px; font-weight:700; font-size:11px;">Elegir</span>
+      </label>
+      <button class="btn-action" onclick="createTournament()">Crear torneo</button>
+    </div>`;
+}
+
+async function uploadTournamentLogoFile(file, tournamentId, userId) {
+  const ext = (file.name.split('.').pop() || 'png').toLowerCase().replace(/[^a-z0-9]/g, '') || 'png';
+  const filePath = `torneos/${userId}/${tournamentId}_${Date.now()}.${ext}`;
+  const { error: upErr } = await db.storage.from('escudos').upload(filePath, file, { upsert: true });
+  if (upErr) throw upErr;
+  const { data: pub } = db.storage.from('escudos').getPublicUrl(filePath);
+  return pub.publicUrl;
+}
 
     function tournamentAdmin() {
       if (!isLoggedAdmin) return '';
@@ -2386,7 +2402,29 @@ function renderLeagueFixtures(leagueId) {
       if (error) return alert('Error: ' + error.message);
       await loadTournaments();
     }
+function getTournamentLogoUrl(t) {
+  const data = typeof getTournamentDataFromDescription === 'function'
+    ? getTournamentDataFromDescription(t)
+    : {};
+  return t?.logo_url || data?.logo_url || '';
+}
 
+function getTournamentLogoHTML(t, size = 34) {
+  const url = getTournamentLogoUrl(t);
+  const style = `width:${size}px; height:${size}px; object-fit:contain; flex-shrink:0; border-radius:8px;`;
+  const fbStyle = `display:none; width:${size}px; height:${size}px; align-items:center; justify-content:center; font-size:${Math.round(size * 0.65)}px; flex-shrink:0;`;
+
+  if (!url) {
+    return `<span style="display:inline-flex; width:${size}px; height:${size}px; align-items:center; justify-content:center; font-size:${Math.round(size * 0.65)}px; flex-shrink:0;">🏆</span>`;
+  }
+
+  return `
+    <img src="${esc(url)}" alt="${esc(t?.name || 'Torneo')}" loading="lazy" style="${style}"
+         onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';">
+    <span style="${fbStyle}">🏆</span>
+  `;
+}
+    
     function getTournamentDataFromDescription(t) {
       try {
         if (!t || !t.description) return { roster: [], formation: '4-3-3', lineup: {}, goals: [] };
@@ -2599,7 +2637,9 @@ function renderLeagueFixtures(leagueId) {
                   return `
                     <div class="card-glow-gold" style="position:relative; overflow:hidden; padding:18px 16px; border-radius:16px; background:linear-gradient(135deg,#282314,#151810 65%,#111713);">
                       <div style="text-align:center">
-                        <div style="font-size:28px;margin-bottom:4px">🏆</div>
+                       <div style="display:flex; justify-content:center; margin-bottom:6px;">
+  ${getTournamentLogoHTML(t, 52)}
+</div>
                         <div style="color:var(--gold); font-size:10px; font-weight:900; letter-spacing:2px;">CAMPEÓN DEL TORNEO</div>
                         <div style="font-size:22px; font-weight:950; margin:7px 0; color:#fff;">${esc(champion.name)}</div>
                         <div style="color:#c9b978; font-size:11px; font-weight:700;">${esc(t.name)} ${t.season ? ' · TEMPORADA ' + esc(t.season) : ''}</div>
@@ -2625,7 +2665,10 @@ function renderLeagueFixtures(leagueId) {
                     <div style="display:flex; align-items:stretch; gap:8px;">
                       <button onclick="openTournament('${t.id}')" style="flex:1; min-width:0; text-align:left; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 16px; background:var(--panel2); color:var(--white); border:1px solid var(--line); border-radius:14px; cursor:pointer;">
                         <div style="min-width:0">
-                          <div style="font-size:16px;font-weight:900;margin-bottom:4px">🏆 ${esc(t.name)}</div>
+                          <div style="display:flex; align-items:center; gap:9px; font-size:16px; font-weight:900; margin-bottom:4px">
+  ${getTournamentLogoHTML(t, 30)}
+  <span>${esc(t.name)}</span>
+</div>
                           <div class="muted" style="font-size:11px">${t.season ? 'Temporada ' + esc(t.season) + ' · ' : ''}${teamCount} equipos · ${matchCount} partidos</div>
                           <div style="margin-top:8px; display:flex; flex-wrap:wrap; gap:6px;">
                             <span class="pill">${esc(t.status || 'En curso')}</span>
@@ -2813,7 +2856,10 @@ function renderLeagueFixtures(leagueId) {
           <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
             <div>
               <div class="eyebrow">${champ ? '🏆 TORNEO FINALIZADO' : 'CAMPEONATO OFICIAL'}</div>
-              <h2 style="font-size:22px; margin:4px 0; color:${isSuspended ? 'var(--red)' : (champ ? 'var(--gold)' : 'var(--green)')}">🏆 ${esc(t.name)}</h2>
+              <div style="display:flex; align-items:center; gap:10px; margin:4px 0;">
+  ${getTournamentLogoHTML(t, 42)}
+  <h2 style="font-size:22px; margin:0; color:${isSuspended ? 'var(--red)' : (champ ? 'var(--gold)' : 'var(--green)')}">${esc(t.name)}</h2>
+</div>
               <div class="muted" style="font-size:11.5px">${t.season ? 'Temporada ' + esc(t.season) + ' · ' : ''}${teams.length} equipos · ${tMatches.length} partidos</div>
               <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap;">
                 <span class="pill ${isSuspended ? 'badge-loss' : ''}">${esc(t.status || 'En curso')}</span>
@@ -2866,10 +2912,36 @@ function renderLeagueFixtures(leagueId) {
             <button class="btn-action" style="flex:1; background:var(--panel2); color:var(--green); border:1px solid var(--green)" onclick="editTournament('${t.id}')">✏️ Editar</button>
             <button class="btn-action" style="flex:1; background:rgba(255,209,102,0.15); color:var(--yellow); border:1px solid var(--yellow)" onclick="toggleSuspendTournament('${t.id}')">${isSuspended ? '▶️ Reanudar' : '⏸️ Suspender'}</button>
             <button class="btn-action btn-danger" style="flex:1;" onclick="deleteTournament('${t.id}')">🗑️ Eliminar</button>
+            <button class="btn-action" style="flex:1; background:var(--panel2); color:var(--white); border:1px solid var(--line)" onclick="uploadTournamentLogoForExisting('${t.id}')">🖼️ Logo PNG</button>
           </div>
         </div>`;
     }
 
+    async function uploadTournamentLogoForExisting(tournamentId) {
+  if (!isLoggedAdmin) return;
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'image/png,image/*';
+  input.onchange = async () => {
+    const file = input.files[0];
+    if (!file) return;
+    const t = tournaments.find(x => String(x.id) === String(tournamentId));
+    if (!t) return;
+    try {
+      const { data: { user } } = await db.auth.getUser();
+      const logoUrl = await uploadTournamentLogoFile(file, t.id, user.id);
+      const tData = getTournamentDataFromDescription(t);
+      tData.logo_url = logoUrl;
+      await saveTournamentDataToSupabase(t.id, tData);
+      render();
+      alert('✅ Logo del torneo actualizado.');
+    } catch (err) {
+      alert('❌ No se pudo subir el logo: ' + err.message);
+    }
+  };
+  input.click();
+}
+    
     async function toggleSuspendTournament(id) {
       if (!isLoggedAdmin) return;
       const tournament = tournaments.find(t => t.id === id);
@@ -3155,22 +3227,33 @@ function renderLeagueFixtures(leagueId) {
     }
 
     async function createTournament() {
-      if (!isLoggedAdmin) return alert('Iniciá sesión como DT.');
-      const nameVal = document.getElementById('new-tournament-name').value.trim();
-      const season = document.getElementById('new-tournament-season').value.trim();
-      if (!nameVal) return alert('Poné un nombre al torneo.');
+  if (!isLoggedAdmin) return alert('Iniciá sesión como DT.');
+  const nameVal = document.getElementById('new-tournament-name').value.trim();
+  const season = document.getElementById('new-tournament-season').value.trim();
+  const logoFile = document.getElementById('new-tournament-logo')?.files[0] || null;
+  if (!nameVal) return alert('Poné un nombre al torneo.');
 
-      const { data:{user} } = await db.auth.getUser();
-      const { data, error } = await db.from('tournaments').insert({ name: nameVal, season, owner_id:user.id }).select().single();
-      if (error) return alert('Error: ' + error.message);
+  const { data: { user } } = await db.auth.getUser();
+  const { data, error } = await db.from('tournaments').insert({ name: nameVal, season, owner_id: user.id }).select().single();
+  if (error) return alert('Error: ' + error.message);
 
-      activeTournamentId = data.id;
-      tournamentView = 'detail';
-      await loadTournaments();
-      render();
-      alert('🏆 Torneo creado.');
+  if (logoFile) {
+    try {
+      const logoUrl = await uploadTournamentLogoFile(logoFile, data.id, user.id);
+      const tData = getTournamentDataFromDescription(data);
+      tData.logo_url = logoUrl;
+      await db.from('tournaments').update({ description: JSON.stringify(tData) }).eq('id', data.id);
+    } catch (e) {
+      alert('El torneo se creó, pero falló la subida del logo: ' + e.message);
     }
+  }
 
+  activeTournamentId = data.id;
+  tournamentView = 'detail';
+  await loadTournaments();
+  render();
+  alert('🏆 Torneo creado.');
+}
     async function addTournamentTeamsBulk() {
       if (!isLoggedAdmin || !activeTournamentId) return alert('Seleccioná un torneo.');
       const textarea = document.getElementById('bulk-team-list');
@@ -3911,7 +3994,10 @@ ${leagues.map(l => `
                 return `
                   <div onclick="openTournament('${t.id}')" style="display:flex; justify-content:space-between; align-items:center; background:var(--panel2); padding:10px 12px; border-radius:10px; border:1px solid var(--line); cursor:pointer;">
                     <div>
-                      <b style="font-size:13px; color:var(--white);">⚽ ${esc(t.name)}</b>
+                    <div style="display:flex; align-items:center; gap:8px;">
+  ${getTournamentLogoHTML(t, 26)}
+  <b style="font-size:13px; color:var(--white);">${esc(t.name)}</b>
+</div>
                       <div class="muted" style="font-size:10.5px;">${t.season ? 'Temporada ' + esc(t.season) + ' · ' : ''}${teamCount} equipos</div>
                     </div>
                     <span style="font-size:14px; color:var(--green); font-weight:bold;">Entrar ›</span>
