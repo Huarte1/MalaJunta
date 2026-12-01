@@ -12,7 +12,8 @@
   <title>MalaJunta FC · Plantel Oficial y Estadísticas</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet"></noscript>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
     :root {
@@ -982,7 +983,7 @@ body:not(.is-dt-admin) .flyer-admin-only {
 <body>
   <main class="wrap">
     <header>
-      <img src="logo_malajunta_transparente.png" alt="Escudo MalaJunta FC" class="brand-logo">
+      <img loading="lazy" decoding="async" src="logo_malajunta_transparente.png" alt="Escudo MalaJunta FC" class="brand-logo">
       <div class="brand-text">
         <div class="brand">MALA<span>JUNTA</span> FC</div>
         <div class="sub">Plantel y Estadísticas</div>
@@ -4763,7 +4764,7 @@ function syncLeagueStageInputs() {
             </button>
           </div>
 
-          <img id="story-preview-img-el" src="${currentStoryUrl}" alt="Placa Próximo Partido" class="story-preview-img" style="max-height:63vh;">
+          <img loading="lazy" decoding="async" id="story-preview-img-el" src="${currentStoryUrl}" alt="Placa Próximo Partido" class="story-preview-img" style="max-height:63vh;">
 
           <div style="display:flex; gap:8px; width:100%;">
             <button id="btn-share-ig-native" class="btn-action" style="flex:1; background:linear-gradient(135deg, #e1306c, #f77737); color:#fff; margin:0;">
@@ -5149,7 +5150,7 @@ function syncLeagueStageInputs() {
             </button>
           </div>
 
-          <img id="story-preview-img-el" src="${currentStoryUrl}" alt="Placa Instagram" class="story-preview-img" style="max-height:63vh;">
+          <img loading="lazy" decoding="async" id="story-preview-img-el" src="${currentStoryUrl}" alt="Placa Instagram" class="story-preview-img" style="max-height:63vh;">
 
           <div style="display:flex; gap:8px; width:100%;">
             <button id="btn-share-ig-native" class="btn-action" style="flex:1; background:linear-gradient(135deg, #e1306c, #f77737); color:#fff; margin:0;">
@@ -6349,41 +6350,69 @@ function syncLeagueStageInputs() {
       const site = document.getElementById('site');
 
       try {
-        const [{ data: { session } }, r1, r2, r3, r4] = await Promise.all([
-          db.auth.getSession(),
+        // Solo esperamos los datos imprescindibles para pintar la pantalla principal.
+        const [playersResult, matchesResult] = await Promise.all([
           db.from('players').select('id, name, position, number, photo_url'),
-          db.from('matches').select('*').order('match_date', { ascending: false }),
-          db.from('goals').select('*'),
-          db.from('keeper_appearances').select('*')
+          db.from('matches').select('*').order('match_date', { ascending: false })
         ]);
 
-        if (r1.error) throw r1.error;
-        if (r2.error) throw r2.error;
-        if (r3.error) throw r3.error;
-        if (r4.error) throw r4.error;
+        if (playersResult.error) throw playersResult.error;
+        if (matchesResult.error) throw matchesResult.error;
 
-        players = r1.data || [];
-        matches = r2.data || [];
-        goals = r3.data || [];
-        keepers = r4.data || [];
+        players = playersResult.data || [];
+        matches = matchesResult.data || [];
 
-        await checkAdminRole(session?.user?.id);
-        await loadPlayerBeerCounts();
-        await loadLeaguesData();
-        await loadTournaments();
-
+        // La web ya puede mostrarse. Nada secundario debe bloquear esta primera renderización.
         status?.classList.add('hide');
         site?.classList.remove('hide');
         render();
+
+        // Permisos y módulos secundarios se consultan en paralelo y se actualizan al terminar.
+        const backgroundTasks = await Promise.allSettled([
+          (async () => {
+            const { data, error } = await db.auth.getSession();
+            if (error) throw error;
+            await checkAdminRole(data?.session?.user?.id);
+          })(),
+          (async () => {
+            const { data, error } = await db.from('goals').select('*');
+            if (error) throw error;
+            goals = data || [];
+          })(),
+          (async () => {
+            const { data, error } = await db.from('keeper_appearances').select('*');
+            if (error) throw error;
+            keepers = data || [];
+          })(),
+          loadPlayerBeerCounts(),
+          loadLeaguesData(),
+          loadTournaments()
+        ]);
+
+        backgroundTasks.forEach((result, index) => {
+          if (result.status === 'rejected') {
+            console.warn(`No se pudo completar la carga secundaria (${index + 1}):`, result.reason);
+          }
+        });
+
+        // Refresca las secciones que dependen de ligas, torneos, permisos o estadísticas extra.
+        render();
       } catch (e) {
-        console.error('Error al cargar datos:', e);
-        if (status) status.innerHTML = `<div class="error">Error al cargar datos: ${esc(e.message)}</div>`;
+        console.error('Error al cargar datos principales:', e);
+        if (status) status.innerHTML = `<div class="error">Error al cargar datos: ${esc(e.message || 'Error desconocido')}</div>`;
       }
     }
 
-    db.auth.onAuthStateChange(async (_event, session) => {
-      await checkAdminRole(session?.user?.id);
-      render();
+    // No esperar consultas a Supabase dentro del callback de autenticación.
+    db.auth.onAuthStateChange((_event, session) => {
+      setTimeout(async () => {
+        try {
+          await checkAdminRole(session?.user?.id);
+          if (!document.getElementById('site')?.classList.contains('hide')) render();
+        } catch (error) {
+          console.warn('No se pudo actualizar el rol de administrador:', error);
+        }
+      }, 0);
     });
 
     load();
@@ -6558,7 +6587,7 @@ async function renderCustomFlyerModal(spec, titleText = '📲 Placa Historia IG'
           </button>
         </div>
 
-        <img id="story-preview-img-el" src="${currentStoryUrl}" alt="Placa Instagram" class="story-preview-img" style="max-height:63vh;">
+        <img loading="lazy" decoding="async" id="story-preview-img-el" src="${currentStoryUrl}" alt="Placa Instagram" class="story-preview-img" style="max-height:63vh;">
 
         <div style="display:flex; gap:8px; width:100%;">
           <button id="btn-share-ig-native" class="btn-action" style="flex:1; background:linear-gradient(135deg, #e1306c, #f77737); color:#fff; margin:0;">
