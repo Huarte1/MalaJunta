@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#080b09">
   <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-app.png">
@@ -977,6 +977,41 @@ body:not(.is-dt-admin) .flyer-admin-only {
   display: none !important;
 }
 
+
+
+    /* Ajustes de estabilidad, accesibilidad y rendimiento */
+    :focus-visible {
+      outline: 2px solid var(--green);
+      outline-offset: 3px;
+    }
+    button:disabled, input:disabled, select:disabled {
+      opacity: .55;
+      cursor: not-allowed;
+      transform: none;
+    }
+    img {
+      max-width: 100%;
+    }
+    .table-wrap {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(166,230,91,.35) transparent;
+    }
+    @media (max-width: 420px) {
+      .wrap { padding-left: 10px; padding-right: 10px; }
+      .brand { font-size: 20px; }
+      .pitch { min-height: 540px; padding-left: 5px; padding-right: 5px; }
+      .pitch-shirt { width: 38px; height: 38px; }
+      .pitch-slot select { font-size: 8.5px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+      }
+    }
+
     </style>
 </head>
 <body>
@@ -1009,21 +1044,21 @@ body:not(.is-dt-admin) .flyer-admin-only {
       <audio id="custom-audio" preload="none"></audio>
 
       <div class="custom-controls">
-        <button id="btn-prev" class="btn-play btn-nav" title="Anterior">
+        <button id="btn-prev" class="btn-play btn-nav" title="Anterior" aria-label="Tema anterior">
           <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
         </button>
 
-        <button id="btn-play-pause" class="btn-play" title="Reproducir/Pausar">
+        <button id="btn-play-pause" class="btn-play" title="Reproducir/Pausar" aria-label="Reproducir">
           <svg id="icon-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
           <svg id="icon-pause" viewBox="0 0 24 24" fill="currentColor" class="hide"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
         </button>
 
-        <button id="btn-next" class="btn-play btn-nav" title="Siguiente">
+        <button id="btn-next" class="btn-play btn-nav" title="Siguiente" aria-label="Tema siguiente">
           <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
         </button>
 
         <span id="current-time" class="time-label">0:00</span>
-        <input type="range" id="seek-bar" value="0" min="0" max="100" class="custom-seekbar">
+        <input type="range" id="seek-bar" value="0" min="0" max="100" class="custom-seekbar" aria-label="Posición de reproducción">
         <span id="duration-time" class="time-label">0:00</span>
    </div>
     </div>
@@ -1309,6 +1344,7 @@ body:not(.is-dt-admin) .flyer-admin-only {
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     let players = [], matches = [], goals = [], keepers = [];
+    let loadRequestId = 0;
     let playerBeerCounts = {};
     let isLoggedAdmin = false;
     let currentMatchIdForView = null;
@@ -1483,7 +1519,11 @@ function renderLeagueFixtures(leagueId) {
           if (songTitleLabel) songTitleLabel.innerText = 'No se encontraron temas en el Bucket.';
           return;
         }
-        playlist.sort(() => Math.random() - 0.5);
+        // Fisher–Yates: mezcla aleatoria sin el sesgo de sort(() => Math.random() - 0.5).
+        for (let i = playlist.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [playlist[i], playlist[j]] = [playlist[j], playlist[i]];
+        }
         loadSong(0);
       } catch (err) {
         console.error('Error al obtener canciones de Supabase:', err);
@@ -1502,55 +1542,57 @@ function renderLeagueFixtures(leagueId) {
       audio.load();
     }
 
-    playBtn?.addEventListener('click', () => {
-      if (!playlist.length) return;
-      const iconPlay = document.getElementById('icon-play');
-      const iconPause = document.getElementById('icon-pause');
-      if (audio.paused) {
-        audio.play();
-        iconPlay?.classList.add('hide');
-        iconPause?.classList.remove('hide');
-      } else {
-        audio.pause();
-        iconPlay?.classList.remove('hide');
-        iconPause?.classList.add('hide');
+    function syncAudioControls(isPlaying = !audio?.paused) {
+      document.getElementById('icon-play')?.classList.toggle('hide', isPlaying);
+      document.getElementById('icon-pause')?.classList.toggle('hide', !isPlaying);
+      if (playBtn) playBtn.setAttribute('aria-label', isPlaying ? 'Pausar' : 'Reproducir');
+    }
+
+    async function playCurrentSong() {
+      if (!audio || !playlist.length) return;
+      try {
+        await audio.play();
+      } catch (err) {
+        console.warn('No se pudo reproducir el audio:', err);
+        syncAudioControls(false);
+        if (songTitleLabel) songTitleLabel.innerText = 'No se pudo reproducir el tema. Probá nuevamente.';
       }
+    }
+
+    playBtn?.addEventListener('click', async () => {
+      if (!audio || !playlist.length) return;
+      if (audio.paused) await playCurrentSong();
+      else audio.pause();
     });
 
-    nextBtn?.addEventListener('click', () => {
+    nextBtn?.addEventListener('click', async () => {
       if (!playlist.length) return;
-      let nextIndex = currentSongIndex + 1;
-      if (nextIndex >= playlist.length) nextIndex = 0;
-      loadSong(nextIndex);
-      audio.play();
-      document.getElementById('icon-play')?.classList.add('hide');
-      document.getElementById('icon-pause')?.classList.remove('hide');
+      loadSong((currentSongIndex + 1) % playlist.length);
+      await playCurrentSong();
     });
 
-    prevBtn?.addEventListener('click', () => {
+    prevBtn?.addEventListener('click', async () => {
       if (!playlist.length) return;
-      let prevIndex = currentSongIndex - 1;
-      if (prevIndex < 0) prevIndex = playlist.length - 1;
-      loadSong(prevIndex);
-      audio.play();
-      document.getElementById('icon-play')?.classList.add('hide');
-      document.getElementById('icon-pause')?.classList.remove('hide');
+      loadSong((currentSongIndex - 1 + playlist.length) % playlist.length);
+      await playCurrentSong();
     });
 
+    audio?.addEventListener('play', () => syncAudioControls(true));
+    audio?.addEventListener('pause', () => syncAudioControls(false));
     audio?.addEventListener('ended', () => nextBtn?.click());
     audio?.addEventListener('loadedmetadata', () => {
-      if (isFinite(audio.duration)) durationLabel.innerText = formatTime(audio.duration);
+      if (durationLabel && Number.isFinite(audio.duration)) durationLabel.innerText = formatTime(audio.duration);
     });
     audio?.addEventListener('timeupdate', () => {
-      if (isFinite(audio.duration) && audio.duration > 0) {
-        seekBar.value = (audio.currentTime / audio.duration) * 100;
-        currentTimeLabel.innerText = formatTime(audio.currentTime);
-        durationLabel.innerText = formatTime(audio.duration);
+      if (audio && Number.isFinite(audio.duration) && audio.duration > 0) {
+        if (seekBar) seekBar.value = String((audio.currentTime / audio.duration) * 100);
+        if (currentTimeLabel) currentTimeLabel.innerText = formatTime(audio.currentTime);
+        if (durationLabel) durationLabel.innerText = formatTime(audio.duration);
       }
     });
     seekBar?.addEventListener('input', () => {
-      if (isFinite(audio.duration) && audio.duration > 0) {
-        audio.currentTime = (seekBar.value / 100) * audio.duration;
+      if (audio && Number.isFinite(audio.duration) && audio.duration > 0) {
+        audio.currentTime = (Number(seekBar.value) / 100) * audio.duration;
       }
     });
     // Carga diferida de música para priorizar la carga de datos del club
@@ -5758,8 +5800,10 @@ function syncLeagueStageInputs() {
     }
 
     async function deletePlayer(id) {
+      if (!isLoggedAdmin) return alert('Necesitás iniciar sesión como DT.');
       if (!confirm('¿Borrar este jugador del plantel?')) return;
-      await db.from('players').delete().eq('id', id);
+      const { error } = await db.from('players').delete().eq('id', id);
+      if (error) return alert('No se pudo borrar el jugador: ' + error.message);
       await load();
     }
 
@@ -5782,8 +5826,10 @@ function syncLeagueStageInputs() {
     }
 
     async function deleteMatch(id) {
+      if (!isLoggedAdmin) return alert('Necesitás iniciar sesión como DT.');
       if (!confirm('¿Borrar este partido?')) return;
-      await db.from('matches').delete().eq('id', id);
+      const { error } = await db.from('matches').delete().eq('id', id);
+      if (error) return alert('No se pudo borrar el partido: ' + error.message);
       await load();
     }
 
@@ -5886,10 +5932,21 @@ function syncLeagueStageInputs() {
     });
 
     async function checkAdminRole(userId) {
-      if (!userId) { isLoggedAdmin = false; updateAdminUI(); return; }
-      const { data } = await db.from('profiles').select('role').eq('id', userId).maybeSingle();
-      isLoggedAdmin = (data && data.role === 'admin');
+      if (!userId) {
+        isLoggedAdmin = false;
+        updateAdminUI();
+        return false;
+      }
+      try {
+        const { data, error } = await db.from('profiles').select('role').eq('id', userId).maybeSingle();
+        if (error) throw error;
+        isLoggedAdmin = data?.role === 'admin';
+      } catch (err) {
+        console.error('No se pudo verificar el rol del usuario:', err);
+        isLoggedAdmin = false; // Ante cualquier error, nunca habilitar permisos de administrador.
+      }
       updateAdminUI();
+      return isLoggedAdmin;
     }
 
     function updateAdminUI() {
@@ -5913,11 +5970,12 @@ function syncLeagueStageInputs() {
     }
 
     async function load() {
+      const requestId = ++loadRequestId;
       const status = document.getElementById('status');
       const site = document.getElementById('site');
 
       try {
-        const [{ data: { session } }, r1, r2, r3, r4] = await Promise.all([
+        const [sessionResult, r1, r2, r3, r4] = await Promise.all([
           db.auth.getSession(),
           db.from('players').select('id, name, position, number, photo_url'),
           db.from('matches').select('*').order('match_date', { ascending: false }),
@@ -5925,33 +5983,44 @@ function syncLeagueStageInputs() {
           db.from('keeper_appearances').select('*')
         ]);
 
+        if (sessionResult.error) throw sessionResult.error;
         if (r1.error) throw r1.error;
         if (r2.error) throw r2.error;
         if (r3.error) throw r3.error;
         if (r4.error) throw r4.error;
+
+        // Si se inició otra actualización, no pisar los datos más recientes.
+        if (requestId !== loadRequestId) return;
 
         players = r1.data || [];
         matches = r2.data || [];
         goals = r3.data || [];
         keepers = r4.data || [];
 
+        const session = sessionResult.data?.session;
         await checkAdminRole(session?.user?.id);
         await loadPlayerBeerCounts();
         await loadLeaguesData();
         await loadTournaments();
 
+        if (requestId !== loadRequestId) return;
         status?.classList.add('hide');
         site?.classList.remove('hide');
         render();
       } catch (e) {
+        if (requestId !== loadRequestId) return;
         console.error('Error al cargar datos:', e);
-        if (status) status.innerHTML = `<div class="error">Error al cargar datos: ${esc(e.message)}</div>`;
+        if (status) status.innerHTML = `<div class="error">Error al cargar datos: ${esc(e?.message || 'Error desconocido')}</div>`;
       }
     }
 
-    db.auth.onAuthStateChange(async (_event, session) => {
-      await checkAdminRole(session?.user?.id);
-      render();
+    db.auth.onAuthStateChange((_event, session) => {
+      // Ejecutar consultas fuera del callback de autenticación para evitar bloqueos del lock interno de Supabase.
+      setTimeout(() => {
+        checkAdminRole(session?.user?.id)
+          .then(() => render())
+          .catch(err => console.error('No se pudo actualizar el rol del usuario:', err));
+      }, 0);
     });
 
     load();
