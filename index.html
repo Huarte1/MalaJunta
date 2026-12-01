@@ -12,8 +12,7 @@
   <title>MalaJunta FC · Plantel Oficial y Estadísticas</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <noscript><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet"></noscript>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
     :root {
@@ -983,7 +982,7 @@ body:not(.is-dt-admin) .flyer-admin-only {
 <body>
   <main class="wrap">
     <header>
-      <img loading="lazy" decoding="async" src="logo_malajunta_transparente.png" alt="Escudo MalaJunta FC" class="brand-logo">
+      <img src="logo_malajunta_transparente.png" alt="Escudo MalaJunta FC" class="brand-logo">
       <div class="brand-text">
         <div class="brand">MALA<span>JUNTA</span> FC</div>
         <div class="sub">Plantel y Estadísticas</div>
@@ -4015,14 +4014,12 @@ const leagueSel = document.getElementById('dt-league-select');
     let leagueMatches = [];
 let leagueBase = [];
    async function loadLeaguesData() {
-      const [leaguesResult, matchesResult] = await Promise.all([
+      const [{ data: lData }, { data: lmData }] = await Promise.all([
         db.from('leagues').select('*').order('created_at', { ascending: false }),
         db.from('league_matches').select('*').order('matchday', { ascending: true })
       ]);
-      if (leaguesResult.error) throw leaguesResult.error;
-      if (matchesResult.error) throw matchesResult.error;
-      leagues = leaguesResult.data || [];
-      leagueMatches = matchesResult.data || [];
+      leagues = lData || [];
+      leagueMatches = lmData || [];
     }
 
     let leagueStageFilter = {}; // Guarda qué pestaña está viendo el usuario en cada liga
@@ -4766,7 +4763,7 @@ function syncLeagueStageInputs() {
             </button>
           </div>
 
-          <img loading="lazy" decoding="async" id="story-preview-img-el" src="${currentStoryUrl}" alt="Placa Próximo Partido" class="story-preview-img" style="max-height:63vh;">
+          <img id="story-preview-img-el" src="${currentStoryUrl}" alt="Placa Próximo Partido" class="story-preview-img" style="max-height:63vh;">
 
           <div style="display:flex; gap:8px; width:100%;">
             <button id="btn-share-ig-native" class="btn-action" style="flex:1; background:linear-gradient(135deg, #e1306c, #f77737); color:#fff; margin:0;">
@@ -5152,7 +5149,7 @@ function syncLeagueStageInputs() {
             </button>
           </div>
 
-          <img loading="lazy" decoding="async" id="story-preview-img-el" src="${currentStoryUrl}" alt="Placa Instagram" class="story-preview-img" style="max-height:63vh;">
+          <img id="story-preview-img-el" src="${currentStoryUrl}" alt="Placa Instagram" class="story-preview-img" style="max-height:63vh;">
 
           <div style="display:flex; gap:8px; width:100%;">
             <button id="btn-share-ig-native" class="btn-action" style="flex:1; background:linear-gradient(135deg, #e1306c, #f77737); color:#fff; margin:0;">
@@ -6352,61 +6349,41 @@ function syncLeagueStageInputs() {
       const site = document.getElementById('site');
 
       try {
-        // Cargar todos los módulos en paralelo y mostrar la web una sola vez,
-        // cuando los datos iniciales ya estén disponibles.
-        const [
-          playersResult,
-          matchesResult,
-          goalsResult,
-          keepersResult,
-          beerTask,
-          leaguesTask,
-          tournamentsTask,
-          sessionResult
-        ] = await Promise.all([
-          db.from('players').select('*'),
+        const [{ data: { session } }, r1, r2, r3, r4] = await Promise.all([
+          db.auth.getSession(),
+          db.from('players').select('id, name, position, number, photo_url'),
           db.from('matches').select('*').order('match_date', { ascending: false }),
           db.from('goals').select('*'),
-          db.from('keeper_appearances').select('*'),
-          loadPlayerBeerCounts(),
-          loadLeaguesData(),
-          loadTournaments(),
-          db.auth.getSession()
+          db.from('keeper_appearances').select('*')
         ]);
 
-        if (playersResult.error) throw playersResult.error;
-        if (matchesResult.error) throw matchesResult.error;
-        if (goalsResult.error) throw goalsResult.error;
-        if (keepersResult.error) throw keepersResult.error;
-        if (sessionResult.error) throw sessionResult.error;
+        if (r1.error) throw r1.error;
+        if (r2.error) throw r2.error;
+        if (r3.error) throw r3.error;
+        if (r4.error) throw r4.error;
 
-        players = playersResult.data || [];
-        matches = matchesResult.data || [];
-        goals = goalsResult.data || [];
-        keepers = keepersResult.data || [];
+        players = r1.data || [];
+        matches = r2.data || [];
+        goals = r3.data || [];
+        keepers = r4.data || [];
 
-        await checkAdminRole(sessionResult.data?.session?.user?.id);
+        await checkAdminRole(session?.user?.id);
+        await loadPlayerBeerCounts();
+        await loadLeaguesData();
+        await loadTournaments();
 
-        // La pantalla aparece completa, con estadísticas, torneos y permisos ya cargados.
         status?.classList.add('hide');
         site?.classList.remove('hide');
         render();
       } catch (e) {
-        console.error('Error al cargar la información:', e);
-        if (status) status.innerHTML = `<div class="error">Error al cargar datos: ${esc(e.message || 'Error desconocido')}</div>`;
+        console.error('Error al cargar datos:', e);
+        if (status) status.innerHTML = `<div class="error">Error al cargar datos: ${esc(e.message)}</div>`;
       }
     }
 
-    // No esperar consultas a Supabase dentro del callback a Supabase dentro del callback de autenticación.
-    db.auth.onAuthStateChange((_event, session) => {
-      setTimeout(async () => {
-        try {
-          await checkAdminRole(session?.user?.id);
-          if (!document.getElementById('site')?.classList.contains('hide')) render();
-        } catch (error) {
-          console.warn('No se pudo actualizar el rol de administrador:', error);
-        }
-      }, 0);
+    db.auth.onAuthStateChange(async (_event, session) => {
+      await checkAdminRole(session?.user?.id);
+      render();
     });
 
     load();
@@ -6581,7 +6558,7 @@ async function renderCustomFlyerModal(spec, titleText = '📲 Placa Historia IG'
           </button>
         </div>
 
-        <img loading="lazy" decoding="async" id="story-preview-img-el" src="${currentStoryUrl}" alt="Placa Instagram" class="story-preview-img" style="max-height:63vh;">
+        <img id="story-preview-img-el" src="${currentStoryUrl}" alt="Placa Instagram" class="story-preview-img" style="max-height:63vh;">
 
         <div style="display:flex; gap:8px; width:100%;">
           <button id="btn-share-ig-native" class="btn-action" style="flex:1; background:linear-gradient(135deg, #e1306c, #f77737); color:#fff; margin:0;">
