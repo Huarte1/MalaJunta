@@ -12,7 +12,8 @@
   <title>MalaJunta FC · Plantel Oficial y Estadísticas</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet"></noscript>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
     :root {
@@ -982,7 +983,7 @@ body:not(.is-dt-admin) .flyer-admin-only {
 <body>
   <main class="wrap">
     <header>
-      <img src="logo_malajunta_transparente.png" alt="Escudo MalaJunta FC" class="brand-logo">
+      <img loading="lazy" decoding="async" src="logo_malajunta_transparente.png" alt="Escudo MalaJunta FC" class="brand-logo">
       <div class="brand-text">
         <div class="brand">MALA<span>JUNTA</span> FC</div>
         <div class="sub">Plantel y Estadísticas</div>
@@ -1664,7 +1665,7 @@ function toggleTournamentGroupSelect() {
             ctx.font = '700 22px "JetBrains Mono", monospace';
             ctx.textAlign = 'left';
             ctx.fillText('#', boxX + 24, tblY + 46);
-            ctx.fillText(`EQUIPO (ZONA ${String(selectedGroup).toUpperCase()})`, boxX + 124, tblY + 46);
+            ctx.fillText(`EQUIPO (ZONA ${String(selectedGroup).toUpperCase()})`, boxX + 76, tblY + 46);
             ctx.textAlign = 'center';
             ctx.fillText('PJ', boxX + boxW - 215, tblY + 46);
             ctx.fillText('DG', boxX + boxW - 135, tblY + 46);
@@ -1672,11 +1673,6 @@ function toggleTournamentGroupSelect() {
             ctx.fillText('PTS', boxX + boxW - 52, tblY + 46);
 
             const visibleRows = tableRows.slice(0, 7);
-            // Precarga los escudos de cada equipo antes de dibujar la tabla en Canvas.
-            // Usa el mismo criterio que getTeamCrestHTML(): bucket 'escudos' y archivo <nombre-normalizado>.png.
-            const rowCrests = await Promise.all(
-              visibleRows.map(r => getTeamCrestImageForCanvas(r.name))
-            );
             const rowStep = (tblH - 72) / Math.max(visibleRows.length, 1);
 
             visibleRows.forEach((r, idx) => {
@@ -1697,20 +1693,10 @@ function toggleTournamentGroupSelect() {
               ctx.font = '800 30px "Barlow Condensed", sans-serif';
               ctx.fillText(String(idx + 1), boxX + 26, cy);
 
-              // Escudo pequeño a la izquierda del nombre, manteniendo el diseño de la tabla.
-              const crest = rowCrests[idx];
-              if (crest) {
-                const crestSize = 34;
-                const ratio = Math.min(crestSize / crest.width, crestSize / crest.height);
-                const crestW = crest.width * ratio;
-                const crestH = crest.height * ratio;
-                ctx.drawImage(crest, boxX + 76, cy - crestH / 2 - 2, crestW, crestH);
-              }
-
               ctx.fillStyle = isMJ ? '#ffffff' : '#e8eee9';
               ctx.font = '800 30px "Barlow Condensed", sans-serif';
-              const tLabel = r.name.length > 18 ? r.name.slice(0, 17) + '…' : r.name;
-              ctx.fillText(tLabel, boxX + 124, cy);
+              const tLabel = r.name.length > 21 ? r.name.slice(0, 20) + '…' : r.name;
+              ctx.fillText(tLabel, boxX + 76, cy);
 
               ctx.textAlign = 'center';
               ctx.fillStyle = '#c5d0c7';
@@ -2302,6 +2288,9 @@ function renderLeagueFixtures(leagueId) {
       if (!isLoggedAdmin) return '';
       const teams = tournamentTeams.filter(x => x.tournament_id === activeTournamentId);
       const groups = [...new Set(teams.map(x => x.group_name || 'A'))];
+      const tournament = tournaments.find(x => String(x.id) === String(activeTournamentId));
+      const tournamentData = getTournamentDataFromDescription(tournament);
+      const selectedFormat = tournamentData.format || 'knockout';
 
       return `
         <details class="section card" style="border-color:var(--green); margin-top:14px;">
@@ -2355,13 +2344,23 @@ function renderLeagueFixtures(leagueId) {
 
             <details style="background:var(--panel2); padding:12px; border-radius:10px; border:1px solid var(--line);">
               <summary style="font-size:13px; font-weight:800; color:var(--white); cursor:pointer;">
-                🏆 4. Clasificación a eliminatorias
+                🏆 4. Definir cómo se juega la fase final
               </summary>
               <div style="margin-top:10px;">
-                <label class="muted" style="font-size:11px">Cantidad de equipos que clasifican por zona</label>
-                <input id="qualifiers-per-group" type="number" min="1" max="16" value="2" class="input-field">
-                <p class="muted" style="font-size:11px;line-height:1.5">La cantidad total de clasificados debe ser 2, 4, 8 o 16 para armar una llave completa sin equipos libres.</p>
-                <button class="btn-action" onclick="generateKnockout()">🏆 Crear cuadro eliminatorio</button>
+                <label class="muted" style="font-size:11px">Formato del torneo</label>
+                <select id="tournament-format" class="input-field" onchange="saveTournamentFormat(this.value)">
+                  <option value="knockout" ${selectedFormat === 'knockout' ? 'selected' : ''}>⚔️ Grupos + eliminatorias</option>
+                  <option value="group_winners_final" ${selectedFormat === 'group_winners_final' ? 'selected' : ''}>🏆 Grupos + final entre primeros de cada grupo</option>
+                </select>
+                <div id="qualifiers-format-box" class="${selectedFormat === 'group_winners_final' ? 'hide' : ''}">
+                  <label class="muted" style="font-size:11px">Cantidad de equipos que clasifican por zona</label>
+                  <input id="qualifiers-per-group" type="number" min="1" max="16" value="2" class="input-field">
+                  <p class="muted" style="font-size:11px;line-height:1.5">La cantidad total de clasificados debe ser 2, 4, 8 o 16 para armar una llave completa sin equipos libres.</p>
+                </div>
+                <div id="group-winners-format-note" class="${selectedFormat === 'group_winners_final' ? '' : 'hide'} muted" style="font-size:11px;line-height:1.5;padding:9px;background:var(--panel);border-radius:8px;">
+                  Los primeros de las dos zonas jugarán directamente la final: 1.º Zona A vs. 1.º Zona B. No habrá semifinales.
+                </div>
+                <button class="btn-action" onclick="generateKnockout()">🏆 Generar fase final</button>
               </div>
             </details>
           </div>
@@ -2403,17 +2402,21 @@ function renderLeagueFixtures(leagueId) {
     }
 
     function getTournamentDataFromDescription(t) {
+      const defaults = { roster: [], formation: '4-3-3', lineup: {}, goals: [], format: 'knockout' };
       try {
-        if (!t || !t.description) return { roster: [], formation: '4-3-3', lineup: {}, goals: [] };
+        if (!t || !t.description) return defaults;
         const data = JSON.parse(t.description);
+        if (!data || typeof data !== 'object' || Array.isArray(data)) return defaults;
         return {
+          ...data,
           roster: data.roster || [],
           formation: data.formation || '4-3-3',
           lineup: data.lineup || {},
-          goals: data.goals || []
+          goals: data.goals || [],
+          format: data.format || 'knockout'
         };
       } catch (e) {
-        return { roster: [], formation: '4-3-3', lineup: {}, goals: [] };
+        return defaults;
       }
     }
 
@@ -3304,9 +3307,24 @@ function renderLeagueFixtures(leagueId) {
       return next[currentRound] || null;
     }
 
+    async function saveTournamentFormat(format) {
+      if (!isLoggedAdmin || !activeTournamentId) return;
+      const data = getTournamentDataFromDescription(tournaments.find(x => String(x.id) === String(activeTournamentId)));
+      data.format = format === 'group_winners_final' ? 'group_winners_final' : 'knockout';
+      await saveTournamentDataToSupabase(activeTournamentId, data);
+      const qualifiersBox = document.getElementById('qualifiers-format-box');
+      const noteBox = document.getElementById('group-winners-format-note');
+      if (qualifiersBox) qualifiersBox.classList.toggle('hide', data.format === 'group_winners_final');
+      if (noteBox) noteBox.classList.toggle('hide', data.format !== 'group_winners_final');
+    }
+
     async function generateKnockout() {
       if (!isLoggedAdmin || !activeTournamentId) return;
-      const perGroup = Number(document.getElementById('qualifiers-per-group').value);
+      const tournament = tournaments.find(x => String(x.id) === String(activeTournamentId));
+      const tournamentFormat = getTournamentDataFromDescription(tournament).format || 'knockout';
+      if (tournamentFormat === 'group_winners_final') return generateGroupWinnersFinal();
+      const perGroupInput = document.getElementById('qualifiers-per-group');
+      const perGroup = Number(perGroupInput?.value || 2);
       if (!Number.isInteger(perGroup) || perGroup < 1) return alert('Indicá cuántos clasifican por zona.');
 
       const teams = tournamentTeams.filter(x => x.tournament_id === activeTournamentId);
@@ -3350,6 +3368,48 @@ function renderLeagueFixtures(leagueId) {
       await loadTournaments();
       render();
       alert('🏆 ¡Cuadro creado!\n\nPrimera fase: ' + firstRound);
+    }
+
+    async function generateGroupWinnersFinal() {
+      if (!isLoggedAdmin || !activeTournamentId) return;
+      const teams = tournamentTeams.filter(x => String(x.tournament_id) === String(activeTournamentId));
+      const tMatches = tournamentMatches.filter(x => String(x.tournament_id) === String(activeTournamentId));
+      const groupMatches = tMatches.filter(x => x.phase === 'Grupos');
+
+      if (!groupMatches.length) return alert('Primero generá el fixture de grupos.');
+      if (groupMatches.some(x => x.status !== 'Jugado')) return alert('Tenés que completar todos los partidos de las zonas antes de generar la final.');
+      if (tMatches.some(x => x.phase === 'Eliminatorias')) return alert('Ya existe una fase final para este torneo.');
+
+      const groups = [...new Set(teams.map(x => (x.group_name || 'A').trim()))].sort((a, b) => a.localeCompare(b, 'es', { numeric: true }));
+      if (groups.length !== 2) return alert('Este formato necesita exactamente dos zonas. Cargá una Zona A y una Zona B.');
+
+      const groupWinners = groups.map(group => {
+        const groupTeams = teams.filter(x => (x.group_name || 'A').trim() === group);
+        const results = groupMatches.filter(x => (x.group_name || 'A').trim() === group);
+        const standings = calculateGroupTable(groupTeams, results);
+        return { group, team: standings[0] || null };
+      });
+
+      if (groupWinners.some(x => !x.team)) return alert('No se pudo determinar el primero de cada zona.');
+
+      const { data: { user } } = await db.auth.getUser();
+      if (!user) return alert('No se pudo identificar al DT.');
+
+      const [first, second] = groupWinners;
+      const { error } = await db.from('tournament_matches').insert([{
+        tournament_id: activeTournamentId,
+        owner_id: user.id,
+        home_team_id: first.team.id,
+        away_team_id: second.team.id,
+        phase: 'Eliminatorias',
+        round_name: 'Final',
+        status: 'Programado'
+      }]);
+      if (error) return alert('Error al generar la final: ' + error.message);
+
+      await loadTournaments();
+      render();
+      alert('🏆 ¡Final generada!\n\n1.º Zona ' + first.group + ': ' + first.team.name + '\nvs.\n1.º Zona ' + second.group + ': ' + second.team.name);
     }
 
     async function advanceTournamentRound() {
@@ -3444,26 +3504,6 @@ function getTeamCrestHTML(teamName, large = false) {
              onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';">
         <span style="${fbStyle}">${esc(initials)}</span>
       `;
-    }
-
-    // Devuelve el escudo como imagen lista para dibujar en los flyers Canvas.
-    // Los nombres se normalizan igual que en getTeamCrestHTML().
-    async function getTeamCrestImageForCanvas(teamName) {
-      if (!teamName) return null;
-      const clean = String(teamName).toLowerCase()
-        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^a-z0-9]/g, '');
-
-      // Primero busca TODOS los equipos en Supabase, incluido MalaJunta.
-      const { data } = db.storage.from('escudos').getPublicUrl(`${clean}.png`);
-      const supabaseCrest = await loadImageCORS(data?.publicUrl);
-      if (supabaseCrest) return supabaseCrest;
-
-      // Respaldo por compatibilidad con el logo local histórico de MalaJunta.
-      if (clean.includes('malajunta')) {
-        return loadImageCORS('logo_malajunta_transparente.png');
-      }
-      return null;
     }
 
     function getAllMalaJuntaMatches() {
@@ -4049,12 +4089,14 @@ const leagueSel = document.getElementById('dt-league-select');
     let leagueMatches = [];
 let leagueBase = [];
    async function loadLeaguesData() {
-      const [{ data: lData }, { data: lmData }] = await Promise.all([
+      const [leaguesResult, matchesResult] = await Promise.all([
         db.from('leagues').select('*').order('created_at', { ascending: false }),
         db.from('league_matches').select('*').order('matchday', { ascending: true })
       ]);
-      leagues = lData || [];
-      leagueMatches = lmData || [];
+      if (leaguesResult.error) throw leaguesResult.error;
+      if (matchesResult.error) throw matchesResult.error;
+      leagues = leaguesResult.data || [];
+      leagueMatches = matchesResult.data || [];
     }
 
     let leagueStageFilter = {}; // Guarda qué pestaña está viendo el usuario en cada liga
@@ -4798,7 +4840,7 @@ function syncLeagueStageInputs() {
             </button>
           </div>
 
-          <img id="story-preview-img-el" src="${currentStoryUrl}" alt="Placa Próximo Partido" class="story-preview-img" style="max-height:63vh;">
+          <img loading="lazy" decoding="async" id="story-preview-img-el" src="${currentStoryUrl}" alt="Placa Próximo Partido" class="story-preview-img" style="max-height:63vh;">
 
           <div style="display:flex; gap:8px; width:100%;">
             <button id="btn-share-ig-native" class="btn-action" style="flex:1; background:linear-gradient(135deg, #e1306c, #f77737); color:#fff; margin:0;">
@@ -5184,7 +5226,7 @@ function syncLeagueStageInputs() {
             </button>
           </div>
 
-          <img id="story-preview-img-el" src="${currentStoryUrl}" alt="Placa Instagram" class="story-preview-img" style="max-height:63vh;">
+          <img loading="lazy" decoding="async" id="story-preview-img-el" src="${currentStoryUrl}" alt="Placa Instagram" class="story-preview-img" style="max-height:63vh;">
 
           <div style="display:flex; gap:8px; width:100%;">
             <button id="btn-share-ig-native" class="btn-action" style="flex:1; background:linear-gradient(135deg, #e1306c, #f77737); color:#fff; margin:0;">
@@ -6384,41 +6426,61 @@ function syncLeagueStageInputs() {
       const site = document.getElementById('site');
 
       try {
-        const [{ data: { session } }, r1, r2, r3, r4] = await Promise.all([
-          db.auth.getSession(),
-          db.from('players').select('id, name, position, number, photo_url'),
+        // Cargar todos los módulos en paralelo y mostrar la web una sola vez,
+        // cuando los datos iniciales ya estén disponibles.
+        const [
+          playersResult,
+          matchesResult,
+          goalsResult,
+          keepersResult,
+          beerTask,
+          leaguesTask,
+          tournamentsTask,
+          sessionResult
+        ] = await Promise.all([
+          db.from('players').select('*'),
           db.from('matches').select('*').order('match_date', { ascending: false }),
           db.from('goals').select('*'),
-          db.from('keeper_appearances').select('*')
+          db.from('keeper_appearances').select('*'),
+          loadPlayerBeerCounts(),
+          loadLeaguesData(),
+          loadTournaments(),
+          db.auth.getSession()
         ]);
 
-        if (r1.error) throw r1.error;
-        if (r2.error) throw r2.error;
-        if (r3.error) throw r3.error;
-        if (r4.error) throw r4.error;
+        if (playersResult.error) throw playersResult.error;
+        if (matchesResult.error) throw matchesResult.error;
+        if (goalsResult.error) throw goalsResult.error;
+        if (keepersResult.error) throw keepersResult.error;
+        if (sessionResult.error) throw sessionResult.error;
 
-        players = r1.data || [];
-        matches = r2.data || [];
-        goals = r3.data || [];
-        keepers = r4.data || [];
+        players = playersResult.data || [];
+        matches = matchesResult.data || [];
+        goals = goalsResult.data || [];
+        keepers = keepersResult.data || [];
 
-        await checkAdminRole(session?.user?.id);
-        await loadPlayerBeerCounts();
-        await loadLeaguesData();
-        await loadTournaments();
+        await checkAdminRole(sessionResult.data?.session?.user?.id);
 
+        // La pantalla aparece completa, con estadísticas, torneos y permisos ya cargados.
         status?.classList.add('hide');
         site?.classList.remove('hide');
         render();
       } catch (e) {
-        console.error('Error al cargar datos:', e);
-        if (status) status.innerHTML = `<div class="error">Error al cargar datos: ${esc(e.message)}</div>`;
+        console.error('Error al cargar la información:', e);
+        if (status) status.innerHTML = `<div class="error">Error al cargar datos: ${esc(e.message || 'Error desconocido')}</div>`;
       }
     }
 
-    db.auth.onAuthStateChange(async (_event, session) => {
-      await checkAdminRole(session?.user?.id);
-      render();
+    // No esperar consultas a Supabase dentro del callback a Supabase dentro del callback de autenticación.
+    db.auth.onAuthStateChange((_event, session) => {
+      setTimeout(async () => {
+        try {
+          await checkAdminRole(session?.user?.id);
+          if (!document.getElementById('site')?.classList.contains('hide')) render();
+        } catch (error) {
+          console.warn('No se pudo actualizar el rol de administrador:', error);
+        }
+      }, 0);
     });
 
     load();
@@ -6593,7 +6655,7 @@ async function renderCustomFlyerModal(spec, titleText = '📲 Placa Historia IG'
           </button>
         </div>
 
-        <img id="story-preview-img-el" src="${currentStoryUrl}" alt="Placa Instagram" class="story-preview-img" style="max-height:63vh;">
+        <img loading="lazy" decoding="async" id="story-preview-img-el" src="${currentStoryUrl}" alt="Placa Instagram" class="story-preview-img" style="max-height:63vh;">
 
         <div style="display:flex; gap:8px; width:100%;">
           <button id="btn-share-ig-native" class="btn-action" style="flex:1; background:linear-gradient(135deg, #e1306c, #f77737); color:#fff; margin:0;">
