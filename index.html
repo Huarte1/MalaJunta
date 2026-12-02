@@ -2351,14 +2351,18 @@ function renderLeagueFixtures(leagueId) {
                 <select id="tournament-format" class="input-field" onchange="saveTournamentFormat(this.value)">
                   <option value="knockout" ${selectedFormat === 'knockout' ? 'selected' : ''}>⚔️ Grupos + eliminatorias</option>
                   <option value="group_winners_final" ${selectedFormat === 'group_winners_final' ? 'selected' : ''}>🏆 Grupos + final entre primeros de cada grupo</option>
+                  <option value="position_crossovers" ${selectedFormat === 'position_crossovers' ? 'selected' : ''}>🥇 Grupos + cruces por posición (1.º vs 1.º, 2.º vs 2.º...)</option>
                 </select>
-                <div id="qualifiers-format-box" class="${selectedFormat === 'group_winners_final' ? 'hide' : ''}">
+                <div id="qualifiers-format-box" class="${selectedFormat !== 'knockout' ? 'hide' : ''}">
                   <label class="muted" style="font-size:11px">Cantidad de equipos que clasifican por zona</label>
                   <input id="qualifiers-per-group" type="number" min="1" max="16" value="2" class="input-field">
                   <p class="muted" style="font-size:11px;line-height:1.5">La cantidad total de clasificados debe ser 2, 4, 8 o 16 para armar una llave completa sin equipos libres.</p>
                 </div>
                 <div id="group-winners-format-note" class="${selectedFormat === 'group_winners_final' ? '' : 'hide'} muted" style="font-size:11px;line-height:1.5;padding:9px;background:var(--panel);border-radius:8px;">
                   Los primeros de las dos zonas jugarán directamente la final: 1.º Zona A vs. 1.º Zona B. No habrá semifinales.
+                </div>
+                <div id="position-crossovers-format-note" class="${selectedFormat === 'position_crossovers' ? '' : 'hide'} muted" style="font-size:11px;line-height:1.5;padding:9px;background:var(--panel);border-radius:8px;margin-top:8px;">
+                  Se generará un partido por cada posición disponible: 1.º vs. 1.º, 2.º vs. 2.º, 3.º vs. 3.º y así sucesivamente. Requiere exactamente dos zonas.
                 </div>
                 <button class="btn-action" onclick="generateKnockout()">🏆 Generar fase final</button>
               </div>
@@ -2808,12 +2812,14 @@ function renderLeagueFixtures(leagueId) {
           </div>
         `;
       } else if (tournamentSubTab === 'eliminatorias') {
-        const rounds = ['Octavos de final', 'Cuartos de final', 'Semifinal', 'Tercer puesto', 'Final'];
+        const standardRounds = ['Octavos de final', 'Cuartos de final', 'Semifinal', 'Tercer puesto', 'Final'];
+        const customRounds = [...new Set(tMatches.filter(x => x.phase === 'Eliminatorias' && String(x.round_name || '').startsWith('Cruce por el ')).map(x => x.round_name))];
+        const rounds = [...standardRounds, ...customRounds];
         const hasKO = tMatches.some(x => x.phase === 'Eliminatorias');
         subTabContent = hasKO ? rounds.map(round => {
           const roundMatches = tMatches.filter(x => x.phase === 'Eliminatorias' && x.round_name === round);
           if (!roundMatches.length) return '';
-          const rIcon = round === 'Final' ? '🏆 GRAN FINAL' : (round === 'Tercer puesto' ? '🥉 TERCER PUESTO' : '⚔️ ' + round.toUpperCase());
+          const rIcon = round === 'Final' ? '🏆 GRAN FINAL' : (round === 'Tercer puesto' ? '🥉 TERCER PUESTO' : (round.startsWith('Cruce por el ') ? '🏅 ' + round.toUpperCase() : '⚔️ ' + round.toUpperCase()));
           return `
             <div class="bracket-round-box">
               <div class="bracket-round-title">${rIcon}</div>
@@ -3310,12 +3316,14 @@ function renderLeagueFixtures(leagueId) {
     async function saveTournamentFormat(format) {
       if (!isLoggedAdmin || !activeTournamentId) return;
       const data = getTournamentDataFromDescription(tournaments.find(x => String(x.id) === String(activeTournamentId)));
-      data.format = format === 'group_winners_final' ? 'group_winners_final' : 'knockout';
+      data.format = ['group_winners_final', 'position_crossovers'].includes(format) ? format : 'knockout';
       await saveTournamentDataToSupabase(activeTournamentId, data);
       const qualifiersBox = document.getElementById('qualifiers-format-box');
       const noteBox = document.getElementById('group-winners-format-note');
-      if (qualifiersBox) qualifiersBox.classList.toggle('hide', data.format === 'group_winners_final');
+      const positionsNoteBox = document.getElementById('position-crossovers-format-note');
+      if (qualifiersBox) qualifiersBox.classList.toggle('hide', data.format !== 'knockout');
       if (noteBox) noteBox.classList.toggle('hide', data.format !== 'group_winners_final');
+      if (positionsNoteBox) positionsNoteBox.classList.toggle('hide', data.format !== 'position_crossovers');
     }
 
     async function generateKnockout() {
@@ -3323,6 +3331,7 @@ function renderLeagueFixtures(leagueId) {
       const tournament = tournaments.find(x => String(x.id) === String(activeTournamentId));
       const tournamentFormat = getTournamentDataFromDescription(tournament).format || 'knockout';
       if (tournamentFormat === 'group_winners_final') return generateGroupWinnersFinal();
+      if (tournamentFormat === 'position_crossovers') return generatePositionCrossovers();
       const perGroupInput = document.getElementById('qualifiers-per-group');
       const perGroup = Number(perGroupInput?.value || 2);
       if (!Number.isInteger(perGroup) || perGroup < 1) return alert('Indicá cuántos clasifican por zona.');
@@ -3410,6 +3419,51 @@ function renderLeagueFixtures(leagueId) {
       await loadTournaments();
       render();
       alert('🏆 ¡Final generada!\n\n1.º Zona ' + first.group + ': ' + first.team.name + '\nvs.\n1.º Zona ' + second.group + ': ' + second.team.name);
+    }
+
+    async function generatePositionCrossovers() {
+      if (!isLoggedAdmin || !activeTournamentId) return;
+      const teams = tournamentTeams.filter(x => String(x.tournament_id) === String(activeTournamentId));
+      const tMatches = tournamentMatches.filter(x => String(x.tournament_id) === String(activeTournamentId));
+      const groupMatches = tMatches.filter(x => x.phase === 'Grupos');
+
+      if (!groupMatches.length) return alert('Primero generá el fixture de grupos.');
+      if (groupMatches.some(x => x.status !== 'Jugado')) return alert('Tenés que completar todos los partidos de las zonas antes de generar los cruces.');
+      if (tMatches.some(x => x.phase === 'Eliminatorias')) return alert('Ya existen cruces o eliminatorias para este torneo.');
+
+      const groups = [...new Set(teams.map(x => (x.group_name || 'A').trim()))].sort((a, b) => a.localeCompare(b, 'es', { numeric: true }));
+      if (groups.length !== 2) return alert('Este formato necesita exactamente dos zonas.');
+
+      const standingsByGroup = groups.map(group => {
+        const groupTeams = teams.filter(x => (x.group_name || 'A').trim() === group);
+        const results = groupMatches.filter(x => (x.group_name || 'A').trim() === group);
+        return { group, standings: calculateGroupTable(groupTeams, results) };
+      });
+      const positions = Math.min(...standingsByGroup.map(x => x.standings.length));
+      if (!positions) return alert('No hay equipos suficientes para crear los cruces.');
+
+      const { data: { user } } = await db.auth.getUser();
+      if (!user) return alert('No se pudo identificar al DT.');
+
+      const fixtures = [];
+      for (let i = 0; i < positions; i++) {
+        fixtures.push({
+          tournament_id: activeTournamentId,
+          owner_id: user.id,
+          home_team_id: standingsByGroup[0].standings[i].id,
+          away_team_id: standingsByGroup[1].standings[i].id,
+          phase: 'Eliminatorias',
+          round_name: 'Cruce por el ' + (i + 1) + (i === 0 ? 'er' : 'º') + ' puesto',
+          status: 'Programado'
+        });
+      }
+
+      const { error } = await db.from('tournament_matches').insert(fixtures);
+      if (error) return alert('Error al generar los cruces: ' + error.message);
+
+      await loadTournaments();
+      render();
+      alert('✅ ¡Cruces generados!\n\n' + fixtures.map((f, i) => (i + 1) + 'º: ' + tournamentTeam(f.home_team_id) + ' vs. ' + tournamentTeam(f.away_team_id)).join('\n'));
     }
 
     async function advanceTournamentRound() {
