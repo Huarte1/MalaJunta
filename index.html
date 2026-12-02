@@ -1072,15 +1072,12 @@ body:not(.is-dt-admin) .flyer-admin-only {
       <section id="partidos" class="tab-content hide"></section>
       <section id="estadisticas" class="tab-content hide"></section>
       
-     <section id="torneos" class="tab-content hide">
+      <section id="torneos" class="tab-content hide">
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
-            <div style="display:flex; align-items:center; gap:12px;">
-              <img src="logo_malajunta_transparente.png" alt="Escudo MalaJunta FC" style="width:36px; height:36px; object-fit:contain; flex-shrink:0;">
-              <div>
-                <h2 style="margin:0 0 4px;">🏆 Campeonatos MalaJunta</h2>
-                <p class="muted" style="margin:0;">Torneos oficiales y copas disputadas por el club.</p>
-              </div>
+            <div>
+              <h2 style="margin:0 0 4px;">🏆 Campeonatos MalaJunta</h2>
+              <p class="muted" style="margin:0;">Torneos oficiales y copas disputadas por el club.</p>
             </div>
             <button type="button" class="btn-ig-story flyer-admin-only hide" style="margin:0;" onclick="openTournamentsOverviewFlyerModal()">
               📲 Flyer Campeonatos IG
@@ -1166,7 +1163,7 @@ body:not(.is-dt-admin) .flyer-admin-only {
               <option value="full">📊 Tabla de Zona + Eliminatorias</option>
             </select>
             <select id="dt-flyer-tournament-group" class="input-field">
-              <option value="">utomática (prioriza Zona de MalaJunta)</option>
+              <option value="">Zona automática (prioriza Zona de MalaJunta)</option>
             </select>
           </div>
           <div id="flyer-opts-mvp" class="hide">
@@ -1667,7 +1664,7 @@ function toggleTournamentGroupSelect() {
             ctx.font = '700 22px "JetBrains Mono", monospace';
             ctx.textAlign = 'left';
             ctx.fillText('#', boxX + 24, tblY + 46);
-            ctx.fillText(`EQUIPO (ZONA ${String(selectedGroup).toUpperCase()})`, boxX + 76, tblY + 46);
+            ctx.fillText(`EQUIPO (ZONA ${String(selectedGroup).toUpperCase()})`, boxX + 124, tblY + 46);
             ctx.textAlign = 'center';
             ctx.fillText('PJ', boxX + boxW - 215, tblY + 46);
             ctx.fillText('DG', boxX + boxW - 135, tblY + 46);
@@ -1675,6 +1672,11 @@ function toggleTournamentGroupSelect() {
             ctx.fillText('PTS', boxX + boxW - 52, tblY + 46);
 
             const visibleRows = tableRows.slice(0, 7);
+            // Precarga los escudos de cada equipo antes de dibujar la tabla en Canvas.
+            // Usa el mismo criterio que getTeamCrestHTML(): bucket 'escudos' y archivo <nombre-normalizado>.png.
+            const rowCrests = await Promise.all(
+              visibleRows.map(r => getTeamCrestImageForCanvas(r.name))
+            );
             const rowStep = (tblH - 72) / Math.max(visibleRows.length, 1);
 
             visibleRows.forEach((r, idx) => {
@@ -1695,10 +1697,20 @@ function toggleTournamentGroupSelect() {
               ctx.font = '800 30px "Barlow Condensed", sans-serif';
               ctx.fillText(String(idx + 1), boxX + 26, cy);
 
+              // Escudo pequeño a la izquierda del nombre, manteniendo el diseño de la tabla.
+              const crest = rowCrests[idx];
+              if (crest) {
+                const crestSize = 34;
+                const ratio = Math.min(crestSize / crest.width, crestSize / crest.height);
+                const crestW = crest.width * ratio;
+                const crestH = crest.height * ratio;
+                ctx.drawImage(crest, boxX + 76, cy - crestH / 2 - 2, crestW, crestH);
+              }
+
               ctx.fillStyle = isMJ ? '#ffffff' : '#e8eee9';
               ctx.font = '800 30px "Barlow Condensed", sans-serif';
-              const tLabel = r.name.length > 21 ? r.name.slice(0, 20) + '…' : r.name;
-              ctx.fillText(tLabel, boxX + 76, cy);
+              const tLabel = r.name.length > 18 ? r.name.slice(0, 17) + '…' : r.name;
+              ctx.fillText(tLabel, boxX + 124, cy);
 
               ctx.textAlign = 'center';
               ctx.fillStyle = '#c5d0c7';
@@ -3432,6 +3444,26 @@ function getTeamCrestHTML(teamName, large = false) {
              onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';">
         <span style="${fbStyle}">${esc(initials)}</span>
       `;
+    }
+
+    // Devuelve el escudo como imagen lista para dibujar en los flyers Canvas.
+    // Los nombres se normalizan igual que en getTeamCrestHTML().
+    async function getTeamCrestImageForCanvas(teamName) {
+      if (!teamName) return null;
+      const clean = String(teamName).toLowerCase()
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]/g, '');
+
+      // Primero busca TODOS los equipos en Supabase, incluido MalaJunta.
+      const { data } = db.storage.from('escudos').getPublicUrl(`${clean}.png`);
+      const supabaseCrest = await loadImageCORS(data?.publicUrl);
+      if (supabaseCrest) return supabaseCrest;
+
+      // Respaldo por compatibilidad con el logo local histórico de MalaJunta.
+      if (clean.includes('malajunta')) {
+        return loadImageCORS('logo_malajunta_transparente.png');
+      }
+      return null;
     }
 
     function getAllMalaJuntaMatches() {
