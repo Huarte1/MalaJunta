@@ -978,7 +978,38 @@ body:not(.is-dt-admin) .flyer-admin-only {
   display: none !important;
 }
 
-    </style>
+ <style>
+ <img src="img/escudo-club.png" ... >
+<img src="img/jugador.png" ... >
+
+  <!-- Cabecera: torneo y escudo -->
+  <header class="flyer-header">
+    <span class="flyer-badge" id="flyerTorneo">LIGA 2026</span>
+    <img src="img/escudo-club.png" alt="Escudo" class="flyer-club-logo" id="flyerLogoClub">
+  </header>
+
+  <!-- Foto del jugador (ideal PNG sin fondo) -->
+  <div class="flyer-player-wrap">
+    <img src="img/jugador.png" alt="Jugador" class="flyer-player-img" id="flyerFotoJugador">
+  </div>
+
+  <!-- Info inferior: nombre, minuto y marcador -->
+  <footer class="flyer-footer">
+    <div class="flyer-scorer">
+      <span class="flyer-minute" id="flyerMinuto">45'</span>
+      <h2 class="flyer-player-name" id="flyerNombreJugador">APELLIDO</h2>
+    </div>
+
+    <div class="flyer-scoreboard">
+      <span class="team-name" id="flyerLocal">TU CLUB</span>
+      <span class="score-box" id="flyerMarcador">2 - 1</span>
+      <span class="team-name" id="flyerRival">RIVAL</span>
+    </div>
+
+    <div class="flyer-handle" id="flyerRedes">@TUPAGINA_OFICIAL</div>
+  </footer>
+</div>
+  </style>
 </head>
 <body>
   <main class="wrap">
@@ -6680,7 +6711,11 @@ function syncLeagueStageInputs() {
     }
   
 // --- FIX ESTABILIDAD GENERADOR DE PLACAS 9:16 ---
-
+// Ejemplo para cambiar los datos del flyer desde tu JS:
+document.getElementById('flyerNombreJugador').textContent = 'MESSI';
+document.getElementById('flyerMinuto').textContent = "78'";
+document.getElementById('flyerMarcador').textContent = '3 - 1';
+document.getElementById('flyerFotoJugador').src = 'img/messi.png';
 // 1. Timeout de seguridad en loadImageCORS para que ninguna foto o escudo cuelgue la placa
 function loadImageCORS(url, timeoutMs = 3500) {
   return new Promise((resolve) => {
