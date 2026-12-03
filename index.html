@@ -4941,15 +4941,33 @@ function syncLeagueStageInputs() {
       return all.find(x => String(x.id) === String(matchId) || String(x.raw_id) === String(matchId)) || null;
     }
 
-    function getMatchGoalsGroupedForStory(m) {
-      let rawGoals = [];
+    function getRawMatchGoalsForStory(m) {
+      if (!m) return [];
       if (m.isTournament) {
         const t = tournaments.find(x => String(x.id) === String(m.tournament_id));
         const tData = getTournamentDataFromDescription(t);
-        rawGoals = (tData.goals || []).filter(g => String(g.match_id) === String(m.raw_id));
-      } else {
-        rawGoals = (goals || []).filter(g => String(g.match_id) === String(m.id));
+        return (tData.goals || []).filter(g => String(g.match_id) === String(m.raw_id));
       }
+      return (goals || []).filter(g => String(g.match_id) === String(m.id));
+    }
+
+    function getMatchScorerPlayersForStory(m) {
+      const grouped = new Map();
+      getRawMatchGoalsForStory(m).forEach(g => {
+        if (!g.scorer_id) return;
+        const key = String(g.scorer_id);
+        if (!grouped.has(key)) grouped.set(key, { id: key, count: 0 });
+        grouped.get(key).count += 1;
+      });
+      return Array.from(grouped.values()).map(item => ({
+        ...item,
+        player: (players || []).find(p => String(p.id) === item.id) || null,
+        name: name(item.id)
+      }));
+    }
+
+    function getMatchGoalsGroupedForStory(m) {
+      const rawGoals = getRawMatchGoalsForStory(m);
 
       const grouped = {};
       rawGoals.forEach(g => {
@@ -5150,10 +5168,11 @@ function syncLeagueStageInputs() {
         ctx.fillText(line, rightCenterX, cardY + 358 + idx * 48);
       });
 
-      // 4. Tarjeta inferior: Goles y Asistencias de MalaJunta
+      // 4. Foto grupal de goleadores + detalle de goles
       const goalLines = getMatchGoalsGroupedForStory(m);
+      const scorerPlayers = getMatchScorerPlayersForStory(m).slice(0, 5);
       const boxY = cardY + cardH + 30;
-      const boxH = 340;
+      const boxH = 520;
       ctx.fillStyle = 'rgba(15, 21, 17, 0.94)';
       drawRoundRect(ctx, cardX, boxY, cardW, boxH, 32);
       ctx.fill();
@@ -5162,22 +5181,85 @@ function syncLeagueStageInputs() {
       ctx.stroke();
 
       ctx.fillStyle = accent;
-      ctx.font = '800 28px "Barlow Condensed", sans-serif';
-      ctx.fillText('GOLEADORES DEL MALA', W / 2, boxY + 56);
+      ctx.font = '800 34px "Barlow Condensed", sans-serif';
+      ctx.fillText('LOS QUE MOJARON', W / 2, boxY + 58);
 
-      if (goalLines.length) {
-        const visibleGoals = goalLines.slice(0, 5);
-        visibleGoals.forEach((gTxt, i) => {
+      if (scorerPlayers.length) {
+        const count = scorerPlayers.length;
+        const gap = count >= 5 ? 14 : 22;
+        const itemW = Math.min(190, (cardW - 90 - gap * (count - 1)) / count);
+        const totalW = itemW * count + gap * (count - 1);
+        const startX = (W - totalW) / 2;
+        const photoY = boxY + 88;
+        const photoH = 292;
+
+        for (let i = 0; i < count; i++) {
+          const item = scorerPlayers[i];
+          const x = startX + i * (itemW + gap);
+          const photo = item.player?.photo_url ? await loadImageCORS(item.player.photo_url, 5000) : null;
+
+          // Marco vertical con recorte tipo póster; las fotos transparentes PNG conservan su silueta.
+          ctx.save();
+          ctx.shadowColor = `rgba(${accentRgb}, 0.38)`;
+          ctx.shadowBlur = 22;
+          ctx.fillStyle = '#101812';
+          drawRoundRect(ctx, x, photoY, itemW, photoH, 24);
+          ctx.fill();
+          ctx.restore();
+
+          ctx.save();
+          drawRoundRect(ctx, x, photoY, itemW, photoH, 24);
+          ctx.clip();
+          if (photo) {
+            const scale = Math.max(itemW / photo.width, photoH / photo.height);
+            const sw = itemW / scale;
+            const sh = photoH / scale;
+            const sx = (photo.width - sw) / 2;
+            const sy = Math.max(0, (photo.height - sh) * 0.28);
+            ctx.drawImage(photo, sx, sy, sw, sh, x, photoY, itemW, photoH);
+            const fade = ctx.createLinearGradient(0, photoY + photoH * 0.52, 0, photoY + photoH);
+            fade.addColorStop(0, 'rgba(5,9,6,0)');
+            fade.addColorStop(1, 'rgba(5,9,6,0.92)');
+            ctx.fillStyle = fade;
+            ctx.fillRect(x, photoY, itemW, photoH);
+          } else {
+            ctx.fillStyle = '#1b2a20';
+            ctx.fillRect(x, photoY, itemW, photoH);
+            const initials = (item.name || 'MJ').trim().split(/\s+/).map(v => v[0]).join('').slice(0, 2).toUpperCase();
+            ctx.fillStyle = accent;
+            ctx.font = '900 66px "Barlow Condensed", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(initials, x + itemW / 2, photoY + photoH / 2 + 22);
+          }
+          ctx.restore();
+
+          ctx.save();
+          ctx.strokeStyle = accent;
+          ctx.lineWidth = 4;
+          drawRoundRect(ctx, x, photoY, itemW, photoH, 24);
+          ctx.stroke();
+          ctx.restore();
+
           ctx.fillStyle = '#f4f7f3';
-          ctx.font = '700 32px "Barlow Condensed", sans-serif';
-          const cleanLine = gTxt.replace(/^⚽\s*/, '');
-          const wrapped = wrapCanvasText(ctx, `⚽ ${cleanLine}`, cardW - 70)[0] || `⚽ ${cleanLine}`;
-          ctx.fillText(wrapped, W / 2, boxY + 112 + i * 44);
-        });
+          ctx.font = `800 ${count >= 5 ? 22 : 26}px \"Barlow Condensed\", sans-serif`;
+          const playerName = (item.name || 'JUGADOR').toUpperCase();
+          const shortName = playerName.length > 17 ? playerName.slice(0, 16) + '…' : playerName;
+          ctx.fillText(shortName, x + itemW / 2, photoY + photoH + 38, itemW + 8);
+          ctx.fillStyle = accent;
+          ctx.font = '900 25px "JetBrains Mono", monospace';
+          ctx.fillText(item.count > 1 ? `⚽ x${item.count}` : '⚽ GOL', x + itemW / 2, photoY + photoH + 72);
+        }
       } else {
         ctx.fillStyle = '#9aa79d';
         ctx.font = '700 30px "Barlow Condensed", sans-serif';
-        ctx.fillText(gf > 0 ? 'GOLES REGISTRADOS EN PLANILLA' : 'SIN GOLES CONVERTIDOS', W / 2, boxY + 165);
+        ctx.fillText(gf > 0 ? 'GOLES REGISTRADOS EN PLANILLA' : 'SIN GOLES CONVERTIDOS', W / 2, boxY + 210);
+      }
+
+      if (goalLines.length) {
+        ctx.fillStyle = 'rgba(244,247,243,0.76)';
+        ctx.font = '600 22px "Barlow Condensed", sans-serif';
+        const detail = goalLines.slice(0, 5).map(line => line.replace(/^⚽\s*/, '')).join('  ·  ');
+        ctx.fillText(detail.length > 78 ? detail.slice(0, 75) + '…' : detail, W / 2, boxY + boxH - 28, cardW - 56);
       }
 
       // 5. Frase y Pie dentro de Safe-Zone
