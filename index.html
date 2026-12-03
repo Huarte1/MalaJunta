@@ -5010,67 +5010,24 @@ function syncLeagueStageInputs() {
       canvas.height = H;
       const ctx = canvas.getContext('2d');
 
-      // 1. Fondo cinematográfico: estadio oscuro, haces verdes, humo y viñeta
+      // 1. Fondo deportivo + textura + líneas + marca de agua
       const bgGrad = ctx.createLinearGradient(0, 0, W, H);
-      bgGrad.addColorStop(0, '#020403');
-      bgGrad.addColorStop(0.42, '#07130c');
-      bgGrad.addColorStop(0.72, '#0b1c11');
-      bgGrad.addColorStop(1, '#010302');
+      bgGrad.addColorStop(0, '#060807');
+      bgGrad.addColorStop(0.48, bgMid);
+      bgGrad.addColorStop(1, '#060807');
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, W, H);
 
       const pitchBg = await loadImageCORS('cancha_fondo.jpg');
       if (pitchBg) {
         ctx.save();
-        ctx.globalAlpha = 0.09;
+        ctx.globalAlpha = 0.14;
         const scale = Math.max(W / pitchBg.width, H / pitchBg.height);
         const dw = pitchBg.width * scale;
         const dh = pitchBg.height * scale;
         ctx.drawImage(pitchBg, (W - dw) / 2, (H - dh) / 2, dw, dh);
         ctx.restore();
       }
-
-      // Haces de reflectores desde los laterales superiores
-      const drawBeam = (x0, y0, x1, y1, spread, alpha) => {
-        ctx.save();
-        const beam = ctx.createLinearGradient(x0, y0, x1, y1);
-        beam.addColorStop(0, `rgba(${accentRgb}, ${alpha})`);
-        beam.addColorStop(1, `rgba(${accentRgb}, 0)`);
-        ctx.fillStyle = beam;
-        ctx.beginPath();
-        ctx.moveTo(x0 - 18, y0);
-        ctx.lineTo(x1 - spread, y1);
-        ctx.lineTo(x1 + spread, y1);
-        ctx.lineTo(x0 + 18, y0);
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
-      };
-      drawBeam(95, 90, 390, 1030, 220, 0.15);
-      drawBeam(W - 95, 90, W - 390, 1030, 220, 0.15);
-      drawBeam(W / 2, 10, W / 2, 850, 300, 0.055);
-
-      // Humo verde procedural con capas de luz difusa
-      const smokePuffs = [
-        [120, 760, 330, 0.13], [880, 820, 360, 0.12], [260, 1120, 300, 0.09],
-        [820, 1180, 340, 0.10], [540, 900, 390, 0.07], [120, 1450, 260, 0.07],
-        [960, 1480, 280, 0.08]
-      ];
-      smokePuffs.forEach(([x, y, radius, alpha]) => {
-        const smoke = ctx.createRadialGradient(x, y, 8, x, y, radius);
-        smoke.addColorStop(0, `rgba(${accentRgb}, ${alpha})`);
-        smoke.addColorStop(0.48, `rgba(24, 92, 48, ${alpha * 0.48})`);
-        smoke.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = smoke;
-        ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
-      });
-
-      // Viñeta para concentrar la mirada en los jugadores y el marcador
-      const vignette = ctx.createRadialGradient(W / 2, H * 0.53, 260, W / 2, H * 0.53, 1120);
-      vignette.addColorStop(0, 'rgba(0,0,0,0)');
-      vignette.addColorStop(1, 'rgba(0,0,0,0.78)');
-      ctx.fillStyle = vignette;
-      ctx.fillRect(0, 0, W, H);
 
       ctx.save();
       ctx.strokeStyle = `rgba(${accentRgb}, 0.08)`;
@@ -5211,116 +5168,125 @@ function syncLeagueStageInputs() {
         ctx.fillText(line, rightCenterX, cardY + 358 + idx * 48);
       });
 
-      // 4. Foto grupal de goleadores + detalle de goles
+      // 4. Foto grupal estilo formación de equipo: cielo claro, arco y césped
       const goalLines = getMatchGoalsGroupedForStory(m);
       const scorerPlayers = getMatchScorerPlayersForStory(m).slice(0, 5);
       const boxY = cardY + cardH + 30;
       const boxH = 520;
-      ctx.fillStyle = 'rgba(3, 10, 6, 0.78)';
-      drawRoundRect(ctx, cardX, boxY, cardW, boxH, 32);
-      ctx.fill();
-      ctx.strokeStyle = `rgba(${accentRgb}, 0.52)`;
-      ctx.lineWidth = 2.5;
-      ctx.stroke();
 
-      ctx.fillStyle = accent;
-      ctx.font = '800 34px "Barlow Condensed", sans-serif';
-      ctx.fillText('LOS QUE MOJARON', W / 2, boxY + 58);
+      // Panel fotográfico claro, inspirado en una foto real de equipo antes del partido.
+      const photoBg = ctx.createLinearGradient(0, boxY, 0, boxY + boxH);
+      photoBg.addColorStop(0, '#dfe3e4');
+      photoBg.addColorStop(0.68, '#eef0ed');
+      photoBg.addColorStop(0.69, '#8ba078');
+      photoBg.addColorStop(1, '#435b37');
+      ctx.fillStyle = photoBg;
+      drawRoundRect(ctx, cardX, boxY, cardW, boxH, 28);
+      ctx.fill();
+
+      // Arco de fútbol detrás de los jugadores.
       ctx.save();
-      ctx.shadowColor = `rgba(${accentRgb},0.9)`;
-      ctx.shadowBlur = 18;
-      ctx.fillStyle = accent;
-      ctx.fillRect(W / 2 - 110, boxY + 72, 220, 3);
+      ctx.strokeStyle = 'rgba(255,255,255,0.78)';
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.moveTo(cardX + 54, boxY + 330);
+      ctx.lineTo(cardX + 54, boxY + 132);
+      ctx.lineTo(cardX + cardW - 54, boxY + 132);
+      ctx.lineTo(cardX + cardW - 54, boxY + 330);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(65,75,66,0.22)';
+      ctx.lineWidth = 2;
+      for (let n = 1; n <= 5; n++) {
+        const nx = cardX + 54 + n * ((cardW - 108) / 6);
+        ctx.beginPath();
+        ctx.moveTo(nx, boxY + 132);
+        ctx.lineTo(nx, boxY + 330);
+        ctx.stroke();
+      }
+      for (let n = 1; n <= 3; n++) {
+        const ny = boxY + 132 + n * 49;
+        ctx.beginPath();
+        ctx.moveTo(cardX + 54, ny);
+        ctx.lineTo(cardX + cardW - 54, ny);
+        ctx.stroke();
+      }
       ctx.restore();
+
+      // Título discreto sobre el cielo.
+      ctx.fillStyle = '#172019';
+      ctx.font = '900 32px "Barlow Condensed", sans-serif';
+      ctx.fillText('LOS GOLEADORES', W / 2, boxY + 54);
 
       if (scorerPlayers.length) {
         const count = scorerPlayers.length;
-        const gap = count >= 5 ? 14 : 22;
-        const itemW = Math.min(190, (cardW - 90 - gap * (count - 1)) / count);
+        const gap = count > 3 ? 8 : 22;
+        const itemW = Math.min(184, (cardW - 70 - gap * (count - 1)) / count);
         const totalW = itemW * count + gap * (count - 1);
         const startX = (W - totalW) / 2;
-        const photoY = boxY + 96;
-        const photoH = 284;
+        const photoY = boxY + 82;
+        const photoH = 300;
 
         for (let i = 0; i < count; i++) {
           const item = scorerPlayers[i];
           const x = startX + i * (itemW + gap);
           const photo = item.player?.photo_url ? await loadImageCORS(item.player.photo_url, 5000) : null;
+          const stagger = count >= 4 && i % 2 === 1 ? 12 : 0;
+          const py = photoY + stagger;
 
-          // Retrato tipo póster cinematográfico: halo verde, sombra profunda y fundido inferior.
-          ctx.save();
-          ctx.shadowColor = `rgba(${accentRgb}, 0.72)`;
-          ctx.shadowBlur = 34;
-          ctx.fillStyle = 'rgba(12, 35, 19, 0.72)';
-          drawRoundRect(ctx, x - 3, photoY - 3, itemW + 6, photoH + 6, 26);
-          ctx.fill();
-          ctx.restore();
-
-          ctx.save();
-          drawRoundRect(ctx, x, photoY, itemW, photoH, 22);
-          ctx.clip();
           if (photo) {
+            // Sin tarjetas ni marcos: retratos alineados como una foto grupal.
+            // Se prioriza mostrar la mayor parte posible de cada foto.
             const scale = Math.max(itemW / photo.width, photoH / photo.height);
             const sw = itemW / scale;
             const sh = photoH / scale;
             const sx = (photo.width - sw) / 2;
-            const sy = Math.max(0, (photo.height - sh) * 0.20);
-            ctx.drawImage(photo, sx, sy, sw, sh, x, photoY, itemW, photoH);
-            // Tinte cinematográfico sutil y fundido a negro para integrar con el humo.
-            ctx.fillStyle = 'rgba(8, 35, 17, 0.12)';
-            ctx.fillRect(x, photoY, itemW, photoH);
-            const fade = ctx.createLinearGradient(0, photoY + photoH * 0.42, 0, photoY + photoH);
-            fade.addColorStop(0, 'rgba(2,7,4,0)');
-            fade.addColorStop(0.62, 'rgba(2,7,4,0.42)');
-            fade.addColorStop(1, 'rgba(2,7,4,0.98)');
-            ctx.fillStyle = fade;
-            ctx.fillRect(x, photoY, itemW, photoH);
-            // Luz de contorno verde en los laterales.
-            const rim = ctx.createLinearGradient(x, 0, x + itemW, 0);
-            rim.addColorStop(0, `rgba(${accentRgb},0.30)`);
-            rim.addColorStop(0.12, 'rgba(0,0,0,0)');
-            rim.addColorStop(0.88, 'rgba(0,0,0,0)');
-            rim.addColorStop(1, `rgba(${accentRgb},0.30)`);
-            ctx.fillStyle = rim;
-            ctx.fillRect(x, photoY, itemW, photoH);
+            const sy = Math.max(0, (photo.height - sh) * 0.12);
+            ctx.save();
+            ctx.shadowColor = 'rgba(0,0,0,0.18)';
+            ctx.shadowBlur = 12;
+            ctx.drawImage(photo, sx, sy, sw, sh, x, py, itemW, photoH);
+            ctx.restore();
           } else {
-            ctx.fillStyle = '#102117';
-            ctx.fillRect(x, photoY, itemW, photoH);
+            ctx.fillStyle = '#d1d8d2';
+            ctx.fillRect(x, py, itemW, photoH);
             const initials = (item.name || 'MJ').trim().split(/\s+/).map(v => v[0]).join('').slice(0, 2).toUpperCase();
-            ctx.fillStyle = accent;
-            ctx.font = '900 66px "Barlow Condensed", sans-serif';
+            ctx.fillStyle = '#26372a';
+            ctx.font = '900 58px "Barlow Condensed", sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillText(initials, x + itemW / 2, photoY + photoH / 2 + 22);
+            ctx.fillText(initials, x + itemW / 2, py + photoH / 2 + 20);
           }
-          ctx.restore();
 
-          ctx.save();
-          ctx.strokeStyle = `rgba(${accentRgb}, 0.78)`;
-          ctx.lineWidth = 2.5;
-          drawRoundRect(ctx, x, photoY, itemW, photoH, 22);
-          ctx.stroke();
-          ctx.restore();
+          // Sombra suave al pie para integrar las fotos con el césped.
+          const footFade = ctx.createLinearGradient(0, py + photoH - 75, 0, py + photoH + 8);
+          footFade.addColorStop(0, 'rgba(35,48,34,0)');
+          footFade.addColorStop(1, 'rgba(35,48,34,0.42)');
+          ctx.fillStyle = footFade;
+          ctx.fillRect(x, py + photoH - 75, itemW, 83);
 
-          ctx.fillStyle = '#f4f7f3';
-          ctx.font = `800 ${count >= 5 ? 22 : 26}px \"Barlow Condensed\", sans-serif`;
+          // Nombre y goles en una banda inferior limpia.
+          ctx.fillStyle = 'rgba(8,15,10,0.82)';
+          drawRoundRect(ctx, x - 2, boxY + 391, itemW + 4, 76, 9);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.font = `800 ${count >= 4 ? 19 : 23}px "Barlow Condensed", sans-serif`;
           const playerName = (item.name || 'JUGADOR').toUpperCase();
           const shortName = playerName.length > 17 ? playerName.slice(0, 16) + '…' : playerName;
-          ctx.fillText(shortName, x + itemW / 2, photoY + photoH + 38, itemW + 8);
-          ctx.fillStyle = accent;
-          ctx.font = '900 25px "JetBrains Mono", monospace';
-          ctx.fillText(item.count > 1 ? `⚽ x${item.count}` : '⚽ GOL', x + itemW / 2, photoY + photoH + 72);
+          ctx.fillText(shortName, x + itemW / 2, boxY + 421, itemW - 8);
+          ctx.fillStyle = '#a6e65b';
+          ctx.font = '900 20px "JetBrains Mono", monospace';
+          ctx.fillText(item.count > 1 ? `⚽ x${item.count}` : '⚽ GOL', x + itemW / 2, boxY + 450);
         }
       } else {
-        ctx.fillStyle = '#9aa79d';
+        ctx.fillStyle = '#26372a';
         ctx.font = '700 30px "Barlow Condensed", sans-serif';
-        ctx.fillText(gf > 0 ? 'GOLES REGISTRADOS EN PLANILLA' : 'SIN GOLES CONVERTIDOS', W / 2, boxY + 210);
+        ctx.fillText(gf > 0 ? 'GOLES REGISTRADOS EN PLANILLA' : 'SIN GOLES CONVERTIDOS', W / 2, boxY + 250);
       }
 
       if (goalLines.length) {
-        ctx.fillStyle = 'rgba(244,247,243,0.76)';
-        ctx.font = '600 22px "Barlow Condensed", sans-serif';
+        ctx.fillStyle = 'rgba(255,255,255,0.92)';
+        ctx.font = '600 19px "Barlow Condensed", sans-serif';
         const detail = goalLines.slice(0, 5).map(line => line.replace(/^⚽\s*/, '')).join('  ·  ');
-        ctx.fillText(detail.length > 78 ? detail.slice(0, 75) + '…' : detail, W / 2, boxY + boxH - 28, cardW - 56);
+        ctx.fillText(detail.length > 92 ? detail.slice(0, 89) + '…' : detail, W / 2, boxY + boxH - 22, cardW - 56);
       }
 
       // 5. Frase y Pie dentro de Safe-Zone
