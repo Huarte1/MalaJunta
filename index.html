@@ -5168,126 +5168,148 @@ function syncLeagueStageInputs() {
         ctx.fillText(line, rightCenterX, cardY + 358 + idx * 48);
       });
 
-      // 4. Foto grupal estilo formación de equipo: cielo claro, arco y césped
-      const goalLines = getMatchGoalsGroupedForStory(m);
+      // 4. Fotografía grupal de goleadores, inspirada en la referencia del usuario.
+      // Una sola foto horizontal: sin tarjetas, nombres ni etiquetas individuales.
       const scorerPlayers = getMatchScorerPlayersForStory(m).slice(0, 5);
       const boxY = cardY + cardH + 30;
       const boxH = 520;
 
-      // Panel fotográfico claro, inspirado en una foto real de equipo antes del partido.
-      const photoBg = ctx.createLinearGradient(0, boxY, 0, boxY + boxH);
-      photoBg.addColorStop(0, '#dfe3e4');
-      photoBg.addColorStop(0.68, '#eef0ed');
-      photoBg.addColorStop(0.69, '#8ba078');
-      photoBg.addColorStop(1, '#435b37');
-      ctx.fillStyle = photoBg;
-      drawRoundRect(ctx, cardX, boxY, cardW, boxH, 28);
-      ctx.fill();
-
-      // Arco de fútbol detrás de los jugadores.
       ctx.save();
-      ctx.strokeStyle = 'rgba(255,255,255,0.78)';
-      ctx.lineWidth = 8;
+      drawRoundRect(ctx, cardX, boxY, cardW, boxH, 26);
+      ctx.clip();
+
+      // Fondo de cancha claro: cielo nublado, arco y césped.
+      const photoBg = ctx.createLinearGradient(0, boxY, 0, boxY + boxH);
+      photoBg.addColorStop(0, '#e7e9e9');
+      photoBg.addColorStop(0.62, '#d9dedb');
+      photoBg.addColorStop(0.63, '#8b9d79');
+      photoBg.addColorStop(1, '#526c43');
+      ctx.fillStyle = photoBg;
+      ctx.fillRect(cardX, boxY, cardW, boxH);
+
+      // Arco y red discretos detrás de los jugadores.
+      const goalTop = boxY + 170;
+      const goalBottom = boxY + 438;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,255,255,0.82)';
+      ctx.lineWidth = 7;
       ctx.beginPath();
-      ctx.moveTo(cardX + 54, boxY + 330);
-      ctx.lineTo(cardX + 54, boxY + 132);
-      ctx.lineTo(cardX + cardW - 54, boxY + 132);
-      ctx.lineTo(cardX + cardW - 54, boxY + 330);
+      ctx.moveTo(cardX + 36, goalBottom);
+      ctx.lineTo(cardX + 36, goalTop);
+      ctx.lineTo(cardX + cardW - 36, goalTop);
+      ctx.lineTo(cardX + cardW - 36, goalBottom);
       ctx.stroke();
-      ctx.strokeStyle = 'rgba(65,75,66,0.22)';
+      ctx.strokeStyle = 'rgba(70,80,74,0.20)';
       ctx.lineWidth = 2;
-      for (let n = 1; n <= 5; n++) {
-        const nx = cardX + 54 + n * ((cardW - 108) / 6);
+      for (let n = 1; n <= 8; n++) {
+        const nx = cardX + 36 + n * ((cardW - 72) / 9);
         ctx.beginPath();
-        ctx.moveTo(nx, boxY + 132);
-        ctx.lineTo(nx, boxY + 330);
+        ctx.moveTo(nx, goalTop);
+        ctx.lineTo(nx, goalBottom);
         ctx.stroke();
       }
-      for (let n = 1; n <= 3; n++) {
-        const ny = boxY + 132 + n * 49;
+      for (let n = 1; n <= 4; n++) {
+        const ny = goalTop + n * 52;
         ctx.beginPath();
-        ctx.moveTo(cardX + 54, ny);
-        ctx.lineTo(cardX + cardW - 54, ny);
+        ctx.moveTo(cardX + 36, ny);
+        ctx.lineTo(cardX + cardW - 36, ny);
         ctx.stroke();
       }
       ctx.restore();
 
-      // Título discreto sobre el cielo.
-      ctx.fillStyle = '#172019';
-      ctx.font = '900 32px "Barlow Condensed", sans-serif';
-      ctx.fillText('LOS GOLEADORES', W / 2, boxY + 54);
+      // Suelo y sombra común para que la composición se lea como una sola fotografía.
+      const grass = ctx.createLinearGradient(0, boxY + 405, 0, boxY + boxH);
+      grass.addColorStop(0, 'rgba(45,72,37,0)');
+      grass.addColorStop(1, 'rgba(31,57,27,0.62)');
+      ctx.fillStyle = grass;
+      ctx.fillRect(cardX, boxY + 405, cardW, boxH - 405);
 
       if (scorerPlayers.length) {
         const count = scorerPlayers.length;
-        const gap = count > 3 ? 8 : 22;
-        const itemW = Math.min(184, (cardW - 70 - gap * (count - 1)) / count);
-        const totalW = itemW * count + gap * (count - 1);
-        const startX = (W - totalW) / 2;
-        const photoY = boxY + 82;
-        const photoH = 300;
+        const gap = count === 5 ? 2 : (count === 4 ? 10 : 18);
+        const widths = count === 1 ? [330] :
+          count === 2 ? [285, 285] :
+          count === 3 ? [250, 250, 250] :
+          count === 4 ? [210, 210, 210, 210] :
+          [184, 184, 184, 184, 184];
+        const heights = count === 1 ? [440] :
+          count === 2 ? [390, 390] :
+          count === 3 ? [365, 420, 365] :
+          count === 4 ? [350, 405, 405, 350] :
+          [335, 385, 440, 385, 335];
 
-        for (let i = 0; i < count; i++) {
-          const item = scorerPlayers[i];
-          const x = startX + i * (itemW + gap);
-          const photo = item.player?.photo_url ? await loadImageCORS(item.player.photo_url, 5000) : null;
-          const stagger = count >= 4 && i % 2 === 1 ? 12 : 0;
-          const py = photoY + stagger;
+        const totalW = widths.reduce((a, b) => a + b, 0) + gap * (count - 1);
+        let cursorX = (W - totalW) / 2;
+        const lineup = scorerPlayers.map((item, i) => {
+          const entry = {
+            item,
+            x: cursorX,
+            w: widths[i],
+            h: heights[i],
+            // El jugador central queda un poco más adelante, como en la foto de referencia.
+            y: boxY + 438 - heights[i]
+          };
+          cursorX += widths[i] + gap;
+          return entry;
+        });
 
-          if (photo) {
-            // Sin tarjetas ni marcos: retratos alineados como una foto grupal.
-            // Se prioriza mostrar la mayor parte posible de cada foto.
-            const scale = Math.max(itemW / photo.width, photoH / photo.height);
-            const sw = itemW / scale;
-            const sh = photoH / scale;
-            const sx = (photo.width - sw) / 2;
-            const sy = Math.max(0, (photo.height - sh) * 0.12);
-            ctx.save();
-            ctx.shadowColor = 'rgba(0,0,0,0.18)';
-            ctx.shadowBlur = 12;
-            ctx.drawImage(photo, sx, sy, sw, sh, x, py, itemW, photoH);
-            ctx.restore();
-          } else {
-            ctx.fillStyle = '#d1d8d2';
-            ctx.fillRect(x, py, itemW, photoH);
-            const initials = (item.name || 'MJ').trim().split(/\s+/).map(v => v[0]).join('').slice(0, 2).toUpperCase();
-            ctx.fillStyle = '#26372a';
-            ctx.font = '900 58px "Barlow Condensed", sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText(initials, x + itemW / 2, py + photoH / 2 + 20);
-          }
+        // Dibujar primero los laterales y dejar el jugador central en primer plano.
+        const drawOrder = lineup.map((_, i) => i).sort((a, b) =>
+          Math.abs(b - (count - 1) / 2) - Math.abs(a - (count - 1) / 2)
+        );
 
-          // Sombra suave al pie para integrar las fotos con el césped.
-          const footFade = ctx.createLinearGradient(0, py + photoH - 75, 0, py + photoH + 8);
-          footFade.addColorStop(0, 'rgba(35,48,34,0)');
-          footFade.addColorStop(1, 'rgba(35,48,34,0.42)');
-          ctx.fillStyle = footFade;
-          ctx.fillRect(x, py + photoH - 75, itemW, 83);
+        for (const idx of drawOrder) {
+          const entry = lineup[idx];
+          const photo = entry.item.player?.photo_url
+            ? await loadImageCORS(entry.item.player.photo_url, 5000)
+            : null;
 
-          // Nombre y goles en una banda inferior limpia.
-          ctx.fillStyle = 'rgba(8,15,10,0.82)';
-          drawRoundRect(ctx, x - 2, boxY + 391, itemW + 4, 76, 9);
-          ctx.fill();
-          ctx.fillStyle = '#ffffff';
-          ctx.font = `800 ${count >= 4 ? 19 : 23}px "Barlow Condensed", sans-serif`;
-          const playerName = (item.name || 'JUGADOR').toUpperCase();
-          const shortName = playerName.length > 17 ? playerName.slice(0, 16) + '…' : playerName;
-          ctx.fillText(shortName, x + itemW / 2, boxY + 421, itemW - 8);
-          ctx.fillStyle = '#a6e65b';
-          ctx.font = '900 20px "JetBrains Mono", monospace';
-          ctx.fillText(item.count > 1 ? `⚽ x${item.count}` : '⚽ GOL', x + itemW / 2, boxY + 450);
+          if (!photo) continue;
+
+          const x = entry.x;
+          const y = entry.y;
+          const w = entry.w;
+          const h = entry.h;
+
+          // Sin marcos ni tarjetas: la imagen ocupa su lugar en la formación.
+          // El recorte prioriza la parte superior para no cortar las caras.
+          const scale = Math.max(w / photo.width, h / photo.height);
+          const sw = w / scale;
+          const sh = h / scale;
+          const sx = (photo.width - sw) / 2;
+          const sy = Math.max(0, Math.min(photo.height - sh, (photo.height - sh) * 0.10));
+
+          ctx.save();
+          ctx.shadowColor = 'rgba(0,0,0,0.20)';
+          ctx.shadowBlur = 10;
+          ctx.drawImage(photo, sx, sy, sw, sh, x, y, w, h);
+          ctx.restore();
+
+          // Fundido sutil en el borde inferior para unir las fotos con el césped.
+          const fade = ctx.createLinearGradient(0, y + h - 62, 0, y + h + 3);
+          fade.addColorStop(0, 'rgba(54,75,43,0)');
+          fade.addColorStop(1, 'rgba(54,75,43,0.42)');
+          ctx.fillStyle = fade;
+          ctx.fillRect(x, y + h - 62, w, 65);
         }
+
+        // Si falta alguna foto, no inventar un jugador: dejar visible el fondo de cancha.
       } else {
-        ctx.fillStyle = '#26372a';
-        ctx.font = '700 30px "Barlow Condensed", sans-serif';
-        ctx.fillText(gf > 0 ? 'GOLES REGISTRADOS EN PLANILLA' : 'SIN GOLES CONVERTIDOS', W / 2, boxY + 250);
+        ctx.fillStyle = 'rgba(15,25,17,0.78)';
+        ctx.font = '800 30px "Barlow Condensed", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('CARGÁ LAS FOTOS DE LOS GOLEADORES EN PLANTEL', W / 2, boxY + 260);
       }
 
-      if (goalLines.length) {
-        ctx.fillStyle = 'rgba(255,255,255,0.92)';
-        ctx.font = '600 19px "Barlow Condensed", sans-serif';
-        const detail = goalLines.slice(0, 5).map(line => line.replace(/^⚽\s*/, '')).join('  ·  ');
-        ctx.fillText(detail.length > 92 ? detail.slice(0, 89) + '…' : detail, W / 2, boxY + boxH - 22, cardW - 56);
-      }
+      ctx.restore();
+
+      // Borde exterior fino, igual al marco verde del flyer de referencia.
+      ctx.save();
+      ctx.strokeStyle = 'rgba(166,230,91,0.42)';
+      ctx.lineWidth = 3;
+      drawRoundRect(ctx, cardX, boxY, cardW, boxH, 26);
+      ctx.stroke();
+      ctx.restore();
 
       // 5. Frase y Pie dentro de Safe-Zone
       const quoteEl = document.getElementById('hero-quote');
