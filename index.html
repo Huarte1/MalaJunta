@@ -5010,24 +5010,67 @@ function syncLeagueStageInputs() {
       canvas.height = H;
       const ctx = canvas.getContext('2d');
 
-      // 1. Fondo deportivo + textura + líneas + marca de agua
+      // 1. Fondo cinematográfico: estadio oscuro, haces verdes, humo y viñeta
       const bgGrad = ctx.createLinearGradient(0, 0, W, H);
-      bgGrad.addColorStop(0, '#060807');
-      bgGrad.addColorStop(0.48, bgMid);
-      bgGrad.addColorStop(1, '#060807');
+      bgGrad.addColorStop(0, '#020403');
+      bgGrad.addColorStop(0.42, '#07130c');
+      bgGrad.addColorStop(0.72, '#0b1c11');
+      bgGrad.addColorStop(1, '#010302');
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, W, H);
 
       const pitchBg = await loadImageCORS('cancha_fondo.jpg');
       if (pitchBg) {
         ctx.save();
-        ctx.globalAlpha = 0.14;
+        ctx.globalAlpha = 0.09;
         const scale = Math.max(W / pitchBg.width, H / pitchBg.height);
         const dw = pitchBg.width * scale;
         const dh = pitchBg.height * scale;
         ctx.drawImage(pitchBg, (W - dw) / 2, (H - dh) / 2, dw, dh);
         ctx.restore();
       }
+
+      // Haces de reflectores desde los laterales superiores
+      const drawBeam = (x0, y0, x1, y1, spread, alpha) => {
+        ctx.save();
+        const beam = ctx.createLinearGradient(x0, y0, x1, y1);
+        beam.addColorStop(0, `rgba(${accentRgb}, ${alpha})`);
+        beam.addColorStop(1, `rgba(${accentRgb}, 0)`);
+        ctx.fillStyle = beam;
+        ctx.beginPath();
+        ctx.moveTo(x0 - 18, y0);
+        ctx.lineTo(x1 - spread, y1);
+        ctx.lineTo(x1 + spread, y1);
+        ctx.lineTo(x0 + 18, y0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      };
+      drawBeam(95, 90, 390, 1030, 220, 0.15);
+      drawBeam(W - 95, 90, W - 390, 1030, 220, 0.15);
+      drawBeam(W / 2, 10, W / 2, 850, 300, 0.055);
+
+      // Humo verde procedural con capas de luz difusa
+      const smokePuffs = [
+        [120, 760, 330, 0.13], [880, 820, 360, 0.12], [260, 1120, 300, 0.09],
+        [820, 1180, 340, 0.10], [540, 900, 390, 0.07], [120, 1450, 260, 0.07],
+        [960, 1480, 280, 0.08]
+      ];
+      smokePuffs.forEach(([x, y, radius, alpha]) => {
+        const smoke = ctx.createRadialGradient(x, y, 8, x, y, radius);
+        smoke.addColorStop(0, `rgba(${accentRgb}, ${alpha})`);
+        smoke.addColorStop(0.48, `rgba(24, 92, 48, ${alpha * 0.48})`);
+        smoke.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = smoke;
+        ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+      });
+
+      // Viñeta para concentrar la mirada en los jugadores y el marcador
+      const vignette = ctx.createRadialGradient(W / 2, H * 0.53, 260, W / 2, H * 0.53, 1120);
+      vignette.addColorStop(0, 'rgba(0,0,0,0)');
+      vignette.addColorStop(1, 'rgba(0,0,0,0.78)');
+      ctx.fillStyle = vignette;
+      ctx.fillRect(0, 0, W, H);
 
       ctx.save();
       ctx.strokeStyle = `rgba(${accentRgb}, 0.08)`;
@@ -5173,16 +5216,22 @@ function syncLeagueStageInputs() {
       const scorerPlayers = getMatchScorerPlayersForStory(m).slice(0, 5);
       const boxY = cardY + cardH + 30;
       const boxH = 520;
-      ctx.fillStyle = 'rgba(15, 21, 17, 0.94)';
+      ctx.fillStyle = 'rgba(3, 10, 6, 0.78)';
       drawRoundRect(ctx, cardX, boxY, cardW, boxH, 32);
       ctx.fill();
-      ctx.strokeStyle = `rgba(${accentRgb}, 0.28)`;
+      ctx.strokeStyle = `rgba(${accentRgb}, 0.52)`;
       ctx.lineWidth = 2.5;
       ctx.stroke();
 
       ctx.fillStyle = accent;
       ctx.font = '800 34px "Barlow Condensed", sans-serif';
       ctx.fillText('LOS QUE MOJARON', W / 2, boxY + 58);
+      ctx.save();
+      ctx.shadowColor = `rgba(${accentRgb},0.9)`;
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = accent;
+      ctx.fillRect(W / 2 - 110, boxY + 72, 220, 3);
+      ctx.restore();
 
       if (scorerPlayers.length) {
         const count = scorerPlayers.length;
@@ -5190,40 +5239,52 @@ function syncLeagueStageInputs() {
         const itemW = Math.min(190, (cardW - 90 - gap * (count - 1)) / count);
         const totalW = itemW * count + gap * (count - 1);
         const startX = (W - totalW) / 2;
-        const photoY = boxY + 88;
-        const photoH = 292;
+        const photoY = boxY + 96;
+        const photoH = 284;
 
         for (let i = 0; i < count; i++) {
           const item = scorerPlayers[i];
           const x = startX + i * (itemW + gap);
           const photo = item.player?.photo_url ? await loadImageCORS(item.player.photo_url, 5000) : null;
 
-          // Marco vertical con recorte tipo póster; las fotos transparentes PNG conservan su silueta.
+          // Retrato tipo póster cinematográfico: halo verde, sombra profunda y fundido inferior.
           ctx.save();
-          ctx.shadowColor = `rgba(${accentRgb}, 0.38)`;
-          ctx.shadowBlur = 22;
-          ctx.fillStyle = '#101812';
-          drawRoundRect(ctx, x, photoY, itemW, photoH, 24);
+          ctx.shadowColor = `rgba(${accentRgb}, 0.72)`;
+          ctx.shadowBlur = 34;
+          ctx.fillStyle = 'rgba(12, 35, 19, 0.72)';
+          drawRoundRect(ctx, x - 3, photoY - 3, itemW + 6, photoH + 6, 26);
           ctx.fill();
           ctx.restore();
 
           ctx.save();
-          drawRoundRect(ctx, x, photoY, itemW, photoH, 24);
+          drawRoundRect(ctx, x, photoY, itemW, photoH, 22);
           ctx.clip();
           if (photo) {
             const scale = Math.max(itemW / photo.width, photoH / photo.height);
             const sw = itemW / scale;
             const sh = photoH / scale;
             const sx = (photo.width - sw) / 2;
-            const sy = Math.max(0, (photo.height - sh) * 0.28);
+            const sy = Math.max(0, (photo.height - sh) * 0.20);
             ctx.drawImage(photo, sx, sy, sw, sh, x, photoY, itemW, photoH);
-            const fade = ctx.createLinearGradient(0, photoY + photoH * 0.52, 0, photoY + photoH);
-            fade.addColorStop(0, 'rgba(5,9,6,0)');
-            fade.addColorStop(1, 'rgba(5,9,6,0.92)');
+            // Tinte cinematográfico sutil y fundido a negro para integrar con el humo.
+            ctx.fillStyle = 'rgba(8, 35, 17, 0.12)';
+            ctx.fillRect(x, photoY, itemW, photoH);
+            const fade = ctx.createLinearGradient(0, photoY + photoH * 0.42, 0, photoY + photoH);
+            fade.addColorStop(0, 'rgba(2,7,4,0)');
+            fade.addColorStop(0.62, 'rgba(2,7,4,0.42)');
+            fade.addColorStop(1, 'rgba(2,7,4,0.98)');
             ctx.fillStyle = fade;
             ctx.fillRect(x, photoY, itemW, photoH);
+            // Luz de contorno verde en los laterales.
+            const rim = ctx.createLinearGradient(x, 0, x + itemW, 0);
+            rim.addColorStop(0, `rgba(${accentRgb},0.30)`);
+            rim.addColorStop(0.12, 'rgba(0,0,0,0)');
+            rim.addColorStop(0.88, 'rgba(0,0,0,0)');
+            rim.addColorStop(1, `rgba(${accentRgb},0.30)`);
+            ctx.fillStyle = rim;
+            ctx.fillRect(x, photoY, itemW, photoH);
           } else {
-            ctx.fillStyle = '#1b2a20';
+            ctx.fillStyle = '#102117';
             ctx.fillRect(x, photoY, itemW, photoH);
             const initials = (item.name || 'MJ').trim().split(/\s+/).map(v => v[0]).join('').slice(0, 2).toUpperCase();
             ctx.fillStyle = accent;
@@ -5234,9 +5295,9 @@ function syncLeagueStageInputs() {
           ctx.restore();
 
           ctx.save();
-          ctx.strokeStyle = accent;
-          ctx.lineWidth = 4;
-          drawRoundRect(ctx, x, photoY, itemW, photoH, 24);
+          ctx.strokeStyle = `rgba(${accentRgb}, 0.78)`;
+          ctx.lineWidth = 2.5;
+          drawRoundRect(ctx, x, photoY, itemW, photoH, 22);
           ctx.stroke();
           ctx.restore();
 
