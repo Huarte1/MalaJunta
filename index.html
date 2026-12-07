@@ -1741,13 +1741,15 @@ body:not(.is-dt-admin) .flyer-admin-only {
       renderStatsSection();
     }
 
-    let statsScope = window.statsScope || 'ALL';
+  (() => {
+  let statsScope = window.statsScope || 'ALL';
 
-    function setStatsScope(scope) {
-      statsScope = scope;
-      window.statsScope = scope;
-      renderStatsSection();
-    }
+  function setStatsScope(scope) {
+    statsScope = scope;
+    window.statsScope = scope;
+    renderStatsSection();
+  }
+})();
 
     function getStatsSummaryData() {
       const allMatches = getAllMalaJuntaMatches();
