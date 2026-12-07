@@ -1788,7 +1788,10 @@ body:not(.is-dt-admin) .flyer-admin-only {
         goalCounts, assistCounts
       };
     }
-
+function beerRanking() {
+  return '<div class="empty">Sin datos del tercer tiempo todavía.</div>';
+}
+    
     function renderStatsSection() {
       const container = document.getElementById('estadisticas');
       if (!container) return;
