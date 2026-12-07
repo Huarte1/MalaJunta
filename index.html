@@ -1253,6 +1253,160 @@ body:not(.is-dt-admin) .flyer-admin-only {
       color: var(--muted);
     }
 
+
+/* === ESTILOS MEJORADOS SOLO PARA LA SECCIÓN NÚMEROS (#estadisticas) === */
+.stats-hub {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.stats-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+@media (min-width: 768px) {
+  .stats-kpi-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+.stats-kpi-card {
+  background: linear-gradient(155deg, var(--panel2) 0%, var(--panel) 100%);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px;
+  position: relative;
+  overflow: hidden;
+}
+.stats-kpi-label {
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: var(--muted);
+}
+.stats-kpi-val {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 1.05;
+  margin-top: 6px;
+  color: var(--white);
+}
+.stats-kpi-sub {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.stats-leaders-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+@media (min-width: 768px) {
+  .stats-leaders-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+.stats-leader-card {
+  background: linear-gradient(145deg, rgba(212, 175, 55, 0.12), var(--panel) 65%);
+  border: 1px solid rgba(212, 175, 55, 0.38);
+  border-radius: 16px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.stats-leader-tag {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: var(--gold);
+  text-transform: uppercase;
+}
+.stats-leader-name {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--white);
+  margin-top: 2px;
+  line-height: 1.1;
+}
+.stats-leader-num {
+  text-align: right;
+  flex-shrink: 0;
+}
+.stats-leader-num b {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 34px;
+  font-weight: 800;
+  color: var(--green);
+  line-height: 1;
+  display: block;
+}
+.stats-leader-num small {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+.stats-split-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+@media (min-width: 768px) {
+  .stats-split-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+.stats-bar-row {
+  margin-bottom: 10px;
+}
+.stats-bar-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12.5px;
+  margin-bottom: 4px;
+}
+.stats-bar-track {
+  height: 7px;
+  width: 100%;
+  background: var(--panel2);
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.04);
+}
+.stats-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--green), #78c832);
+}
+.stats-bar-fill.gold {
+  background: linear-gradient(90deg, var(--gold), var(--yellow));
+}
+.stats-bar-fill.beer {
+  background: linear-gradient(90deg, #f59e0b, var(--yellow));
+}
+.stats-record-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.stats-record-pill {
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
     </style>
 </head>
 <body>
@@ -4971,7 +5125,193 @@ function getTeamCrestHTML(teamName, large = false) {
       renderAdminPlayerList();
       if (typeof populateFlyerStudioSelectors === 'function') populateFlyerStudioSelectors();
       if (typeof renderDtLeagueManager === 'function') renderDtLeagueManager();
+      renderImprovedStatsSection();
     }
+
+    function renderImprovedStatsSection() {
+      const statsEl = document.getElementById('estadisticas');
+      if (!statsEl) return;
+
+      const allMatches = getAllMalaJuntaMatches();
+      const tournamentStatsMatches = allMatches.filter(m => !m.isCup);
+      const played = tournamentStatsMatches.filter(m => m.status === 'Jugado');
+      const gf = played.reduce((s, m) => s + Number(m.goals_for || 0), 0);
+      const ga = played.reduce((s, m) => s + Number(m.goals_against || 0), 0);
+      const gd = gf - ga;
+      const wins = played.filter(m => Number(m.goals_for || 0) > Number(m.goals_against || 0)).length;
+      const draws = played.filter(m => Number(m.goals_for || 0) === Number(m.goals_against || 0)).length;
+      const losses = played.filter(m => Number(m.goals_for || 0) < Number(m.goals_against || 0)).length;
+      const pts = (wins * 3) + draws;
+      const eff = played.length ? Math.round((pts / (played.length * 3)) * 100) : 0;
+      const totalPlayed = played.length || 1;
+
+      const cupMatches = allMatches.filter(m => m.isCup);
+      const cupPlayed = cupMatches.filter(m => m.status === 'Jugado');
+      const cupGf = cupPlayed.reduce((s, m) => s + Number(m.goals_for || 0), 0);
+      const cupGa = cupPlayed.reduce((s, m) => s + Number(m.goals_against || 0), 0);
+      const cupWins = cupPlayed.filter(m => Number(m.goals_for || 0) > Number(m.goals_against || 0)).length;
+      const cupDraws = cupPlayed.filter(m => Number(m.goals_for || 0) === Number(m.goals_against || 0)).length;
+      const cupLosses = cupPlayed.filter(m => Number(m.goals_for || 0) < Number(m.goals_against || 0)).length;
+
+      const allGoals = getAllGoals();
+      const scorerMap = {};
+      const assistMap = {};
+      allGoals.forEach(g => {
+        if (g.scorer_id) scorerMap[g.scorer_id] = (scorerMap[g.scorer_id] || 0) + 1;
+        if (g.assist_id) assistMap[g.assist_id] = (assistMap[g.assist_id] || 0) + 1;
+      });
+
+      const topScorers = Object.entries(scorerMap).sort((a, b) => b[1] - a[1]).slice(0, 8);
+      const topAssisters = Object.entries(assistMap).sort((a, b) => b[1] - a[1]).slice(0, 8);
+      const beerRows = players
+        .map(p => ({ id: p.id, name: p.name, beers: Number(playerBeerCounts[String(p.id)] || 0) }))
+        .filter(r => r.beers > 0)
+        .sort((a, b) => b.beers - a.beers || a.name.localeCompare(b.name, 'es'))
+        .slice(0, 8);
+
+      const leaderScorer = topScorers[0] ? { name: name(topScorers[0][0]), count: topScorers[0][1] } : null;
+      const leaderAssister = topAssisters[0] ? { name: name(topAssisters[0][0]), count: topAssisters[0][1] } : null;
+      const maxG = topScorers[0]?.[1] || 1;
+      const maxA = topAssisters[0]?.[1] || 1;
+      const maxB = beerRows[0]?.beers || 1;
+
+      const renderBarList = (rows, getVal, maxVal, colorClass, unitLabel) => {
+        if (!rows.length) {
+          return '<div class="empty" style="padding:14px;">Todavía no hay registros.</div>';
+        }
+        return rows.map((item, idx) => {
+          const pid = Array.isArray(item) ? item[0] : item.id;
+          const pName = Array.isArray(item) ? name(pid) : item.name;
+          const val = getVal(item);
+          const pct = Math.max(8, Math.round((val / maxVal) * 100));
+          return `
+            <div class="stats-bar-row">
+              <div class="stats-bar-head">
+                <span><strong style="color:var(--muted); margin-right:6px;">#${idx + 1}</strong><b>${esc(pName)}</b></span>
+                <span style="font-family:'Barlow Condensed',sans-serif; font-size:18px; font-weight:800; color:var(--white);">${val} <small class="muted" style="font-size:10px;">${unitLabel}</small></span>
+              </div>
+              <div class="stats-bar-track">
+                <div class="stats-bar-fill ${colorClass}" style="width:${pct}%;"></div>
+              </div>
+            </div>`;
+        }).join('');
+      };
+
+      statsEl.innerHTML = `
+        <div class="stats-hub">
+          <div class="stats-kpi-grid">
+            <div class="stats-kpi-card">
+              <div class="stats-kpi-label">Goles a Favor</div>
+              <div class="stats-kpi-val" style="color:var(--green);">${gf}</div>
+              <div class="stats-kpi-sub">Prom: ${(gf / totalPlayed).toFixed(2)} por PJ</div>
+            </div>
+            <div class="stats-kpi-card">
+              <div class="stats-kpi-label">Goles en Contra</div>
+              <div class="stats-kpi-val" style="color:var(--red);">${ga}</div>
+              <div class="stats-kpi-sub">Prom: ${(ga / totalPlayed).toFixed(2)} por PJ</div>
+            </div>
+            <div class="stats-kpi-card">
+              <div class="stats-kpi-label">Diferencia de Gol</div>
+              <div class="stats-kpi-val" style="color:${gd >= 0 ? 'var(--green)' : 'var(--red)'};">${gd > 0 ? '+' + gd : gd}</div>
+              <div class="stats-kpi-sub">${played.length} partidos jugados</div>
+            </div>
+            <div class="stats-kpi-card card-glow-gold">
+              <div class="stats-kpi-label">Puntos · Efectividad</div>
+              <div class="stats-kpi-val" style="color:var(--gold);">${pts} <small style="font-size:16px; color:var(--muted);">(${eff}%)</small></div>
+              <div class="stats-kpi-sub">${wins}G · ${draws}E · ${losses}P</div>
+            </div>
+          </div>
+
+          ${(leaderScorer || leaderAssister) ? `
+            <div class="stats-leaders-grid">
+              <div class="stats-leader-card">
+                <div>
+                  <div class="stats-leader-tag">👑 Máximo Goleador</div>
+                  <div class="stats-leader-name">${leaderScorer ? esc(leaderScorer.name) : '-'}</div>
+                </div>
+                <div class="stats-leader-num">
+                  <b>${leaderScorer ? leaderScorer.count : 0}</b>
+                  <small>Goles</small>
+                </div>
+              </div>
+              <div class="stats-leader-card">
+                <div>
+                  <div class="stats-leader-tag">🎯 Máximo Asistidor</div>
+                  <div class="stats-leader-name">${leaderAssister ? esc(leaderAssister.name) : '-'}</div>
+                </div>
+                <div class="stats-leader-num">
+                  <b>${leaderAssister ? leaderAssister.count : 0}</b>
+                  <small>Asist.</small>
+                </div>
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <h2 style="margin:0; font-size:15px;">📊 Rendimiento en Torneo (${played.length} PJ)</h2>
+              <span class="pill">${eff}% Efectividad</span>
+            </div>
+            <div class="stats-record-pills">
+              <span class="stats-record-pill" style="color:var(--green);">🟢 ${wins} Victorias</span>
+              <span class="stats-record-pill" style="color:var(--yellow);">🟡 ${draws} Empates</span>
+              <span class="stats-record-pill" style="color:var(--red);">🔴 ${losses} Derrotas</span>
+            </div>
+            <div class="perf-bar-wrap" style="margin-top:12px;">
+              <div class="perf-win" style="width:${(wins / totalPlayed) * 100}%"></div>
+              <div class="perf-draw" style="width:${(draws / totalPlayed) * 100}%"></div>
+              <div class="perf-loss" style="width:${(losses / totalPlayed) * 100}%"></div>
+            </div>
+          </div>
+
+          <div class="card card-glow-gold" style="border-color: rgba(255, 209, 102, 0.35);">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+              <h2 style="margin:0; font-size:15px; color:var(--gold);">🏅 Estadísticas de Copa</h2>
+              <span class="pill" style="background:rgba(255,209,102,0.14); color:var(--gold); border:1px solid rgba(255,209,102,0.35);">${cupPlayed.length} PJ</span>
+            </div>
+            <div class="stats-kpi-grid">
+              <div class="stats-kpi-card">
+                <div class="stats-kpi-label">PJ Copa</div>
+                <div class="stats-kpi-val">${cupPlayed.length}</div>
+                <div class="stats-kpi-sub">Disputados</div>
+              </div>
+              <div class="stats-kpi-card">
+                <div class="stats-kpi-label">Récord V / E / D</div>
+                <div class="stats-kpi-val" style="font-size:28px;">${cupWins}-${cupDraws}-${cupLosses}</div>
+                <div class="stats-kpi-sub">Ganados / Emp. / Perd.</div>
+              </div>
+              <div class="stats-kpi-card">
+                <div class="stats-kpi-label">GF / GC Copa</div>
+                <div class="stats-kpi-val" style="font-size:28px;">${cupGf}/${cupGa}</div>
+                <div class="stats-kpi-sub">A favor / En contra</div>
+              </div>
+              <div class="stats-kpi-card">
+                <div class="stats-kpi-label">Dif. de Copa</div>
+                <div class="stats-kpi-val" style="color:${(cupGf - cupGa) >= 0 ? 'var(--green)' : 'var(--red)'};">${(cupGf - cupGa) > 0 ? '+' + (cupGf - cupGa) : (cupGf - cupGa)}</div>
+                <div class="stats-kpi-sub">Balance copa</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="stats-split-grid">
+            <div class="card">
+              <h2 style="margin:0 0 12px; font-size:15px;">🏆 Goleadores</h2>
+              ${renderBarList(topScorers, item => item[1], maxG, '', 'GOLES')}
+            </div>
+            <div class="card">
+              <h2 style="margin:0 0 12px; font-size:15px;">🎯 Asistidores</h2>
+              ${renderBarList(topAssisters, item => item[1], maxA, 'gold', 'ASIST.')}
+            </div>
+          </div>
+
+          <div class="card" style="border-color: rgba(255, 209, 102, 0.35);">
+            <h2 style="margin:0 0 12px; font-size:15px; color:var(--yellow);">🍺 Capitanes del Tercer Tiempo</h2>
+            ${renderBarList(beerRows, item => item.beers, maxB, 'beer', 'BIRRAS')}
+          </div>
+        </div>
+      `;
+    }
+
 
     async function init() {
       try {
