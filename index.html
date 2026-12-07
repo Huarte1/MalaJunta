@@ -601,15 +601,59 @@
     display: none !important;
   }
 }
-    .standings-table { width: 100%; border-collapse: collapse; }
+    .standings-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-variant-numeric: tabular-nums;
+    }
     .standings-table th, .standings-table td {
       padding: 9px 6px;
       text-align: center;
       font-size: 12px;
       border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+    }
+    .standings-table th.col-pts, .standings-table td.col-pts {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--green);
+      background: rgba(166, 230, 91, 0.05);
+      padding-left: 8px;
+      padding-right: 8px;
+    }
+    .standings-table th.col-pj, .standings-table td.col-pj {
+      font-weight: 800;
+      color: var(--white);
+      border-right: 1px solid rgba(166, 230, 91, 0.12);
+    }
+    .standings-table td.col-pj {
+      background: rgba(255, 255, 255, 0.015);
+    }
+    .standings-table th.col-group-start, .standings-table td.col-group-start {
+      border-left: 1px solid rgba(166, 230, 91, 0.12);
     }
     .standings-table th:nth-child(2),
     .standings-table td:nth-child(2) { text-align: left; width: 100%; }
+    .standings-stage-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .standings-stage-range {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      color: var(--green);
+      background: rgba(166, 230, 91, 0.08);
+      border: 1px solid rgba(166, 230, 91, 0.2);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
     .standings-row-mj { background: rgba(166, 230, 91, 0.12) !important; font-weight: 700; }
     .standings-row-mj td:nth-child(2) { color: var(--green); }
     .pos-badge {
@@ -654,17 +698,44 @@
     }
     /* Ajuste de la tabla de posiciones en celular */
 .standings-table {
-  min-width: 560px !important;
+  min-width: 540px !important;
+}
+.standings-table th:nth-child(1),
+.standings-table td:nth-child(1) {
+  width: 34px;
+  min-width: 34px;
+  padding-left: 5px;
+  padding-right: 4px;
 }
 .standings-table th:nth-child(2),
 .standings-table td:nth-child(2) {
   width: auto !important;
-  min-width: 145px;
+  min-width: 128px;
+  max-width: 175px;
+}
+.standings-table td:nth-child(2) span {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .standings-table td span {
   white-space: nowrap !important;
 }
-    /* MEJORA 4: Columna fija en la tabla de posiciones para scrollear sin perder el equipo */
+@media (max-width: 600px) {
+  .standings-table {
+    min-width: 515px !important;
+  }
+  .standings-table th,
+  .standings-table td {
+    padding: 8px 4px;
+    font-size: 11.5px;
+  }
+  .standings-table th:nth-child(2),
+  .standings-table td:nth-child(2) {
+    min-width: 118px;
+    max-width: 145px;
+  }
+}
+    /* Columna fija en la tabla de posiciones para scrollear sin perder el equipo */
 .standings-table th:nth-child(1),
 .standings-table td:nth-child(1) {
   position: sticky;
@@ -4247,8 +4318,15 @@ let leagueExpanded = {};
         sorted = computeStandings(allLeagueMatches, true, 4);
       }
 
+      const stageMetaMap = {
+        apertura: { title: 'Torneo Apertura', range: `Fechas 1 a ${apEnd}` },
+        clausura: { title: 'Torneo Clausura', range: `Desde Fecha ${clStart}` },
+        anual: { title: 'Tabla Anual Acumulada', range: 'Apertura + Clausura' }
+      };
+      const currentStageMeta = stageMetaMap[stage] || stageMetaMap.apertura;
+
       const tabsHTML = `
-        <div style="display:flex; gap:6px; margin-bottom:10px;">
+        <div style="display:flex; gap:6px; margin-bottom:8px;">
           ${[
             { id: 'apertura', label: 'Apertura' },
             { id: 'clausura', label: 'Clausura' },
@@ -4257,10 +4335,14 @@ let leagueExpanded = {};
             const active = stage === t.id;
             return `
               <button type="button" onclick="setLeagueStage('${leagueId}', '${t.id}')"
-                style="flex:1; padding:6px 8px; border-radius:8px; font-size:11px; font-weight:700; cursor:pointer; border:1px solid ${active ? 'var(--green)' : 'var(--line)'}; background:${active ? 'rgba(166,230,91,0.16)' : 'var(--panel2)'}; color:${active ? 'var(--green)' : 'var(--muted)'};">
+                style="flex:1; padding:7px 8px; border-radius:8px; font-size:11.5px; font-weight:700; cursor:pointer; border:1px solid ${active ? 'var(--green)' : 'var(--line)'}; background:${active ? 'rgba(166,230,91,0.16)' : 'var(--panel2)'}; color:${active ? 'var(--green)' : 'var(--muted)'};">
                 ${t.label}
               </button>`;
           }).join('')}
+        </div>
+        <div class="standings-stage-meta">
+          <span><b style="color:var(--white);">${currentStageMeta.title}</b> · <span class="standings-stage-range">${currentStageMeta.range}</span></span>
+          <span>${sorted.length} equipos</span>
         </div>
       `;
 
@@ -4278,16 +4360,16 @@ let leagueExpanded = {};
           <table class="standings-table">
             <thead>
               <tr>
-                <th>#</th>
+                <th title="Posición">#</th>
                 <th>Equipo</th>
-                <th style="color:var(--green);">PTS</th>
-                <th>PJ</th>
-                <th>PG</th>
-                <th>PE</th>
-                <th>PP</th>
-                <th>GF</th>
-                <th>GC</th>
-                <th>DIF</th>
+                <th class="col-pts" title="Puntos">PTS</th>
+                <th class="col-pj" title="Partidos Jugados">PJ</th>
+                <th class="col-group-start" title="Partidos Ganados">PG</th>
+                <th title="Partidos Empatados">PE</th>
+                <th title="Partidos Perdidos">PP</th>
+                <th class="col-group-start" title="Goles a Favor">GF</th>
+                <th title="Goles en Contra">GC</th>
+                <th title="Diferencia de Gol">DIF</th>
               </tr>
             </thead>
             <tbody>
@@ -4297,26 +4379,26 @@ let leagueExpanded = {};
                 const isAscensoA = stage === 'apertura' && pos <= 2;
                 const badge = isAscensoA ? 'top-qualify' : (pos === 1 ? 'top-1' : '');
                 const promoTag = isAscensoA
-  ? `<span title="Asciende a Categoría A" style="margin-left:auto; display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; border-radius:6px; background:rgba(166,230,91,0.18); color:var(--green); border:1px solid rgba(166,230,91,0.45); flex-shrink:0;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg></span>`
+  ? `<span title="Asciende a Categoría A" style="margin-left:auto; display:inline-flex; align-items:center; justify-content:center; width:19px; height:19px; border-radius:6px; background:rgba(166,230,91,0.16); color:var(--green); border:1px solid rgba(166,230,91,0.4); flex-shrink:0;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg></span>`
   : '';
                 return `
                   <tr class="${isMJ ? 'standings-row-mj' : ''}">
                     <td><span class="pos-badge ${badge}">${pos}</span></td>
                     <td>
-                      <div style="display:flex; align-items:center; gap:7px; white-space:nowrap;">
+                      <div style="display:flex; align-items:center; gap:6px; white-space:nowrap; overflow:hidden;">
                         ${typeof getTeamCrestHTML === 'function' ? getTeamCrestHTML(row.name, false) : ''}
-                        <span>${esc(row.name)}</span>
+                        <span title="${esc(row.name)}">${esc(row.name)}</span>
                         ${promoTag}
                       </div>
                     </td>
-                    <td style="font-family:'Barlow Condensed',sans-serif; font-size:16px; font-weight:800; color:var(--white);">${row.pts}</td>
-                    <td>${row.pj}</td>
-                    <td>${row.pg}</td>
+                    <td class="col-pts">${row.pts}</td>
+                    <td class="col-pj">${row.pj}</td>
+                    <td class="col-group-start">${row.pg}</td>
                     <td>${row.pe}</td>
                     <td>${row.pp}</td>
-                    <td>${row.gf}</td>
+                    <td class="col-group-start">${row.gf}</td>
                     <td>${row.gc}</td>
-                    <td style="color:${row.dif > 0 ? 'var(--green)' : (row.dif < 0 ? 'var(--red)' : 'var(--muted)')};">
+                    <td style="font-weight:700; color:${row.dif > 0 ? 'var(--green)' : (row.dif < 0 ? 'var(--red)' : 'var(--muted)')};">
                       ${row.dif > 0 ? '+' + row.dif : row.dif}
                     </td>
                   </tr>`;
