@@ -1391,11 +1391,7 @@ body:not(.is-dt-admin) .flyer-admin-only {
       '"A todo pelota? Todo pelota entonces"',
       '"Jugamos como nunca, perdimos como siempre"'
     ];
-function isCupTournament(tourneyObj) {
-  if (!tourneyObj) return false;
-  const text = `${tourneyObj.name || ''} ${tourneyObj.type || ''} ${tourneyObj.format || ''} ${tourneyObj.category || ''}`.toLowerCase();
-  return /\bcopa\b|\bcup\b/.test(text);
-}
+
 function toggleTournamentGroupSelect() {
       const focus = document.getElementById('dt-flyer-tournament-focus')?.value || 'malajunta';
       const gSel = document.getElementById('dt-flyer-tournament-group');
@@ -3635,7 +3631,7 @@ function getTeamCrestHTML(teamName, large = false) {
       `;
     }
 
-function isCupTournament(tourneyObj) {
+    function isCupTournament(tourneyObj) {
       if (!tourneyObj) return false;
       if (tourneyObj.is_cup === true || tourneyObj.isCup === true) return true;
       const text = `${tourneyObj.name || ''} ${tourneyObj.type || ''} ${tourneyObj.format || ''} ${tourneyObj.category || ''}`.toLowerCase();
@@ -3680,6 +3676,18 @@ function isCupTournament(tourneyObj) {
       return [...general, ...tourney];
     }
 
+    function getNextMatch() {
+      const allMatches = getAllMalaJuntaMatches();
+      const pending = allMatches
+        .filter(m => m.status === 'Programado')
+        .sort((a, b) => {
+          if (!a.match_date) return 1;
+          if (!b.match_date) return -1;
+          return new Date(a.match_date) - new Date(b.match_date);
+        });
+      return pending[0] || null;
+    }
+
     function getAllGoals(includeCup = false) {
       const tourneyGoals = [];
       tournaments.forEach(t => {
@@ -3701,20 +3709,18 @@ function isCupTournament(tourneyObj) {
     }
 
     function metric(label, value, isInvicto = false) {
-      if (isInvicto) {
+      if(isInvicto){
         return `<div class="card card-glow-gold"><div class="muted" style="font-size:11px;">${label}</div><div class="metric" style="color: var(--gold);">${value}</div><span class="pill badge-invicto card-invicto-badge">Racha</span></div>`;
       }
       return `<div class="card"><div class="muted" style="font-size:11px;">${label}</div><div class="metric">${value}</div></div>`;
     }
 
     function getInvictoStreak(arr) {
-      const jugados = arr
-        .filter(m => m.status === 'Jugado' && !m.isCup)
-        .sort((a, b) => new Date(b.match_date) - new Date(a.match_date));
-      if (!jugados.length) return 0;
+      const jugados = arr.filter(m => m.status === 'Jugado' && !m.isCup).sort((a,b) => new Date(b.match_date) - new Date(a.match_date));
+      if(!jugados.length) return 0;
       let streak = 0;
       for (const match of jugados) {
-        if ((Number(match.goals_for || 0) - Number(match.goals_against || 0)) >= 0) streak++;
+        if ((Number(match.goals_for||0) - Number(match.goals_against||0)) >= 0) streak++;
         else break;
       }
       return streak;
@@ -3741,19 +3747,19 @@ function isCupTournament(tourneyObj) {
             ? ` <span class="pill" style="margin-left:4px; font-size:9px; padding:1px 5px; background:rgba(255,209,102,0.14); color:var(--gold); border:1px solid rgba(255,209,102,0.35);">COPA</span>`
             : '';
 
-          const tourneyTag = m.isTournament
-            ? `<br><small style="color:var(--gold); font-size:10px;">${esc(m.venue)}</small>`
+          const tourneyTag = m.isTournament 
+            ? `<br><small style="color:var(--gold); font-size:10px;">${esc(m.venue)}</small>` 
             : '';
 
           return `
           <tr>
             <td>${date(m.match_date)}</td>
-            <td><div class="team-with-crest">${getTeamCrestHTML(m.opponent)}<div><b>${esc(m.opponent || 'Rival')}</b>${countBadge}${cupBadge}${tourneyTag}</div></div></td>
+           <td><div class="team-with-crest">${getTeamCrestHTML(m.opponent)}<div><b>${esc(m.opponent || 'Rival')}</b>${countBadge}${cupBadge}${tourneyTag}</div></div></td>
             <td>${getMatchBadge(m.goals_for, m.goals_against, m.status)}</td>
             <td>
               <div style="display:flex; gap:4px; align-items:center;">
                 ${(isLoggedAdmin && m.status === 'Jugado') ? `<button class="flyer-admin-only" onclick="openPostMatchStoryModal('${m.id}')" title="Placa Resultado IG" style="background:rgba(225,48,108,0.16); color:#ff8ab5; border:1px solid rgba(225,48,108,0.45); padding:4px 7px; border-radius:6px; cursor:pointer; font-size:11px; font-weight:bold;">📲</button>` : ''}
-                ${m.isTournament
+                ${m.isTournament 
                   ? `<button onclick="openTournament('${m.tournament_id}')" style="background:var(--panel2); color:var(--gold); border:1px solid var(--gold); padding:4px 8px; border-radius:6px; cursor:pointer; font-size:11px; font-weight:bold;">🏆 Torneo</button>`
                   : `<button onclick="viewMatchDetail('${m.id}')" style="background:var(--panel2); color:var(--green); border:1px solid var(--line); padding:4px 8px; border-radius:6px; cursor:pointer; font-size:11px; font-weight:bold;">🔍 Goles</button>`
                 }
@@ -3768,10 +3774,235 @@ function isCupTournament(tourneyObj) {
         </tbody></table></div>` : '<div class="empty">No hay partidos cargados.</div>';
     }
 
+    function keeperStats(p) {
+      const a = keepers.filter(k => k.player_id === p.id);
+      return {
+        apps: a.length,
+        clean: a.filter(k => Number(k.goals_conceded) === 0).length,
+        against: a.reduce((s, k) => s + Number(k.goals_conceded || 0), 0)
+      };
+    }
+
+    function profile(p) {
+      const allGoals = getAllGoals();
+      const gs = allGoals.filter(g => g.scorer_id === p.id).length;
+      const as = allGoals.filter(g => g.assist_id === p.id).length;
+      const k = keeperStats(p);
+      return `<details>
+        <summary>Ver estadísticas y cervezas</summary>
+        <div style="margin-top:8px; background:var(--panel2); padding:10px; border-radius:10px; border:1px solid var(--line);">
+          <div style="display:flex; justify-content:space-around; text-align:center;">
+            <div><b>${gs}</b><br><small class="muted">Goles</small></div>
+            <div><b>${as}</b><br><small class="muted">Asist.</small></div>
+            <div><b>${gs + as}</b><br><small class="muted">Aportes</small></div>
+          </div>
+          ${p.position === 'Arquero' ? `<p class="muted" style="margin-top:8px; font-size:11px; text-align:center;">🧤 ${k.apps} PJ · ${k.clean} V.Inv. · ${k.against} Recibidos</p>` : ''}
+          <div class="beer-counter">
+            <div class="beer-counter-info">
+              <b>🍺 Cervezas</b>
+              <small>${isLoggedAdmin ? 'Contador individual · Solo DT puede modificar' : 'Registro histórico'}</small>
+            </div>
+            <div class="beer-counter-controls">
+              ${isLoggedAdmin ? `<button id="beer-minus-${String(p.id)}" class="beer-btn" aria-label="Restar cerveza" onclick="changeBeerCount('${String(p.id)}', -1)" ${Number(playerBeerCounts[String(p.id)] || 0) <= 0 ? 'disabled' : ''}>−</button>` : ''}
+              ${isLoggedAdmin
+                ? `<input id="beer-value-${String(p.id)}" class="beer-counter-input" type="number" min="0" step="1" inputmode="numeric" aria-label="Cantidad de cervezas" value="${Number(playerBeerCounts[String(p.id)] || 0)}" onchange="setBeerCount('${String(p.id)}', this.value)" onkeydown="if(event.key === 'Enter') this.blur()">`
+                : `<span id="beer-value-${String(p.id)}" class="beer-counter-value">${Number(playerBeerCounts[String(p.id)] || 0)}</span>`}
+              ${isLoggedAdmin ? `<button class="beer-btn" aria-label="Sumar cerveza" onclick="changeBeerCount('${String(p.id)}', 1)">+</button>` : ''}
+            </div>
+          </div>
+        </div>
+      </details>`;
+    }
+
+    async function loadPlayerBeerCounts() {
+      const { data, error } = await db.from('player_beer_counts').select('player_id, beer_count');
+      if (error) throw error;
+      playerBeerCounts = {};
+      (data || []).forEach(row => { playerBeerCounts[String(row.player_id)] = Number(row.beer_count || 0); });
+    }
+
+    async function setBeerCount(playerId, rawValue) {
+      if (!isLoggedAdmin) return;
+      const key = String(playerId);
+      const input = document.getElementById(`beer-value-${key}`);
+      const current = Number(playerBeerCounts[key] || 0);
+      const parsed = Number.parseInt(String(rawValue), 10);
+      const next = Number.isFinite(parsed) ? Math.max(0, parsed) : current;
+      if (input) input.value = String(next);
+      if (next === current) return;
+
+      const { error } = await db.from('player_beer_counts').upsert({ player_id: key, beer_count: next }, { onConflict: 'player_id' });
+      if (error) {
+        alert('No se pudo guardar cervezas: ' + error.message);
+        if (input) input.value = String(current);
+        return;
+      }
+      playerBeerCounts[key] = next;
+      const minusButton = document.getElementById(`beer-minus-${key}`);
+      if (minusButton) minusButton.disabled = next <= 0;
+      renderSquadSummary();
+    }
+
+    async function changeBeerCount(playerId, amount) {
+      if (!isLoggedAdmin) return;
+      const key = String(playerId);
+      const current = Number(playerBeerCounts[key] || 0);
+      const next = Math.max(0, current + Number(amount));
+      if (next === current) return;
+
+      const { error } = await db.from('player_beer_counts').upsert({ player_id: key, beer_count: next }, { onConflict: 'player_id' });
+      if (error) return alert('No se pudo actualizar cerveza: ' + error.message);
+
+      playerBeerCounts[key] = next;
+      const valueElement = document.getElementById(`beer-value-${key}`);
+      if (valueElement) {
+        if (valueElement.tagName === 'INPUT') valueElement.value = String(next);
+        else valueElement.textContent = String(next);
+      }
+      const minusButton = document.getElementById(`beer-minus-${key}`);
+      if (minusButton) minusButton.disabled = next <= 0;
+      renderSquadSummary();
+    }
+
+    function setPosFilter(filterKey) {
+      currentPosFilter = filterKey;
+      document.querySelectorAll('.pos-filter-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.pos === filterKey);
+      });
+      filterPlayers();
+    }
+
+    function filterPlayers() {
+      const q = (document.getElementById('search-player')?.value || '').toLowerCase();
+      const filtered = players.filter(p => {
+        const matchesSearch = p.name.toLowerCase().includes(q) || (p.position && p.position.toLowerCase().includes(q));
+        if (!matchesSearch) return false;
+        if (currentPosFilter === 'ALL') return true;
+        const pos = (p.position || '').toLowerCase();
+        if (currentPosFilter === 'ARQ') return pos.includes('arq') || pos.includes('por');
+        if (currentPosFilter === 'DEF') return pos.includes('def') || pos.includes('dfc') || pos.includes('lat') || pos.includes('cen');
+        if (currentPosFilter === 'MED') return pos.includes('mc') || pos.includes('vol') || pos.includes('med') || pos.includes('mid');
+        if (currentPosFilter === 'DEL') return pos.includes('del') || pos.includes('dc') || pos.includes('ext') || pos.includes('pun');
+        return true;
+      }).sort((a,b) => a.name.localeCompare(b.name,'es'));
+
+      const container = document.getElementById('player-list-container');
+      if (container) {
+        if (!filtered.length) {
+          container.innerHTML = '<div class="empty">No se encontraron jugadores.</div>';
+          return;
+        }
+        container.innerHTML = filtered.map(p => {
+          const initial = p.name ? p.name.charAt(0).toUpperCase() : '?';
+          const avatarInner = p.photo_url
+            ? `<img src="${esc(p.photo_url)}" alt="${esc(p.name)}" loading="lazy" onerror="this.remove(); this.parentElement.textContent='${initial}';">`
+            : initial;
+          return `
+            <article class="fut-card">
+              <div class="fut-header">
+                <div class="fut-avatar-box">
+                  <div class="fut-avatar">${avatarInner}</div>
+                  <div class="fut-dorsal">#${p.number ?? '-'}</div>
+                </div>
+                <div class="fut-info">
+                  <div class="fut-name">${esc(p.name)}</div>
+                  <span class="fut-pos-badge">${esc(p.position || 'JUGADOR')}</span>
+                </div>
+                <div class="fut-status-dot" title="Disponible"></div>
+              </div>
+              ${profile(p)}
+            </article>`;
+        }).join('');
+      }
+    }
+
+    function renderSquadSummary() {
+      const container = document.getElementById('squad-summary-container');
+      if (!container) return;
+      let arq = 0, def = 0, med = 0, del = 0;
+      players.forEach(p => {
+        const pos = (p.position || '').toLowerCase();
+        if (pos.includes('arq') || pos.includes('por')) arq++;
+        else if (pos.includes('def') || pos.includes('dfc') || pos.includes('lat') || pos.includes('cen')) def++;
+        else if (pos.includes('mc') || pos.includes('vol') || pos.includes('med') || pos.includes('mid')) med++;
+        else if (pos.includes('del') || pos.includes('dc') || pos.includes('ext') || pos.includes('pun')) del++;
+        else med++;
+      });
+
+      const totalBeers = Object.values(playerBeerCounts).reduce((acc, curr) => acc + Number(curr || 0), 0);
+      const avgBeers = players.length ? (totalBeers / players.length).toFixed(1) : '0';
+
+      container.innerHTML = `
+        <div class="squad-summary-bar">
+          <div class="squad-stat-box"><b>${players.length}</b><small>Plantel Total</small></div>
+          <div class="squad-stat-box"><b>🧤 ${arq} · 🛡️ ${def}</b><small>Defensa</small></div>
+          <div class="squad-stat-box"><b>⚙️ ${med} · 🎯 ${del}</b><small>Ataque</small></div>
+          <div class="squad-stat-box"><b>🍺 ${avgBeers}</b><small>Prom. Birras / Jugador</small></div>
+        </div>`;
+    }
+
+    function populateMatchSelect() {
+      const select = document.getElementById('select-match-result');
+      if (!select) return;
+      const pending = matches.filter(m => m.status !== 'Jugado');
+      select.innerHTML = pending.length 
+        ? pending.map(m => `<option value="${m.id}">Vs ${esc(m.opponent)} (${date(m.match_date)})</option>`).join('')
+        : '<option value="">Sin partidos pendientes</option>';
+    }
+
+    function populateDetailGoalSelects() {
+      const sortedPlayers = [...players].sort((a,b) => a.name.localeCompare(b.name, 'es'));
+      const optionsHtml = sortedPlayers.map(p => `<option value="${p.id}">${esc(p.name)} (${esc(p.position || 'Jugador')})</option>`).join('');
+      const sc = document.getElementById('detail-goal-scorer');
+      const as = document.getElementById('detail-goal-assist');
+      if (sc) sc.innerHTML = `<option value="">-- Seleccionar Goleador --</option>` + optionsHtml;
+      if (as) as.innerHTML = `<option value="">-- Sin Asistencia (Opcional) --</option>` + optionsHtml;
+    }
+
+   function getCountdownText(dateStr) {
+      if (!dateStr) return '';
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const target = new Date(dateStr + 'T00:00:00');
+      const diffDays = Math.round((target - today) / (1000 * 60 * 60 * 24));
+      if (diffDays === 0) return '🔥 ¡SE JUEGA HOY!';
+      if (diffDays === 1) return '⏳ MAÑANA';
+      if (diffDays > 1) return `⏳ FALTAN ${diffDays} DÍAS`;
+      return '';
+    }
+
+    function getFormGuideHTML(playedMatches) {
+      const last5 = [...playedMatches]
+        .sort((a, b) => new Date(b.match_date || 0) - new Date(a.match_date || 0))
+        .slice(0, 5)
+        .reverse();
+      if (!last5.length) return '';
+      return `
+        <div class="form-guide" title="Últimos 5 partidos">
+          <small class="muted" style="font-size:10px; font-weight:700; margin-right:2px;">RACHA:</small>
+          ${last5.map(m => {
+            const gf = Number(m.goals_for || 0);
+            const ga = Number(m.goals_against || 0);
+            const res = gf > ga ? 'G' : (gf === ga ? 'E' : 'P');
+            return `<span class="form-dot ${res}">${res}</span>`;
+          }).join('')}
+        </div>`;
+    }
+
+    function getTopLeader(kind) {
+      const counts = {};
+      getAllGoals().forEach(g => {
+        const id = kind === 'goal' ? g.scorer_id : g.assist_id;
+        if (id) counts[id] = (counts[id] || 0) + 1;
+      });
+      const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+      if (!sorted.length) return null;
+      const [id, count] = sorted[0];
+      return { name: name(id), count };
+    }
+
     function render() {
       const allMatches = getAllMalaJuntaMatches();
-
-      // Excluye partidos de copa para estadísticas del torneo, rachas y rendimiento general
       const tournamentStatsMatches = allMatches.filter(m => !m.isCup);
       const played = tournamentStatsMatches.filter(m => m.status === 'Jugado');
       const gf = played.reduce((s, m) => s + Number(m.goals_for || 0), 0);
@@ -3782,7 +4013,6 @@ function isCupTournament(tourneyObj) {
       const invicto = getInvictoStreak(tournamentStatsMatches);
       const totalPlayed = played.length || 1;
 
-      // Partidos de copa contabilizados por separado
       const cupMatches = allMatches.filter(m => m.isCup);
       const cupPlayed = cupMatches.filter(m => m.status === 'Jugado');
       const cupGf = cupPlayed.reduce((s, m) => s + Number(m.goals_for || 0), 0);
@@ -3800,7 +4030,7 @@ function isCupTournament(tourneyObj) {
       const topAssister = getTopLeader('assist');
 
       document.getElementById('resumen').innerHTML = `
-        <!-- 1. MÉTRICAS GENERALES (SIN COPA) -->
+        <!-- 1. MÉTRICAS GENERALES -->
         <div class="grid" style="margin-bottom: 14px;">
           ${metric('Plantel', players.length)}
           ${metric('Jugados', played.length)}
@@ -3808,7 +4038,7 @@ function isCupTournament(tourneyObj) {
           ${metric('Invicto', invicto + ' PJ', true)}
         </div>
 
-        <!-- 2. PRÓXIMO COMPROMISO ESTILO MATCHDAY -->
+       <!-- 2. PRÓXIMO COMPROMISO ESTILO MATCHDAY -->
         <div class="section card card-glow-green" style="background: linear-gradient(135deg, var(--panel2), var(--panel)); margin-bottom: 14px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
             <div class="eyebrow" style="color: var(--green);">PRÓXIMO COMPROMISO</div>
@@ -3879,31 +4109,29 @@ function isCupTournament(tourneyObj) {
             </div>
           ` : '<div class="empty" style="padding:10px 0 0; text-align:center;">No hay partidos programados en la agenda.</div>'}
         </div>
-
-        ${leagues.map(l => `
-          <div class="section card" style="margin-bottom: 14px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-              <h2 style="margin:0; font-size:15px; color:var(--green); display:flex; align-items:center; gap:7px;">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-                Tabla de Posiciones · ${esc(l.name)}
-              </h2>
-              <div style="display:flex; align-items:center; gap:6px;">
-                ${isLoggedAdmin ? `<button type="button" class="btn-ig-story flyer-admin-only" style="margin:0; padding:4px 10px; font-size:10.5px;" onclick="openTableFlyerModal('${l.id}')">📲 Flyer IG</button>` : ''}
-                <span class="pill">LIGA</span>
-              </div>
-            </div>
-            ${renderLeagueTable(l.id)}
-            ${renderLeagueFixtures(l.id)}
-          </div>
-        `).join('')}
-
+${leagues.map(l => `
+  <div class="section card" style="margin-bottom: 14px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h2 style="margin:0; font-size:15px; color:var(--green); display:flex; align-items:center; gap:7px;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        Tabla de Posiciones · ${esc(l.name)}
+      </h2>
+      <div style="display:flex; align-items:center; gap:6px;">
+        ${isLoggedAdmin ? `<button type="button" class="btn-ig-story flyer-admin-only" style="margin:0; padding:4px 10px; font-size:10.5px;" onclick="openTableFlyerModal('${l.id}')">📲 Flyer IG</button>` : ''}
+        <span class="pill">LIGA</span>
+      </div>
+    </div>
+    ${renderLeagueTable(l.id)}
+    ${renderLeagueFixtures(l.id)}
+  </div>
+`).join('')}
         <!-- 3. TORNEOS EN CURSO -->
         <div class="section card card-glow-gold" style="margin-bottom: 14px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
             <h2 style="margin:0; font-size:15px; color:var(--gold); display:flex; align-items:center; gap:7px;">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
-              Torneos En Curso (${activeTournaments.length})
-            </h2>
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+  Torneos En Curso (${activeTournaments.length})
+</h2>
             <div style="display:flex; align-items:center; gap:8px;">
               ${isLoggedAdmin ? `<button type="button" class="btn-ig-story flyer-admin-only" style="margin:0; padding:4px 10px; font-size:10.5px;" onclick="openTournamentsOverviewFlyerModal()">📲 Flyer IG</button>` : ''}
               <button onclick="switchTab('torneos')" style="background:none; border:none; color:var(--green); font-size:11px; font-weight:bold; cursor:pointer;">Ver todos →</button>
@@ -3926,13 +4154,13 @@ function isCupTournament(tourneyObj) {
           ` : '<div class="empty" style="padding:10px 0 0; text-align:left;">No hay campeonatos activos en este momento.</div>'}
         </div>
 
-        <!-- 4. ÚLTIMOS PARTIDOS + RACHA (SIN COPA EN RACHA) -->
+        <!-- 4. ÚLTIMOS PARTIDOS + RACHA -->
         <div class="section card">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
             <h2 style="margin:0;">Últimos Partidos</h2>
             ${getFormGuideHTML(played)}
           </div>
-          ${matchRows(allMatches.sort((a, b) => new Date(b.match_date || 0) - new Date(a.match_date || 0)).slice(0, 5))}
+          ${matchRows(allMatches.sort((a,b) => new Date(b.match_date || 0) - new Date(a.match_date || 0)).slice(0, 5))}
         </div>`;
 
       document.getElementById('plantel').innerHTML = `
@@ -3951,21 +4179,21 @@ function isCupTournament(tourneyObj) {
         </div>
         <input type="text" id="search-player" class="search-bar" placeholder="🔍 Buscar por nombre..." oninput="filterPlayers()">
         <div class="player-grid" id="player-list-container"></div>`;
-
+      
       renderSquadSummary();
       filterPlayers();
 
       document.getElementById('partidos').innerHTML = `
         <div class="card" style="margin-bottom: 14px;">
           <h2>Fixture General (Amistosos y Torneos)</h2>
-          ${matchRows(allMatches.sort((a, b) => new Date(a.match_date || 0) - new Date(b.match_date || 0)))}
+          ${matchRows(allMatches.sort((a,b) => new Date(a.match_date || 0) - new Date(b.match_date || 0)))}
         </div>
         <div class="card card-glow-gold">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
             <h2 style="margin:0; color:var(--gold);">🏅 Partidos de Copa (${cupPlayed.length} jugados)</h2>
             <span class="pill" style="background:rgba(255,209,102,0.12); color:var(--gold); border:1px solid rgba(255,209,102,0.3);">${cupWins}V · ${cupDraws}E · ${cupLosses}D · GF ${cupGf} - GC ${cupGa}</span>
           </div>
-          ${matchRows(cupMatches.sort((a, b) => new Date(a.match_date || 0) - new Date(b.match_date || 0)))}
+          ${matchRows(cupMatches.sort((a,b) => new Date(a.match_date || 0) - new Date(b.match_date || 0)))}
         </div>`;
 
       document.getElementById('estadisticas').innerHTML = `
@@ -3999,9 +4227,9 @@ function isCupTournament(tourneyObj) {
             <span>🔴 ${losses}D</span>
           </div>
           <div class="perf-bar-wrap">
-            <div class="perf-win" style="width: ${(wins / totalPlayed) * 100}%"></div>
-            <div class="perf-draw" style="width: ${(draws / totalPlayed) * 100}%"></div>
-            <div class="perf-loss" style="width: ${(losses / totalPlayed) * 100}%"></div>
+            <div class="perf-win" style="width: ${(wins/totalPlayed)*100}%"></div>
+            <div class="perf-draw" style="width: ${(draws/totalPlayed)*100}%"></div>
+            <div class="perf-loss" style="width: ${(losses/totalPlayed)*100}%"></div>
           </div>
         </div>
 
@@ -4016,8 +4244,8 @@ function isCupTournament(tourneyObj) {
         </div>
 
         <div class="section card"><h2>🏆 Goleadores</h2>${ranking('goal')}</div>
-        <div class="section card"><h2>🎯 Asistidores</h2>${ranking('assist')}</div>
-        <div class="section card" style="border-color: rgba(255, 209, 102, 0.35);"><h2>🍺 Capitanes del Tercer Tiempo</h2>${beerRanking()}</div>`;
+   <div class="section card"><h2>🎯 Asistidores</h2>${ranking('assist')}</div>
+   <div class="section card" style="border-color: rgba(255, 209, 102, 0.35);"><h2>🍺 Capitanes del Tercer Tiempo</h2>${beerRanking()}</div>`;
 
       populateMatchSelect();
       renderAdminLists();
@@ -4027,16 +4255,15 @@ function isCupTournament(tourneyObj) {
         populateDetailGoalSelects();
         renderMatchDetail(currentMatchIdForView);
       }
-
-      const leagueSel = document.getElementById('dt-league-select');
-      if (leagueSel) {
-        const prevVal = leagueSel.value;
-        leagueSel.innerHTML = leagues.map(l => `<option value="${l.id}">${esc(l.name)}</option>`).join('');
-        if (prevVal && leagues.some(l => String(l.id) === String(prevVal))) {
-          leagueSel.value = prevVal;
-        }
-        syncLeagueStageInputs();
+const leagueSel = document.getElementById('dt-league-select');
+    if (leagueSel) {
+      const prevVal = leagueSel.value;
+      leagueSel.innerHTML = leagues.map(l => `<option value="${l.id}">${esc(l.name)}</option>`).join('');
+      if (prevVal && leagues.some(l => String(l.id) === String(prevVal))) {
+        leagueSel.value = prevVal;
       }
+      syncLeagueStageInputs();
+    }
     }
     let leagues = [];
     let leagueMatches = [];
