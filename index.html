@@ -12,8 +12,8 @@
   <title>MalaJunta FC · Plantel Oficial y Estadísticas</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <noscript><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet"></noscript>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=JetBrains+Mono:wght@500;700&family=Manrope:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=JetBrains+Mono:wght@500;700&family=Manrope:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
     :root {
@@ -1049,6 +1049,153 @@ body:not(.is-dt-admin) .flyer-admin-only {
   display: none !important;
 }
 
+
+
+    /* ===== MALA JUNTA FC · REDISEÑO VISUAL SOBRE EL INDEX ACTUAL ===== */
+    :root {
+      --bg:#070a08;
+      --panel:#101713;
+      --panel2:#17231b;
+      --line:rgba(166,230,91,.19);
+      --green:#a6e65b;
+      --white:#f4f7f2;
+      --muted:#91a096;
+    }
+    body {
+      font-family:'Manrope',system-ui,-apple-system,sans-serif !important;
+      background:
+        radial-gradient(ellipse at 85% 0%,rgba(92,142,48,.13),transparent 34%),
+        linear-gradient(180deg,#080d09 0%,#070907 60%,#050706 100%) !important;
+      letter-spacing:-.15px;
+    }
+    .wrap { max-width:1240px; padding:22px 22px 46px; }
+    header {
+      position:relative; overflow:hidden; min-height:84px;
+      margin-bottom:18px !important; padding:14px 22px !important;
+      border:1px solid rgba(166,230,91,.25) !important;
+      border-radius:15px !important;
+      background:linear-gradient(105deg,#17251a 0%,#0d140f 52%,#0a0e0b 100%) !important;
+      box-shadow:0 14px 38px rgba(0,0,0,.28) !important;
+    }
+    header::after {
+      content:'MJ'; position:absolute; right:22px; top:-24px;
+      font:800 112px/.9 'Barlow Condensed',sans-serif;
+      color:rgba(166,230,91,.045); pointer-events:none;
+    }
+    .brand-logo { width:58px !important; height:58px !important; filter:drop-shadow(0 0 12px rgba(166,230,91,.22)); }
+    .brand { font:800 29px/.95 'Barlow Condensed',sans-serif !important; letter-spacing:1.8px !important; }
+    .sub { font:700 9px 'Manrope',sans-serif !important; letter-spacing:2.5px !important; margin-top:6px !important; }
+    .top-bar-desktop { gap:16px !important; margin-bottom:20px !important; }
+    .hero.hero-mala {
+      min-height:300px; padding:34px !important; justify-content:center !important;
+      border-radius:17px !important; border:1px solid rgba(166,230,91,.28) !important;
+      background:
+        linear-gradient(90deg,rgba(5,10,7,.98) 0%,rgba(7,14,9,.92) 48%,rgba(8,15,10,.62) 100%),
+        repeating-linear-gradient(135deg,rgba(166,230,91,.045) 0 1px,transparent 1px 13px),
+        radial-gradient(ellipse at 82% 45%,rgba(117,176,62,.25),transparent 42%),
+        #0b120d !important;
+      box-shadow:0 20px 55px rgba(0,0,0,.35),inset 0 0 55px rgba(166,230,91,.035) !important;
+      overflow:hidden;
+    }
+    .hero.hero-mala::after {
+      content:''; position:absolute; right:-55px; top:-100px; width:300px; height:500px;
+      transform:rotate(24deg); border-left:1px solid rgba(166,230,91,.16);
+      border-right:1px solid rgba(166,230,91,.09);
+      background:linear-gradient(90deg,transparent,rgba(166,230,91,.045),transparent);
+      pointer-events:none;
+    }
+    .hero-copy { position:relative; z-index:2; max-width:90%; }
+    .hero-mala .eyebrow {
+      font:800 10px 'Manrope',sans-serif !important; letter-spacing:4px !important;
+      color:#b8f477 !important; margin-bottom:12px !important;
+    }
+    .hero-display {
+      font:800 clamp(48px,7vw,82px)/.82 'Barlow Condensed',sans-serif !important;
+      letter-spacing:-1px !important; color:#f5f7f2; text-transform:uppercase;
+      text-shadow:0 8px 28px rgba(0,0,0,.45);
+    }
+    .hero-display span { color:var(--green); }
+    .hero-season {
+      display:flex; align-items:center; gap:10px; margin-top:18px;
+      font:800 10px 'Manrope',sans-serif; letter-spacing:2px; color:#c4d0c5;
+    }
+    .hero-season i { width:5px; height:5px; border-radius:50%; background:var(--green); box-shadow:0 0 10px var(--green); }
+    .hero-mala .title {
+      margin-top:23px !important; font:600 14px 'Manrope',sans-serif !important;
+      color:#dce5dc; letter-spacing:.1px;
+    }
+    .hero-footnote { margin-top:12px; color:var(--green); font:800 9px 'Manrope',sans-serif; letter-spacing:3px; }
+    .hero-mala #badge-status {
+      top:20px !important; right:20px !important; border-radius:3px !important;
+      font:800 9px 'Manrope',sans-serif; letter-spacing:1.8px;
+    }
+    .hero-watermark {
+      position:absolute; right:35px; bottom:-32px; z-index:1;
+      font:800 190px/.9 'Barlow Condensed',sans-serif;
+      color:rgba(166,230,91,.055); letter-spacing:-10px; pointer-events:none;
+    }
+    .audio-player-card {
+      padding:18px 19px !important; border:1px solid var(--line) !important;
+      border-radius:15px !important; background:linear-gradient(145deg,#141e17,#0d130f) !important;
+      box-shadow:0 14px 34px rgba(0,0,0,.24) !important;
+    }
+    .audio-title { font:800 15px 'Barlow Condensed',sans-serif !important; letter-spacing:1.2px; text-transform:uppercase; }
+    #current-song-title { font-family:'Manrope',sans-serif !important; font-size:10px !important; }
+    .custom-controls { border-radius:10px !important; background:#0a100c !important; }
+    .tabs {
+      border-radius:12px !important; background:rgba(9,14,11,.96) !important;
+      border:1px solid rgba(166,230,91,.22) !important;
+      box-shadow:0 14px 40px rgba(0,0,0,.55) !important;
+    }
+    .tabs button {
+      font-family:'Manrope',sans-serif !important; font-size:9px !important;
+      font-weight:800 !important; letter-spacing:.3px; text-transform:uppercase;
+    }
+    .tabs button.active {
+      background:linear-gradient(135deg,rgba(166,230,91,.2),rgba(166,230,91,.06)) !important;
+      color:#c5fa83 !important; border:1px solid rgba(166,230,91,.28) !important;
+    }
+    .card,.fut-card {
+      background:linear-gradient(145deg,#131c16 0%,#0e1410 100%) !important;
+      border:1px solid rgba(166,230,91,.15) !important; border-radius:14px !important;
+      box-shadow:0 10px 28px rgba(0,0,0,.23) !important;
+    }
+    .section h2 { font:800 19px 'Barlow Condensed',sans-serif !important; letter-spacing:.8px; text-transform:uppercase; }
+    .section { margin-top:24px !important; }
+    .pill { border-radius:4px !important; font-family:'Manrope',sans-serif !important; font-weight:800 !important; letter-spacing:.5px; }
+    button,select,input,textarea { font-family:'Manrope',sans-serif; }
+    .footer { font-family:'Manrope',sans-serif; letter-spacing:.5px; }
+    @media (min-width:768px) {
+      .wrap { padding-top:26px; }
+      .top-bar-desktop { grid-template-columns:minmax(0,1.55fr) minmax(300px,.8fr) !important; }
+      .tabs {
+        position:sticky !important; left:auto !important; bottom:auto !important;
+        transform:none !important; width:100% !important; max-width:none !important;
+        margin:0 0 22px !important; grid-template-columns:repeat(5,minmax(0,1fr)) !important;
+        padding:7px !important;
+      }
+      .tabs.admin-active { grid-template-columns:repeat(6,minmax(0,1fr)) !important; }
+      .tabs button { flex-direction:row !important; gap:9px !important; padding:12px 8px !important; font-size:10px !important; }
+      .tabs button span svg { width:17px !important; height:17px !important; }
+    }
+    @media (max-width:767px) {
+      .wrap { padding:12px 12px 36px; }
+      header { min-height:70px; padding:10px 13px !important; }
+      .brand-logo { width:48px !important; height:48px !important; }
+      .brand { font-size:24px !important; }
+      header::after { right:8px; top:-14px; font-size:82px; }
+      .top-bar-desktop { display:flex !important; flex-direction:column; gap:12px !important; }
+      .hero.hero-mala { min-height:260px; padding:26px 20px !important; }
+      .hero-display { font-size:clamp(43px,12vw,64px) !important; }
+      .hero-mala .eyebrow { font-size:8px !important; letter-spacing:2.5px !important; }
+      .hero-season { font-size:8px; letter-spacing:1.1px; flex-wrap:wrap; }
+      .hero-mala .title { font-size:12px !important; margin-top:18px !important; }
+      .hero-watermark { font-size:130px; right:10px; bottom:-20px; }
+      .hero-mala #badge-status { top:12px !important; right:12px !important; }
+      .audio-player-card { padding:14px !important; }
+      .tabs { bottom:9px !important; width:calc(100% - 14px) !important; }
+    }
+
     </style>
 </head>
 <body>
@@ -1062,13 +1209,16 @@ body:not(.is-dt-admin) .flyer-admin-only {
     </header>
 
     <div class="top-bar-desktop">
-    <section class="hero">
-      <div>
-        <div class="eyebrow">TEMPORADA ACTIVA</div>
+    <section class="hero hero-mala">
+      <div class="hero-copy">
+        <div class="eyebrow">FÚTBOL · AMISTAD · IDENTIDAD</div>
+        <div class="hero-display">MALA JUNTA <span>FC</span></div>
+        <div class="hero-season">TEMPORADA ACTIVA <i></i> LINCOLN, BS. AS.</div>
         <div class="title" id="hero-quote">"Jugamos como nunca, perdimos como siempre"</div>
-        <div class="muted" style="font-size: 12px;">Números oficiales del club.</div>
+        <div class="hero-footnote">LA REDONDA NO SE MANCHA.</div>
       </div>
       <span class="pill" id="badge-status">EN VIVO</span>
+      <div class="hero-watermark" aria-hidden="true">MJ</div>
     </section>
 
   <!-- REPRODUCTOR DE AUDIO CONECTADO A SUPABASE STORAGE -->
