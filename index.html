@@ -1503,7 +1503,7 @@ function toggleTournamentGroupSelect() {
             ctx.fillText('AÚN NO HAY CRUCES ELIMINATORIOS CARGADOS', W / 2, koBoxY + 410);
           }
         } else if (focusMode === 'champion') {
-          const finalMatch = knockoutMatches.find(m => m.round_name === 'Final' && m.status === 'Jugado');
+          const finalMatch = knockoutMatches.find(m => isChampionshipMatch(m) && m.status === 'Jugado');
           let runnerUpName = null;
           let finalScoreTxt = null;
           if (finalMatch) {
@@ -2306,21 +2306,27 @@ function renderLeagueFixtures(leagueId) {
       return tournamentTeams.find(t => t.id === id)?.name || 'Por definir';
     }
 
-    function tournamentChampion(tournament) {
-      if (tournament.status !== 'Finalizado') return null;
-      const finalMatch = tournamentMatches.find(m =>
-        m.tournament_id === tournament.id &&
-        m.phase === 'Eliminatorias' &&
-        m.round_name === 'Final' &&
-        m.status === 'Jugado'
-      );
-      if (!finalMatch) return null;
-      const homeGoals = Number(finalMatch.home_goals);
-      const awayGoals = Number(finalMatch.away_goals);
-      if (homeGoals === awayGoals) return null;
-      const championId = homeGoals > awayGoals ? finalMatch.home_team_id : finalMatch.away_team_id;
-      return tournamentTeams.find(team => team.id === championId) || null;
-    }
+   function isChampionshipMatch(m) {
+  return m && m.phase === 'Eliminatorias' && (
+    m.round_name === 'Final' ||
+    m.round_name === 'Cruce por el 1er puesto'
+  );
+}
+
+function tournamentChampion(tournament) {
+  if (tournament.status !== 'Finalizado') return null;
+  const finalMatch = tournamentMatches.find(m =>
+    m.tournament_id === tournament.id &&
+    isChampionshipMatch(m) &&
+    m.status === 'Jugado'
+  );
+  if (!finalMatch) return null;
+  const homeGoals = Number(finalMatch.home_goals);
+  const awayGoals = Number(finalMatch.away_goals);
+  if (homeGoals === awayGoals) return null;
+  const championId = homeGoals > awayGoals ? finalMatch.home_team_id : finalMatch.away_team_id;
+  return tournamentTeams.find(team => team.id === championId) || null;
+}
 
     async function loadTournaments() {
       const [t, teams, matchesRes] = await Promise.all([
@@ -3537,37 +3543,39 @@ function renderLeagueFixtures(leagueId) {
       alert('✅ ¡Cruces generados!\n\n' + fixtures.map((f, i) => (i + 1) + 'º: ' + tournamentTeam(f.home_team_id) + ' vs. ' + tournamentTeam(f.away_team_id)).join('\n'));
     }
 
-    async function advanceTournamentRound() {
-      if (!isLoggedAdmin || !activeTournamentId) return;
-      const knockoutMatches = tournamentMatches.filter(x => x.tournament_id === activeTournamentId && x.phase === 'Eliminatorias');
-      const rounds = ['Octavos de final', 'Cuartos de final', 'Semifinal', 'Final'];
+async function advanceTournamentRound() {
+  if (!isLoggedAdmin || !activeTournamentId) return;
+  const knockoutMatches = tournamentMatches.filter(x => x.tournament_id === activeTournamentId && x.phase === 'Eliminatorias');
+  const rounds = ['Octavos de final', 'Cuartos de final', 'Semifinal', 'Final', 'Cruce por el 1er puesto'];
 
-      let currentRound = null;
-      for (const round of rounds) {
-        if (knockoutMatches.some(m => m.round_name === round)) currentRound = round;
-      }
-      if (!currentRound) return;
+  let currentRound = null;
+  for (const round of rounds) {
+    if (knockoutMatches.some(m => m.round_name === round)) currentRound = round;
+  }
+  if (!currentRound) return;
 
-      const currentMatches = knockoutMatches.filter(m => m.round_name === currentRound);
-      if (currentMatches.some(m => m.status !== 'Jugado')) return;
-      if (currentMatches.some(m => Number(m.home_goals) === Number(m.away_goals))) return alert('Hay un empate en ' + currentRound + '. Tenés que definir el ganador.');
+  const currentMatches = knockoutMatches.filter(m => m.round_name === currentRound);
+  if (currentMatches.some(m => m.status !== 'Jugado')) return;
+  if (currentMatches.some(m => Number(m.home_goals) === Number(m.away_goals))) {
+    return alert('Hay un empate en ' + currentRound + '. Tenés que definir el ganador.');
+  }
 
-      const winners = [], losers = [];
-      currentMatches.forEach(m => {
-        const homeWins = Number(m.home_goals) > Number(m.away_goals);
-        winners.push(homeWins ? m.home_team_id : m.away_team_id);
-        losers.push(homeWins ? m.away_team_id : m.home_team_id);
-      });
+  const winners = [], losers = [];
+  currentMatches.forEach(m => {
+    const homeWins = Number(m.home_goals) > Number(m.away_goals);
+    winners.push(homeWins ? m.home_team_id : m.away_team_id);
+    losers.push(homeWins ? m.away_team_id : m.home_team_id);
+  });
 
-      if (currentRound === 'Final') {
-        const champion = tournamentTeam(winners[0]);
-        const { error } = await db.from('tournaments').update({ status: 'Finalizado' }).eq('id', activeTournamentId);
-        if (error) return alert('No se pudo finalizar el torneo: ' + error.message);
-        await loadTournaments();
-        render();
-        alert('🏆 ¡TENEMOS CAMPEÓN!\n\n' + champion);
-        return;
-      }
+  if (currentRound === 'Final' || currentRound === 'Cruce por el 1er puesto') {
+    const champion = tournamentTeam(winners[0]);
+    const { error } = await db.from('tournaments').update({ status: 'Finalizado' }).eq('id', activeTournamentId);
+    if (error) return alert('No se pudo finalizar el torneo: ' + error.message);
+    await loadTournaments();
+    render();
+    alert('🏆 ¡TENEMOS CAMPEÓN!\n\n' + champion);
+    return;
+  }
 
       const nextRound = getNextRoundName(currentRound);
       if (!nextRound || knockoutMatches.some(m => m.round_name === nextRound)) return;
