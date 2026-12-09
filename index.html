@@ -301,11 +301,12 @@
     .fut-card {
       position: relative;
       overflow: hidden;
-      background: linear-gradient(135deg, #18261b 0%, #0d140e 100%);
-      border: 1px solid rgba(166, 230, 91, 0.25);
-      border-radius: 18px;
+      background: radial-gradient(circle at 100% 0%, rgba(166,230,91,.13), transparent 42%), linear-gradient(145deg, #1b2b1e 0%, #0b110d 78%);
+      border: 1px solid rgba(166, 230, 91, 0.24);
+      border-radius: 20px;
       padding: 16px;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.32);
+      transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
     }
     .fut-card::before {
       content: '';
@@ -316,14 +317,23 @@
       pointer-events: none;
     }
     .fut-card:hover { transform: translateY(-2px); border-color: rgba(166,230,91,.45); }
-    .fut-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
-    .fut-avatar-box { position: relative; width: 48px; height: 48px; flex: none; }
-    .fut-avatar { width: 100%; height: 100%; border-radius: 14px; background: rgba(166,230,91,.08); border: 1px solid rgba(166,230,91,.2); display: grid; place-items: center; font-size: 22px; font-weight: 900; color: var(--green); overflow: hidden; }
+    .fut-header { display: flex; align-items: center; justify-content: flex-start; gap: 14px; margin-bottom: 13px; }
+    .fut-avatar-box { position: relative; width: 76px; height: 76px; flex: none; }
+    .fut-avatar { width: 100%; height: 100%; border-radius: 18px; background: rgba(166,230,91,.08); border: 1px solid rgba(166,230,91,.3); display: grid; place-items: center; font-size: 29px; font-weight: 900; color: var(--green); overflow: hidden; box-shadow: 0 8px 20px rgba(0,0,0,.25); }
     .fut-avatar img { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; }
     .fut-dorsal { position: absolute; bottom: -4px; right: -4px; background: var(--green); color: #10170c; font-size: 10px; font-weight: 900; padding: 1px 5px; border-radius: 6px; border: 1.5px solid #10170c; }
     .fut-info { flex: 1; min-width: 0; }
-    .fut-name { font-size: 15px; font-weight: 900; color: #fff; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .fut-pos-badge { display: inline-block; margin-top: 3px; padding: 2px 7px; border-radius: 6px; background: rgba(255,255,255,.06); border: 1px solid var(--line); font-size: 9.5px; font-weight: 800; color: var(--green); letter-spacing: .5px; }
+    .fut-name { font-family: 'Barlow Condensed', sans-serif; font-size: 23px; font-weight: 800; color: #fff; line-height: 1.05; white-space: normal; overflow-wrap: anywhere; text-transform: uppercase; letter-spacing: .3px; }
+    .fut-pos-badge { display: inline-block; margin-top: 7px; padding: 4px 9px; border-radius: 7px; background: rgba(166,230,91,.1); border: 1px solid rgba(166,230,91,.22); font-size: 9px; font-weight: 850; color: var(--green); letter-spacing: 1px; text-transform: uppercase; }
+    .fut-mini-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; margin: 10px 0 12px; }
+    .fut-mini-stat { padding:8px 5px; text-align:center; background:rgba(255,255,255,.035); border:1px solid rgba(255,255,255,.07); border-radius:10px; }
+    .fut-mini-stat b { display:block; color:#fff; font:800 19px 'Barlow Condensed',sans-serif; }
+    .fut-mini-stat span { display:block; color:var(--muted); font-size:9px; font-weight:800; letter-spacing:.7px; text-transform:uppercase; }
+    .fut-card details { border-top:1px solid rgba(255,255,255,.08); padding-top:10px; }
+    .fut-card details summary { list-style:none; display:flex; justify-content:space-between; align-items:center; font-size:10px; letter-spacing:.8px; text-transform:uppercase; }
+    .fut-card details summary::-webkit-details-marker { display:none; }
+    .fut-card details summary::after { content:'＋'; font-size:16px; color:var(--green); }
+    .fut-card details[open] summary::after { content:'−'; }
     .fut-status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); flex: none; }
 
     .squad-summary-bar { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 14px; }
@@ -384,7 +394,7 @@
     @media (min-width: 768px) {
       body { padding-bottom: 0; }
       .grid { grid-template-columns: repeat(4, 1fr); }
-      .player-grid { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+      .player-grid { grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); }
       .squad-summary-bar { grid-template-columns: repeat(4, 1fr); }
     }
     /* TIPOGRAFÍA Y METADATOS DE PARTIDO */
@@ -3943,18 +3953,22 @@ function getTeamCrestHTML(teamName, large = false) {
 
     function profile(p) {
       const allGoals = getAllGoals();
-      const gs = allGoals.filter(g => g.scorer_id === p.id).length;
-      const as = allGoals.filter(g => g.assist_id === p.id).length;
+      const gs = allGoals.filter(g => String(g.scorer_id) === String(p.id)).length;
+      const as = allGoals.filter(g => String(g.assist_id) === String(p.id)).length;
       const k = keeperStats(p);
-      return `<details>
-        <summary>Ver estadísticas y cervezas</summary>
+      return `<div class="fut-mini-stats" aria-label="Estadísticas principales">
+          <div class="fut-mini-stat"><b>${gs}</b><span>Goles</span></div>
+          <div class="fut-mini-stat"><b>${as}</b><span>Asistencias</span></div>
+          <div class="fut-mini-stat"><b>${gs + as}</b><span>Aportes</span></div>
+        </div><details>
+        <summary>Ver ficha y estadísticas</summary>
         <div style="margin-top:8px; background:var(--panel2); padding:10px; border-radius:10px; border:1px solid var(--line);">
-          <div style="display:flex; justify-content:space-around; text-align:center;">
-            <div><b>${gs}</b><br><small class="muted">Goles</small></div>
-            <div><b>${as}</b><br><small class="muted">Asist.</small></div>
-            <div><b>${gs + as}</b><br><small class="muted">Aportes</small></div>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:9px;">
+            <b style="font-family:'Barlow Condensed',sans-serif; font-size:17px; color:var(--white); text-transform:uppercase;">${esc(p.name)}</b>
+            <span class="pill" style="color:var(--green); border-color:rgba(166,230,91,.25);">#${p.number ?? '-'}</span>
           </div>
-          ${p.position === 'Arquero' ? `<p class="muted" style="margin-top:8px; font-size:11px; text-align:center;">🧤 ${k.apps} PJ · ${k.clean} V.Inv. · ${k.against} Recibidos</p>` : ''}
+          <div style="font-size:11px; color:var(--muted); text-align:center;">${esc(p.position || 'Jugador')} · MalaJunta FC</div>
+          ${p.position === 'Arquero' ? `<p class="muted" style="margin-top:8px; font-size:11px; text-align:center;">🧤 ${k.apps} PJ · ${k.clean} Vallas invictas · ${k.against} goles recibidos</p>` : ''}
           <div class="beer-counter">
             <div class="beer-counter-info">
               <b>🍺 Cervezas</b>
