@@ -1206,7 +1206,204 @@ body:not(.is-dt-admin) .flyer-admin-only {
       .tabs { bottom:9px !important; width:calc(100% - 14px) !important; }
     }
 
-    </style>
+    
+    /* ===== ETAPA 1 · PORTADA OFICIAL MALA JUNTA ===== */
+    .wrap {
+      max-width: 1180px !important;
+      padding: 24px 24px 52px !important;
+    }
+    header {
+      min-height: 88px !important;
+      padding: 14px 22px !important;
+      border-radius: 16px !important;
+      display: flex;
+      align-items: center;
+      box-shadow: 0 12px 34px rgba(0,0,0,.28), inset 0 1px rgba(255,255,255,.025) !important;
+    }
+    header::before {
+      content: 'CLUB DE FÚTBOL  ·  LINCOLN, BS. AS.';
+      margin-left: auto;
+      position: relative;
+      z-index: 2;
+      color: #a9b8aa;
+      font: 800 9px 'Manrope', sans-serif;
+      letter-spacing: 2px;
+      padding: 10px 13px;
+      border: 1px solid rgba(166,230,91,.18);
+      border-radius: 5px;
+      background: rgba(5,10,7,.34);
+    }
+    .top-bar-desktop {
+      display: block !important;
+      margin-bottom: 20px !important;
+    }
+    .top-bar-desktop .hero {
+      width: 100%;
+      margin: 0 !important;
+    }
+    .hero.hero-mala {
+      min-height: 310px !important;
+      padding: 42px 44px !important;
+      border-radius: 18px !important;
+      background:
+        linear-gradient(90deg, rgba(4,9,6,.98) 0%, rgba(5,12,7,.91) 48%, rgba(5,12,7,.56) 100%),
+        repeating-linear-gradient(135deg, rgba(166,230,91,.045) 0 1px, transparent 1px 15px),
+        radial-gradient(ellipse at 82% 48%, rgba(132,190,74,.27), transparent 42%),
+        #080e0a !important;
+      box-shadow: 0 22px 56px rgba(0,0,0,.34), inset 0 0 0 1px rgba(255,255,255,.018) !important;
+    }
+    .hero.hero-mala::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 4px;
+      background: linear-gradient(180deg, transparent, #a6e65b 24%, #a6e65b 76%, transparent);
+      box-shadow: 0 0 22px rgba(166,230,91,.35);
+    }
+    .hero-copy { max-width: 760px !important; }
+    .hero-mala .eyebrow {
+      font-size: 10px !important;
+      letter-spacing: 4px !important;
+      margin-bottom: 16px !important;
+    }
+    .hero-display {
+      font-size: clamp(58px, 7.4vw, 94px) !important;
+      line-height: .84 !important;
+      letter-spacing: -1.5px !important;
+    }
+    .hero-season { margin-top: 22px !important; }
+    .hero-mala .title {
+      margin-top: 25px !important;
+      font-size: 15px !important;
+      color: #e1e9e0 !important;
+    }
+    .hero-footnote { letter-spacing: 3.5px !important; }
+    .hero-watermark {
+      right: 42px !important;
+      bottom: -38px !important;
+      font-size: clamp(170px, 22vw, 260px) !important;
+      color: rgba(166,230,91,.065) !important;
+    }
+    #resumen > .grid {
+      grid-template-columns: repeat(4, minmax(0,1fr)) !important;
+      gap: 12px !important;
+      margin-bottom: 18px !important;
+    }
+    #resumen > .grid > .card {
+      min-height: 112px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 18px 19px !important;
+      border-radius: 13px !important;
+      border-color: rgba(166,230,91,.17) !important;
+      background: linear-gradient(145deg, rgba(23,35,27,.98), rgba(12,18,14,.98)) !important;
+      position: relative;
+      overflow: hidden;
+    }
+    #resumen > .grid > .card::after {
+      content: '';
+      position: absolute;
+      width: 72px; height: 72px;
+      right: -27px; bottom: -34px;
+      border: 1px solid rgba(166,230,91,.12);
+      transform: rotate(45deg);
+    }
+    #resumen > .grid > .card > .muted {
+      color: #9eafa1 !important;
+      font-size: 10px !important;
+      font-weight: 800;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+    }
+    #resumen > .grid .metric {
+      font-size: 42px !important;
+      margin-top: 6px !important;
+      line-height: .95 !important;
+    }
+    #resumen > .grid .card-glow-gold .metric { color: #e2c66e !important; }
+    #resumen .section.card {
+      padding: 20px !important;
+      border-radius: 15px !important;
+    }
+    #resumen .section h2 {
+      font-size: 20px !important;
+      letter-spacing: .7px !important;
+    }
+    #resumen .matchday-board {
+      padding: 16px 8px 8px !important;
+      gap: 17px !important;
+    }
+    #resumen .matchday-team-name {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 19px !important;
+      letter-spacing: .5px;
+      text-transform: uppercase;
+    }
+    #resumen .matchday-vs-badge {
+      width: 48px; height: 48px;
+      display: grid; place-items: center;
+      border-radius: 50%;
+      border: 1px solid rgba(166,230,91,.3);
+      background: rgba(166,230,91,.09);
+      color: var(--green);
+      font: 800 17px 'Barlow Condensed', sans-serif;
+      box-shadow: 0 0 25px rgba(166,230,91,.08);
+    }
+    .tabs {
+      border-radius: 13px !important;
+      padding: 7px !important;
+    }
+    .tabs button { transition: background .2s ease, color .2s ease !important; }
+    .tabs button:hover { transform: none !important; }
+    .footer { opacity: .82; }
+
+    @media (min-width: 768px) {
+      .wrap { padding-top: 28px !important; }
+      .tabs { margin: 0 0 22px !important; }
+    }
+    @media (max-width: 767px) {
+      .wrap { padding: 12px 12px 38px !important; }
+      header { min-height: 68px !important; padding: 9px 12px !important; gap: 10px !important; }
+      header::before { display: none; }
+      .brand-logo { width: 46px !important; height: 46px !important; }
+      .brand { font-size: 23px !important; }
+      .sub { font-size: 8px !important; letter-spacing: 1.8px !important; }
+      .hero.hero-mala { min-height: 245px !important; padding: 30px 20px !important; }
+      .hero-display { font-size: clamp(46px, 12vw, 66px) !important; }
+      .hero-mala .eyebrow { font-size: 8px !important; letter-spacing: 2.5px !important; }
+      .hero-season { margin-top: 17px !important; font-size: 8px !important; letter-spacing: 1px !important; }
+      .hero-mala .title { margin-top: 19px !important; font-size: 12px !important; }
+      .hero-footnote { font-size: 8px !important; letter-spacing: 2.5px !important; }
+      .hero-watermark { right: 8px !important; bottom: -19px !important; font-size: 130px !important; }
+      #resumen > .grid {
+        grid-template-columns: repeat(2, minmax(0,1fr)) !important;
+        gap: 9px !important;
+      }
+      #resumen > .grid > .card {
+        min-height: 91px;
+        padding: 13px 12px !important;
+        text-align: left;
+      }
+      #resumen > .grid > .card > .muted {
+        font-size: 9px !important;
+        letter-spacing: 1px !important;
+      }
+      #resumen > .grid .metric { font-size: 34px !important; }
+      #resumen .section.card { padding: 15px !important; }
+      #resumen .matchday-board { padding: 10px 0 4px !important; }
+      #resumen .matchday-teams { gap: 8px !important; }
+      #resumen .matchday-vs-badge { width: 38px; height: 38px; font-size: 14px; }
+      #resumen .matchday-team-name { font-size: 16px !important; }
+      #resumen .match-meta-row { gap: 8px !important; }
+    }
+    @media (max-width: 360px) {
+      .hero.hero-mala { padding: 27px 16px !important; }
+      .hero-display { font-size: 43px !important; }
+      .hero-mala .title { max-width: 245px; }
+    }
+
+  </style>
 </head>
 <body>
   <main class="wrap">
