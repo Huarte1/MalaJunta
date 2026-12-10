@@ -2128,6 +2128,32 @@ body:not(.is-dt-admin) .flyer-admin-only {
   .match-mobile-actions .match-action { font-size:10px; padding:6px 7px; }
 }
 
+
+/* Mobile fixture: vista mínima, solo rival y resultado */
+@media(max-width:767px) {
+  .matches-mobile-list { gap:7px !important; }
+  .match-mobile-simple {
+    display:flex; align-items:center; justify-content:space-between; gap:14px;
+    min-height:58px; padding:11px 14px; border-radius:11px;
+    background:rgba(20,30,23,.92); border:1px solid rgba(166,230,91,.16);
+  }
+  .match-mobile-simple-rival {
+    min-width:0; color:var(--white); font:800 18px/1.1 'Barlow Condensed',sans-serif;
+    letter-spacing:.35px; overflow-wrap:anywhere;
+  }
+  .match-mobile-simple-score {
+    flex:0 0 auto; min-width:74px; text-align:center; white-space:nowrap;
+    font:800 22px/1 'Barlow Condensed',sans-serif; letter-spacing:.5px;
+  }
+  .match-mobile-simple-score.win { color:#9ee85b; }
+  .match-mobile-simple-score.loss { color:#ff7777; }
+  .match-mobile-simple-score.draw { color:#ffd166; }
+  .match-mobile-simple-pending {
+    flex:0 0 auto; min-width:74px; text-align:center; color:var(--muted);
+    font:800 15px/1 'Barlow Condensed',sans-serif; letter-spacing:1px;
+  }
+}
+
 </style>
 </head>
 <body>
@@ -4871,13 +4897,11 @@ function getTeamCrestHTML(teamName, large = false) {
             <td>${badge}</td>
             <td><div class="match-actions">${flyerButton}${detailButton}${adminButtons}</div></td>
           </tr>`,
-          mobile: `<article class="match-mobile-card ${m.status === 'Jugado' ? 'is-played' : ''}">
-            <div class="match-mobile-top"><span class="match-mobile-date">📅 ${date(m.match_date)}</span><span class="match-mobile-status ${mobileStatusClass}">${mobileStatus}</span></div>
-            <div class="match-mobile-main">
-              <div class="match-mobile-opponent">${crest}<div><b>${esc(m.opponent || 'Rival')}</b><div class="match-mobile-tags">${countBadge}${cupBadge}${tournamentTag}</div></div></div>
-              ${m.status === 'Jugado' ? `<div class="match-mobile-score">${Number(m.goals_for)} <i>–</i> ${Number(m.goals_against)}</div>` : `<div class="match-mobile-pending">PROGRAMADO</div>`}
-            </div>
-            <div class="match-mobile-actions">${flyerButton}${detailButton}${adminButtons}</div>
+          mobile: `<article class="match-mobile-simple">
+            <span class="match-mobile-simple-rival">${esc(m.opponent || 'Rival')}</span>
+            ${m.status === 'Jugado'
+              ? `<span class="match-mobile-simple-score ${Number(m.goals_for) > Number(m.goals_against) ? 'win' : (Number(m.goals_for) < Number(m.goals_against) ? 'loss' : 'draw')}">${Number(m.goals_for)} – ${Number(m.goals_against)}</span>`
+              : `<span class="match-mobile-simple-pending">VS</span>`}
           </article>`
         };
       });
