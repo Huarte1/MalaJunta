@@ -2158,6 +2158,153 @@ body:not(.is-dt-admin) .flyer-admin-only {
   }
 }
 
+
+
+/* Próximo partido: placa destacada y ordenada */
+.next-match-card {
+  position:relative;
+  overflow:hidden;
+  border:1px solid rgba(166,230,91,.28) !important;
+  border-radius:20px !important;
+  box-shadow:0 12px 30px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.035);
+}
+.next-match-card::before {
+  content:""; position:absolute; inset:0 0 auto; height:3px;
+  background:linear-gradient(90deg, transparent, var(--green), transparent);
+  opacity:.9; pointer-events:none;
+}
+.next-match-card > div:first-child { position:relative; z-index:1; margin-bottom:14px !important; }
+.next-match-card .eyebrow { font-size:12px; letter-spacing:2px; font-weight:900; }
+.next-match-card .matchday-board { gap:16px; padding:12px 4px 5px; }
+.next-match-card .matchday-teams { max-width:520px; gap:22px; }
+.next-match-card .matchday-team-col { gap:9px; }
+.next-match-card .matchday-team-col img { width:76px; height:76px; object-fit:contain; filter:drop-shadow(0 5px 8px rgba(0,0,0,.35)); }
+.next-match-card .matchday-team-name { font-size:22px; letter-spacing:.7px; }
+.next-match-card .matchday-vs-badge { width:48px; height:48px; font-size:17px; border-width:2px; background:rgba(166,230,91,.09); }
+.next-match-card .match-meta-row { display:flex; flex-wrap:wrap; gap:8px !important; margin-top:8px !important; }
+.next-match-card .match-meta-item { display:inline-flex; align-items:center; gap:7px; padding:9px 12px; border:1px solid rgba(166,230,91,.17); border-radius:10px; background:rgba(255,255,255,.035); font-size:13px; font-weight:750; }
+.next-match-card .match-meta-item svg { width:17px; height:17px; color:var(--green); }
+.next-match-card .matchday-pills { margin-top:2px; }
+.next-match-card .matchday-pills .pill { padding:7px 11px; border-radius:9px; font-size:10px; }
+@media(max-width:767px) {
+  .next-match-card { padding:16px 13px !important; border-radius:17px !important; }
+  .next-match-card > div:first-child { margin-bottom:8px !important; }
+  .next-match-card .eyebrow { font-size:10px; letter-spacing:1.5px; }
+  .next-match-card .matchday-board { gap:13px; padding:8px 0 2px; }
+  .next-match-card .matchday-teams { gap:9px; }
+  .next-match-card .matchday-team-col { gap:7px; }
+  .next-match-card .matchday-team-col img { width:62px; height:62px; }
+  .next-match-card .matchday-team-name { font-size:18px; max-width:125px; }
+  .next-match-card .matchday-vs-badge { width:39px; height:39px; font-size:14px; }
+  .next-match-card .match-meta-row { gap:6px !important; }
+  .next-match-card .match-meta-item { padding:8px 9px; font-size:11px; }
+  .next-match-card .match-meta-item svg { width:15px; height:15px; }
+  .next-match-card .matchday-pills .pill { font-size:9px; }
+  .next-match-card .btn-ig-story, .next-match-card .btn-whatsapp { min-height:40px; padding:9px 13px; font-size:12px; }
+}
+@media(max-width:380px) {
+  .next-match-card .matchday-team-col img { width:54px; height:54px; }
+  .next-match-card .matchday-team-name { font-size:16px; max-width:105px; }
+  .next-match-card .matchday-vs-badge { width:34px; height:34px; }
+  .next-match-card .match-meta-item { font-size:10px; padding:7px 8px; }
+}
+
+
+
+/* ===== PRÓXIMO PARTIDO · PLACA MATCHDAY PREMIUM ===== */
+.next-match-card {
+  isolation:isolate;
+  position:relative;
+  overflow:hidden;
+  padding:22px !important;
+  border:1px solid rgba(166,230,91,.32) !important;
+  border-radius:20px !important;
+  background:
+    radial-gradient(ellipse at 50% 45%,rgba(93,145,50,.17),transparent 43%),
+    linear-gradient(135deg,#17251a 0%,#0c130e 55%,#101a13 100%) !important;
+  box-shadow:0 18px 42px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.045) !important;
+}
+.next-match-card::before {
+  content:"";position:absolute;z-index:-1;inset:0 0 auto;height:3px;
+  background:linear-gradient(90deg,transparent 2%,#a6e65b 32%,#e0ffb0 50%,#a6e65b 68%,transparent 98%);
+  opacity:.95;
+}
+.next-match-card::after {
+  content:"MJ";position:absolute;z-index:-1;right:18px;bottom:-48px;
+  color:rgba(166,230,91,.035);font:900 190px/.8 'Barlow Condensed',sans-serif;
+  letter-spacing:-8px;pointer-events:none;
+}
+.next-match-top { display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:18px; }
+.next-match-title-group { display:flex;flex-direction:column;gap:3px; }
+.next-match-kicker { color:#a6e65b;font-size:9px;font-weight:900;letter-spacing:2.2px; }
+.next-match-heading { color:#f4f7f2;font:800 27px/.95 'Barlow Condensed',sans-serif;letter-spacing:1.1px; }
+.next-match-heading strong { color:#a6e65b;font-weight:800; }
+.next-match-status-wrap { display:flex;flex-direction:column;align-items:flex-end;gap:4px; }
+.next-match-status-label { color:#87968a;font-size:8px;font-weight:900;letter-spacing:1.5px; }
+.next-match-countdown { display:inline-flex;align-items:center;justify-content:center;min-height:28px;padding:5px 11px;border:1px solid rgba(166,230,91,.42);border-radius:8px;background:rgba(166,230,91,.12);color:#c4fa8d;font-size:10px;font-weight:900;letter-spacing:.5px;text-transform:uppercase; }
+.next-match-stage { position:relative;overflow:hidden;padding:20px 18px 18px;border:1px solid rgba(166,230,91,.16);border-radius:16px;background:linear-gradient(135deg,rgba(5,10,7,.68),rgba(20,34,23,.72)); }
+.next-match-stage::before,.next-match-stage::after { content:"";position:absolute;top:0;bottom:0;width:1px;background:linear-gradient(transparent,rgba(166,230,91,.22),transparent);pointer-events:none; }
+.next-match-stage::before { left:9%; }.next-match-stage::after { right:9%; }
+.next-match-stage-label { display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:15px;color:#819083;font-size:8px;font-weight:900;letter-spacing:2px; }
+.next-match-stage-label i { width:6px;height:6px;border-radius:50%;background:#a6e65b;box-shadow:0 0 10px rgba(166,230,91,.8); }
+.next-match-teams { position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) 60px minmax(0,1fr);align-items:center;gap:14px;width:100%; }
+.next-match-team { display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-width:0;width:100%;max-width:none; }
+.next-match-crest-wrap { display:flex;align-items:center;justify-content:center;width:104px;height:104px;border-radius:24px;border:1px solid rgba(166,230,91,.22);background:radial-gradient(circle,rgba(166,230,91,.12),rgba(255,255,255,.025) 68%);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 10px 22px rgba(0,0,0,.2); }
+.next-match-crest-wrap img { display:block;width:76px !important;height:76px !important;max-width:76px !important;max-height:76px !important;object-fit:contain;filter:drop-shadow(0 5px 8px rgba(0,0,0,.38)); }
+.next-match-crest-wrap > span { display:none;align-items:center;justify-content:center;width:76px !important;height:76px !important;max-width:76px !important;max-height:76px !important;border-radius:18px !important;font:900 19px 'Barlow Condensed',sans-serif !important; }
+.next-match-team .matchday-team-name { display:block;max-width:100%;margin:0;color:#f4f7f2;font:800 25px/1 'Barlow Condensed',sans-serif !important;letter-spacing:.7px;text-align:center;text-transform:uppercase;overflow-wrap:anywhere; }
+.next-match-team-caption { color:#819083;font-size:8px;font-weight:900;letter-spacing:1.8px; }
+.next-match-vs { display:flex;align-items:center;justify-content:center;width:52px !important;height:52px !important;margin:auto;border:1px solid rgba(166,230,91,.48) !important;border-radius:50% !important;background:linear-gradient(145deg,rgba(166,230,91,.18),rgba(166,230,91,.04)) !important;color:#c7fa8e !important;font:900 18px 'Barlow Condensed',sans-serif !important;box-shadow:0 0 24px rgba(166,230,91,.11),inset 0 1px 0 rgba(255,255,255,.08); }
+.next-match-details { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:13px; }
+.next-match-detail { display:flex;align-items:center;gap:9px;min-width:0;min-height:58px;padding:10px 12px;border:1px solid rgba(166,230,91,.14);border-radius:11px;background:rgba(255,255,255,.035); }
+.next-match-detail-icon { display:flex;align-items:center;justify-content:center;flex:0 0 30px;width:30px;height:30px;border:1px solid rgba(166,230,91,.18);border-radius:9px;background:rgba(166,230,91,.08);color:#a6e65b; }
+.next-match-detail-icon svg { width:16px;height:16px; }
+.next-match-detail-copy { display:flex;flex-direction:column;gap:4px;min-width:0; }
+.next-match-detail-copy small { color:#819083;font-size:8px;font-weight:900;letter-spacing:1.2px; }
+.next-match-detail-copy b { color:#f2f6f0;font-size:12px;font-weight:800;line-height:1.2;overflow-wrap:anywhere; }
+.next-match-history { display:flex;align-items:center;justify-content:center;gap:7px;margin:12px auto 0;padding:7px 12px;width:max-content;max-width:100%;border:1px solid rgba(166,230,91,.12);border-radius:20px;background:rgba(0,0,0,.14);color:#aab7ac;font-size:10px; }
+.next-match-history span { margin-right:3px;color:#819083;font-size:8px;font-weight:900;letter-spacing:1.1px; }
+.next-match-history b { color:#c5fa8b;font-size:10px; }.next-match-history i { color:#68776c;font-style:normal; }
+.next-match-actions { display:flex;justify-content:center;flex-wrap:wrap;gap:9px;margin-top:14px; }
+.next-match-actions .btn-ig-story,.next-match-actions .btn-whatsapp { display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;margin:0;padding:9px 15px;border-radius:10px;font-size:11px;font-weight:900; }
+.next-match-empty { display:flex;flex-direction:column;align-items:center;gap:7px;padding:30px 12px 22px;text-align:center; }
+.next-match-empty span { font-size:25px; }.next-match-empty b { color:#f4f7f2;font:800 20px 'Barlow Condensed',sans-serif;letter-spacing:.6px;text-transform:uppercase; }
+.next-match-empty small { color:#91a096;font-size:11px; }
+@media(max-width:767px) {
+  .next-match-card { padding:17px 14px !important;border-radius:17px !important; }
+  .next-match-top { margin-bottom:13px;gap:8px; }
+  .next-match-kicker { font-size:8px;letter-spacing:1.5px; }
+  .next-match-heading { font-size:24px; }
+  .next-match-countdown { min-height:26px;padding:5px 8px;font-size:9px; }
+  .next-match-stage { padding:16px 9px 14px;border-radius:13px; }
+  .next-match-stage-label { margin-bottom:12px;font-size:7px; }
+  .next-match-teams { grid-template-columns:minmax(0,1fr) 42px minmax(0,1fr);gap:6px; }
+  .next-match-crest-wrap { width:78px;height:78px;border-radius:19px; }
+  .next-match-crest-wrap img,.next-match-crest-wrap > span { width:60px !important;height:60px !important;max-width:60px !important;max-height:60px !important; }
+  .next-match-team .matchday-team-name { font-size:20px !important; }
+  .next-match-team-caption { font-size:7px;letter-spacing:1.3px; }
+  .next-match-vs { width:38px !important;height:38px !important;font-size:14px !important; }
+  .next-match-details { grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:10px; }
+  .next-match-detail { min-height:52px;padding:8px;gap:7px; }
+  .next-match-detail-icon { flex-basis:27px;width:27px;height:27px; }
+  .next-match-detail-icon svg { width:14px;height:14px; }
+  .next-match-detail-copy small { font-size:7px; }
+  .next-match-detail-copy b { font-size:11px; }
+  .next-match-detail.venue { grid-column:1/-1; }
+  .next-match-actions { margin-top:11px; }
+  .next-match-actions .btn-ig-story,.next-match-actions .btn-whatsapp { flex:1 1 145px; }
+}
+@media(max-width:380px) {
+  .next-match-card { padding:15px 11px !important; }
+  .next-match-heading { font-size:21px; }
+  .next-match-kicker { font-size:7px;letter-spacing:1.1px; }
+  .next-match-teams { grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr);gap:4px; }
+  .next-match-crest-wrap { width:68px;height:68px;border-radius:16px; }
+  .next-match-crest-wrap img,.next-match-crest-wrap > span { width:52px !important;height:52px !important;max-width:52px !important;max-height:52px !important; }
+  .next-match-team .matchday-team-name { font-size:18px !important; }
+  .next-match-vs { width:32px !important;height:32px !important;font-size:12px !important; }
+}
+
 </style>
 </head>
 <body>
@@ -5187,76 +5334,85 @@ function getTeamCrestHTML(teamName, large = false) {
           ${metric('Invicto', invicto + ' PJ', true)}
         </div>
 
-       <!-- 2. PRÓXIMO COMPROMISO ESTILO MATCHDAY -->
-        <div class="section card card-glow-green" style="background: linear-gradient(135deg, var(--panel2), var(--panel)); margin-bottom: 14px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-            <div class="eyebrow" style="color: var(--green);">PRÓXIMO COMPROMISO</div>
-            ${countdown ? `<span class="pill badge-win" style="font-size:10px;">${countdown}</span>` : '<span class="pill badge-win" style="font-size:10px;">PROGRAMADO</span>'}
+       <!-- 2. PRÓXIMO PARTIDO · REDISEÑO MATCHDAY -->
+        <div class="section card card-glow-green next-match-card" style="margin-bottom:14px;">
+          <div class="next-match-top">
+            <div class="next-match-title-group">
+              <span class="next-match-kicker">MALA JUNTA FC · AGENDA OFICIAL</span>
+              <div class="next-match-heading">PRÓXIMO <strong>PARTIDO</strong></div>
+            </div>
+            <div class="next-match-status-wrap">
+              <span class="next-match-status-label">ESTADO</span>
+              ${countdown ? `<span class="next-match-countdown">${countdown}</span>` : '<span class="next-match-countdown">PROGRAMADO</span>'}
+            </div>
           </div>
 
           ${nextMatch ? `
-            <div class="matchday-board">
-              <div class="matchday-teams">
-                <div class="matchday-team-col">
-                  ${getTeamCrestHTML('MalaJunta FC', true)}
+            <div class="next-match-stage">
+              <div class="next-match-stage-label"><span>EL PRÓXIMO DESAFÍO</span><i></i></div>
+              <div class="next-match-teams">
+                <div class="matchday-team-col next-match-team">
+                  <div class="next-match-crest-wrap">${getTeamCrestHTML('MalaJunta FC', true)}</div>
                   <span class="matchday-team-name">MalaJunta</span>
+                  <span class="next-match-team-caption">MALA JUNTA FC</span>
                 </div>
 
-                <div class="matchday-vs-badge">VS</div>
+                <div class="matchday-vs-badge next-match-vs">VS</div>
 
-                <div class="matchday-team-col">
-                  ${getTeamCrestHTML(nextMatch.opponent, true)}
+                <div class="matchday-team-col next-match-team">
+                  <div class="next-match-crest-wrap">${getTeamCrestHTML(nextMatch.opponent, true)}</div>
                   <span class="matchday-team-name">${esc(nextMatch.opponent)}</span>
+                  <span class="next-match-team-caption">RIVAL</span>
                 </div>
               </div>
+            </div>
 
-              <div class="match-meta-row" style="justify-content:center; margin-top:2px;">
-                <span class="match-meta-item">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                  ${date(nextMatch.match_date)}
+            <div class="next-match-details">
+              <div class="next-match-detail">
+                <span class="next-match-detail-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
                 </span>
-
-                ${nextMatch.match_time ? `
-                  <span class="muted">·</span>
-                  <span class="match-meta-item">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                    ${esc(String(nextMatch.match_time).slice(0, 5))} hs
-                  </span>
-                ` : ''}
-
-                ${nextMatch.venue ? `
-                  <span class="muted">·</span>
-                  <span class="match-meta-item match-meta-venue">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-                    ${esc(nextMatch.venue)}
-                  </span>
-                ` : ''}
+                <span class="next-match-detail-copy"><small>FECHA</small><b>${date(nextMatch.match_date)}</b></span>
               </div>
-
-              ${nextH2H && nextH2H.total > 0 ? `
-                <div class="matchday-pills">
-                  <span class="pill" style="background:rgba(255,255,255,0.05); color:var(--muted); border:1px solid var(--line);">
-                    Historial: ${nextH2H.wins}G - ${nextH2H.draws}E - ${nextH2H.losses}P
+              ${nextMatch.match_time ? `
+                <div class="next-match-detail">
+                  <span class="next-match-detail-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
                   </span>
+                  <span class="next-match-detail-copy"><small>HORARIO</small><b>${esc(String(nextMatch.match_time).slice(0, 5))} hs</b></span>
                 </div>
               ` : ''}
+              ${nextMatch.venue ? `
+                <div class="next-match-detail venue">
+                  <span class="next-match-detail-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                  </span>
+                  <span class="next-match-detail-copy"><small>CANCHA</small><b>${esc(nextMatch.venue)}</b></span>
+                </div>
+              ` : ''}
+            </div>
 
-              <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:4px;">
+            ${nextH2H && nextH2H.total > 0 ? `
+              <div class="next-match-history"><span>HISTORIAL</span><b>${nextH2H.wins}G</b><i>·</i><b>${nextH2H.draws}E</b><i>·</i><b>${nextH2H.losses}P</b></div>
+            ` : ''}
+
+            ${(isLoggedAdmin || ((typeof currentUser !== 'undefined' && currentUser) || document.getElementById('badge-status')?.textContent.includes('DT'))) ? `
+              <div class="next-match-actions">
                 ${isLoggedAdmin ? `
                   <button class="btn-ig-story flyer-admin-only" onclick="openNextMatchStoryModal()">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><path d="M17.5 6.5h.01"/></svg>
                     Historia IG
                   </button>
                 ` : ''}
                 ${(typeof currentUser !== 'undefined' && currentUser) || document.getElementById('badge-status')?.textContent.includes('DT') ? `
                   <button class="btn-whatsapp" onclick="shareNextMatchWhatsApp()">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-                    WhatsApp
+                    Compartir por WhatsApp
                   </button>
                 ` : ''}
               </div>
-            </div>
-          ` : '<div class="empty" style="padding:10px 0 0; text-align:center;">No hay partidos programados en la agenda.</div>'}
+            ` : ''}
+          ` : '<div class="next-match-empty"><span>📅</span><b>No hay partidos programados</b><small>Cuando se cargue el próximo encuentro, aparecerá acá.</small></div>'}
         </div>
 ${leagues.map(l => `
   <div class="section card" style="margin-bottom: 14px;">
