@@ -1481,6 +1481,253 @@ body:not(.is-dt-admin) .flyer-admin-only {
       }
     }
 
+
+    /* PLANTEL: FICHAS DE JUGADORES CON ESTÉTICA DE ÁLBUM */
+    #player-list-container.player-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      gap: 14px !important;
+      align-items: stretch !important;
+    }
+    #player-list-container .fut-card {
+      min-width: 0 !important;
+      padding: 13px !important;
+      border-radius: 16px !important;
+      background:
+        radial-gradient(circle at 90% 0%, rgba(166,230,91,.18), transparent 43%),
+        linear-gradient(150deg, #1a2b20 0%, #0b110d 72%) !important;
+      border: 1px solid rgba(166,230,91,.28) !important;
+      box-shadow: 0 10px 24px rgba(0,0,0,.25) !important;
+    }
+    #player-list-container .fut-header {
+      gap: 10px !important;
+      margin-bottom: 12px !important;
+      align-items: center !important;
+    }
+    #player-list-container .fut-avatar-box {
+      width: 82px !important;
+      height: 92px !important;
+      flex: 0 0 82px !important;
+    }
+    #player-list-container .fut-avatar {
+      border-radius: 11px !important;
+      border: 1px solid rgba(166,230,91,.48) !important;
+      background: linear-gradient(145deg, rgba(166,230,91,.16), rgba(255,255,255,.025)) !important;
+      font-size: 34px !important;
+    }
+    #player-list-container .fut-avatar img {
+      object-position: center 22% !important;
+    }
+    #player-list-container .fut-dorsal {
+      font-size: 12px !important;
+      padding: 3px 7px !important;
+      border-radius: 6px !important;
+    }
+    #player-list-container .fut-name {
+      font-size: clamp(17px, 1.6vw, 23px) !important;
+      line-height: 1.02 !important;
+      letter-spacing: .2px !important;
+    }
+    #player-list-container .fut-pos-badge {
+      margin-top: 6px !important;
+      padding: 4px 7px !important;
+      font-size: 8px !important;
+      letter-spacing: .7px !important;
+    }
+    #player-list-container .fut-status-dot {
+      align-self: flex-start !important;
+      margin-top: 3px !important;
+    }
+    #player-list-container .fut-mini-stats {
+      gap: 6px !important;
+      margin: 8px 0 10px !important;
+    }
+    #player-list-container .fut-mini-stat {
+      padding: 8px 3px !important;
+      border-radius: 8px !important;
+      background: rgba(255,255,255,.045) !important;
+    }
+    #player-list-container .fut-mini-stat b {
+      font-size: 20px !important;
+    }
+    #player-list-container .fut-mini-stat span {
+      font-size: 8px !important;
+      letter-spacing: .5px !important;
+    }
+    #player-list-container .fut-card details summary {
+      padding: 8px 0 1px !important;
+      font-size: 9px !important;
+    }
+    @media (max-width: 900px) {
+      #player-list-container.player-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 10px !important;
+      }
+    }
+    @media (max-width: 520px) {
+      #player-list-container.player-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+      }
+      #player-list-container .fut-card {
+        padding: 9px !important;
+        border-radius: 12px !important;
+      }
+      #player-list-container .fut-header {
+        gap: 7px !important;
+        align-items: flex-start !important;
+      }
+      #player-list-container .fut-avatar-box {
+        width: 58px !important;
+        height: 68px !important;
+        flex-basis: 58px !important;
+      }
+      #player-list-container .fut-avatar {
+        border-radius: 8px !important;
+        font-size: 25px !important;
+      }
+      #player-list-container .fut-name {
+        font-size: clamp(13px, 3.5vw, 17px) !important;
+        overflow-wrap: anywhere !important;
+      }
+      #player-list-container .fut-pos-badge {
+        font-size: 7px !important;
+        letter-spacing: .35px !important;
+        padding: 3px 5px !important;
+      }
+      #player-list-container .fut-mini-stats {
+        gap: 4px !important;
+      }
+      #player-list-container .fut-mini-stat b {
+        font-size: 17px !important;
+      }
+      #player-list-container .fut-mini-stat span {
+        font-size: 7px !important;
+      }
+      #player-list-container .fut-status-dot {
+        display: none !important;
+      }
+    }
+    @media (max-width: 350px) {
+      #player-list-container.player-grid {
+        grid-template-columns: 1fr !important;
+      }
+    }
+
+
+    /* PARTIDOS: TABLERO DE RESULTADOS CON ESTÉTICA DE TRANSMISIÓN */
+    .table-wrap:has(.matches-table) {
+      overflow-x: auto !important;
+      margin: 0 !important;
+      border: 1px solid rgba(166,230,91,.2) !important;
+      border-radius: 15px !important;
+      background: linear-gradient(145deg, rgba(21,32,24,.98), rgba(9,14,11,.98)) !important;
+      box-shadow: 0 10px 24px rgba(0,0,0,.18) !important;
+    }
+    .matches-table {
+      border-collapse: separate !important;
+      border-spacing: 0 !important;
+      min-width: 0 !important;
+    }
+    .matches-table thead th {
+      padding: 11px 12px !important;
+      background: rgba(166,230,91,.075) !important;
+      color: #9daa9e !important;
+      font-size: 9px !important;
+      letter-spacing: 1px !important;
+      border-bottom: 1px solid rgba(166,230,91,.18) !important;
+    }
+    .matches-table tbody tr {
+      transition: background .18s ease !important;
+    }
+    .matches-table tbody tr:hover {
+      background: rgba(166,230,91,.055) !important;
+    }
+    .matches-table tbody tr:last-child td {
+      border-bottom: 0 !important;
+    }
+    .matches-table tbody td {
+      padding: 12px 10px !important;
+      border-bottom: 1px solid rgba(255,255,255,.065) !important;
+      vertical-align: middle !important;
+    }
+    .matches-table td:nth-child(1) {
+      color: #aeb9af !important;
+      font-size: 10px !important;
+    }
+    .matches-table .team-with-crest b {
+      color: #f4f7f3 !important;
+      font-family: 'Barlow Condensed', sans-serif !important;
+      font-size: 17px !important;
+      font-weight: 800 !important;
+      letter-spacing: .35px !important;
+      text-transform: uppercase !important;
+    }
+    .matches-table .team-with-crest {
+      gap: 10px !important;
+    }
+    .matches-table .pill {
+      min-width: 70px !important;
+      padding: 6px 9px !important;
+      border-radius: 8px !important;
+      font-size: 10px !important;
+      font-weight: 900 !important;
+      letter-spacing: .4px !important;
+    }
+    .matches-table .badge-win {
+      background: rgba(166,230,91,.15) !important;
+      box-shadow: inset 3px 0 0 var(--green) !important;
+    }
+    .matches-table .badge-loss {
+      background: rgba(255,82,82,.13) !important;
+      box-shadow: inset 3px 0 0 var(--red) !important;
+    }
+    .matches-table .badge-draw {
+      background: rgba(255,209,102,.13) !important;
+      box-shadow: inset 3px 0 0 var(--yellow) !important;
+    }
+    .matches-table td:last-child > div {
+      justify-content: flex-end !important;
+      flex-wrap: wrap !important;
+    }
+    .matches-table td:last-child button {
+      border-radius: 7px !important;
+    }
+    @media (max-width: 600px) {
+      .table-wrap:has(.matches-table) {
+        border-radius: 12px !important;
+      }
+      .matches-table thead th {
+        padding: 9px 6px !important;
+        font-size: 8px !important;
+      }
+      .matches-table tbody td {
+        padding: 10px 5px !important;
+      }
+      .matches-table td:nth-child(1) {
+        width: 54px !important;
+        font-size: 9px !important;
+      }
+      .matches-table td:nth-child(2) {
+        min-width: 0 !important;
+      }
+      .matches-table .team-with-crest {
+        gap: 6px !important;
+      }
+      .matches-table .team-with-crest b {
+        font-size: 14px !important;
+        overflow-wrap: anywhere !important;
+      }
+      .matches-table .pill {
+        min-width: 54px !important;
+        padding: 5px 5px !important;
+        font-size: 9px !important;
+      }
+      .matches-table td:last-child button {
+        padding: 4px 5px !important;
+        font-size: 9px !important;
+      }
+    }
+
 </style>
 </head>
 <body>
