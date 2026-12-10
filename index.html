@@ -1428,6 +1428,59 @@ body:not(.is-dt-admin) .flyer-admin-only {
       }
     }
 
+
+    /* RESUMEN: CUATRO MÉTRICAS EN UNA SOLA FILA */
+    #resumen > .grid:first-child {
+      display: grid !important;
+      grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+      gap: 9px !important;
+      margin-bottom: 16px !important;
+    }
+    #resumen > .grid:first-child > .card {
+      min-width: 0 !important;
+      min-height: 82px !important;
+      padding: 11px 10px !important;
+      text-align: center !important;
+      align-items: center !important;
+      border-radius: 11px !important;
+    }
+    #resumen > .grid:first-child > .card > .muted {
+      font-size: 9px !important;
+      letter-spacing: .7px !important;
+      white-space: nowrap !important;
+    }
+    #resumen > .grid:first-child .metric {
+      font-size: 27px !important;
+      line-height: 1.05 !important;
+      margin-top: 4px !important;
+    }
+    #resumen > .grid:first-child .card-invicto-badge {
+      font-size: 8px !important;
+      padding: 2px 6px !important;
+      margin-top: 3px !important;
+    }
+    @media (max-width: 767px) {
+      #resumen > .grid:first-child {
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        gap: 6px !important;
+      }
+      #resumen > .grid:first-child > .card {
+        min-height: 72px !important;
+        padding: 9px 4px !important;
+      }
+      #resumen > .grid:first-child > .card > .muted {
+        font-size: clamp(7px, 2vw, 9px) !important;
+        letter-spacing: .2px !important;
+      }
+      #resumen > .grid:first-child .metric {
+        font-size: clamp(19px, 5.5vw, 25px) !important;
+      }
+      #resumen > .grid:first-child .card-invicto-badge {
+        font-size: 7px !important;
+        padding: 1px 4px !important;
+      }
+    }
+
 </style>
 </head>
 <body>
