@@ -190,6 +190,7 @@
     
     header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; background:linear-gradient(110deg,rgba(18,28,21,.96),rgba(10,15,11,.82)); border:1px solid var(--line); border-radius:18px; padding:12px 16px; }
     .brand-logo { width: 50px; height: 50px; object-fit: contain; filter: drop-shadow(0 2px 6px rgba(166,230,91,0.25)); flex: none; }
+    .brand-logo-fallback { display:none; width:50px; height:50px; flex:none; align-items:center; justify-content:center; border:1px solid rgba(166,230,91,.55); border-radius:13px; background:linear-gradient(145deg,rgba(166,230,91,.2),rgba(10,20,14,.95)); color:var(--green); font:1000 19px 'Manrope',sans-serif; letter-spacing:-2px; box-shadow:0 0 18px rgba(166,230,91,.12); }
     .brand-text { display: flex; flex-direction: column; }
     .brand { font-weight: 950; font-size: 22px; letter-spacing: 0.5px; line-height: 1.1; }
     .brand span { color: var(--green); }
@@ -1192,6 +1193,7 @@ body:not(.is-dt-admin) .flyer-admin-only {
       .wrap { padding:12px 12px 36px; }
       header { min-height:70px; padding:10px 13px !important; }
       .brand-logo { width:48px !important; height:48px !important; }
+      .brand-logo-fallback { width:48px; height:48px; }
       .brand { font-size:24px !important; }
       header::after { right:8px; top:-14px; font-size:82px; }
       .top-bar-desktop { display:flex !important; flex-direction:column; gap:12px !important; }
@@ -1728,12 +1730,214 @@ body:not(.is-dt-admin) .flyer-admin-only {
       }
     }
 
+
+
+/* ===== TORNEOS · PRESENTACIÓN DE CAMPEONATO ===== */
+#torneos > .card {
+  padding: clamp(14px, 2.2vw, 24px) !important;
+  background: linear-gradient(155deg, rgba(21,33,24,.98), rgba(10,15,11,.98)) !important;
+  border-color: rgba(166,230,91,.22) !important;
+}
+#torneos > .card > div:first-child h2 {
+  font: 800 clamp(22px, 3vw, 29px)/1 'Barlow Condensed', sans-serif !important;
+  letter-spacing: .7px;
+  text-transform: uppercase;
+}
+#torneos > .card > div:first-child p {
+  font-size: 11px !important;
+  line-height: 1.6;
+}
+#tournament-public { margin-top: 18px !important; }
+#tournament-public .section > h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 800 17px 'Barlow Condensed', sans-serif !important;
+  letter-spacing: 1px !important;
+  text-transform: uppercase;
+  padding-bottom: 9px;
+  border-bottom: 1px solid rgba(166,230,91,.14);
+}
+#tournament-public .tourney-list-card {
+  position: relative;
+  min-height: 94px;
+  padding: 16px 18px !important;
+  overflow: hidden;
+  background: linear-gradient(110deg, #1a2a1e 0%, #111a14 62%, #0d130f 100%) !important;
+  border: 1px solid rgba(166,230,91,.23) !important;
+  border-radius: 13px !important;
+  box-shadow: 0 10px 24px rgba(0,0,0,.2);
+  transition: border-color .2s ease, transform .2s ease, box-shadow .2s ease;
+}
+#tournament-public .tourney-list-card::before {
+  content: 'MJ';
+  position: absolute;
+  right: 42px;
+  top: -21px;
+  color: rgba(166,230,91,.045);
+  font: 800 92px/.9 'Barlow Condensed', sans-serif;
+  pointer-events: none;
+}
+#tournament-public .tourney-list-card:hover {
+  border-color: rgba(166,230,91,.58) !important;
+  box-shadow: 0 14px 30px rgba(0,0,0,.32), 0 0 18px rgba(166,230,91,.08);
+  transform: translateY(-2px);
+}
+#tournament-public .tourney-list-card > div { position: relative; z-index: 1; }
+#tournament-public .tourney-list-card > div > div:first-child {
+  font: 800 22px/1.05 'Barlow Condensed', sans-serif !important;
+  letter-spacing: .35px;
+  text-transform: uppercase;
+}
+#tournament-public .tourney-list-card > span { position: relative; z-index: 1; font-size: 30px !important; }
+#tournament-public .tourney-suspended-card {
+  background: linear-gradient(110deg, rgba(67,25,25,.38), #111713 72%) !important;
+  border-color: rgba(255,82,82,.28) !important;
+}
+#tournament-public .tourney-champion-card {
+  padding: 22px 18px !important;
+  background: radial-gradient(circle at 50% 0%, rgba(212,175,55,.19), transparent 58%), linear-gradient(145deg,#292515,#111610 78%) !important;
+  border: 1px solid rgba(212,175,55,.48) !important;
+  box-shadow: 0 14px 34px rgba(0,0,0,.28), inset 0 1px rgba(255,255,255,.04);
+}
+#tournament-public .tourney-champion-card > div > div:nth-child(2) {
+  font-size: 9px !important;
+  letter-spacing: 3px !important;
+}
+#tournament-public .tourney-champion-card > div > div:nth-child(3) {
+  font: 800 clamp(27px, 5vw, 38px)/1 'Barlow Condensed', sans-serif !important;
+  text-transform: uppercase;
+}
+#tournament-public .tourney-champion-card button {
+  max-width: 340px;
+  background: linear-gradient(135deg,#f0d778,#c49b2c) !important;
+  box-shadow: 0 7px 18px rgba(212,175,55,.14);
+  letter-spacing: .5px;
+}
+#tournament-public .tourney-detail-hero {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(16px, 3vw, 25px) !important;
+  background: radial-gradient(ellipse at 95% 0%, rgba(166,230,91,.13), transparent 43%), linear-gradient(145deg,#19271c,#0d130f 75%) !important;
+  box-shadow: 0 14px 34px rgba(0,0,0,.28) !important;
+}
+#tournament-public .tourney-detail-hero .eyebrow {
+  font-size: 9px !important;
+  letter-spacing: 2.4px !important;
+  font-weight: 900;
+}
+#tournament-public .tourney-detail-hero h2 {
+  font: 800 clamp(27px, 4vw, 38px)/1 'Barlow Condensed', sans-serif !important;
+  letter-spacing: .35px;
+  text-transform: uppercase;
+}
+#tournament-public .tourney-hero-stats { gap: 7px; }
+#tournament-public .tourney-stat-pill {
+  background: rgba(5,10,7,.48) !important;
+  border-color: rgba(166,230,91,.18) !important;
+  border-radius: 9px !important;
+  padding: 10px 6px !important;
+}
+#tournament-public .tourney-stat-pill b {
+  font: 800 clamp(14px, 2vw, 19px)/1.15 'Barlow Condensed', sans-serif !important;
+  overflow-wrap: anywhere;
+}
+#tournament-public .tourney-subtabs {
+  gap: 7px;
+  padding: 6px;
+  border: 1px solid rgba(166,230,91,.15);
+  border-radius: 12px;
+  background: rgba(8,13,9,.82);
+  position: sticky;
+  top: 8px;
+  z-index: 20;
+  backdrop-filter: blur(12px);
+}
+#tournament-public .tourney-subtab-btn {
+  min-height: 40px;
+  border-radius: 8px !important;
+  font-size: 10px !important;
+  letter-spacing: .1px;
+  transition: background .2s ease, color .2s ease, border-color .2s ease;
+}
+#tournament-public .tourney-subtab-btn.active {
+  background: linear-gradient(135deg,rgba(166,230,91,.22),rgba(166,230,91,.08)) !important;
+  box-shadow: inset 0 0 0 1px rgba(166,230,91,.08), 0 4px 12px rgba(0,0,0,.18);
+}
+#tournament-public .tourney-chip {
+  border-radius: 7px !important;
+  padding: 7px 11px !important;
+  font-size: 10px !important;
+}
+#tournament-public .bracket-round-box {
+  padding: 14px !important;
+  background: linear-gradient(145deg,#17231a,#0d130f) !important;
+  border-color: rgba(166,230,91,.2) !important;
+  box-shadow: 0 8px 22px rgba(0,0,0,.2);
+}
+#tournament-public .bracket-round-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 18px !important;
+  letter-spacing: 1px !important;
+}
+#tournament-public .standings-table th { font-size: 9px !important; letter-spacing: .7px; }
+#tournament-public .standings-table td { font-size: 11.5px !important; }
+#tournament-public .standings-table tr.standings-row-mj td { font-weight: 900; }
+#tournament-public .pos-badge { border-radius: 5px !important; }
+#tournament-public .section.card,
+#tournament-public > .card { border-radius: 13px !important; }
+#tournament-public .section.card[style*="border-color:var(--gold)"] {
+  background: linear-gradient(145deg,rgba(44,36,17,.5),#101713 72%) !important;
+  border-color: rgba(212,175,55,.35) !important;
+}
+@media (max-width: 600px) {
+  #torneos > .card { padding: 12px !important; }
+  #tournament-public .tourney-list-card { min-height: 88px; padding: 13px 12px !important; }
+  #tournament-public .tourney-list-card > div > div:first-child { font-size: 20px !important; }
+  #tournament-public .tourney-subtabs { gap: 4px; padding: 4px; }
+  #tournament-public .tourney-subtab-btn { min-height: 38px; padding: 7px 2px !important; font-size: 9px !important; }
+  #tournament-public .tourney-stat-pill b { font-size: 13px !important; }
+  #tournament-public .tourney-detail-hero h2 { font-size: 28px !important; }
+}
+
+
+/* Estadísticas: presentación editorial y adaptable */
+.stats-heading{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:24px 26px;margin-bottom:16px;border:1px solid rgba(255,255,255,.09);border-radius:18px;background:linear-gradient(115deg,rgba(18,55,39,.98),rgba(9,17,13,.98) 68%);}
+.stats-heading:after{content:"";position:absolute;width:210px;height:210px;right:8%;top:-125px;border:1px solid rgba(255,255,255,.08);border-radius:50%;box-shadow:0 0 0 22px rgba(255,255,255,.018),0 0 0 48px rgba(255,255,255,.014);}
+.stats-heading h2{font-size:clamp(25px,4vw,36px);line-height:1.05;margin:6px 0;color:#fff;letter-spacing:-1px;}
+.stats-heading p,.stats-section-title p{margin:0;color:var(--muted);font-size:12px;}
+.stats-eyebrow,.stats-section-title>span{font-size:9px;font-weight:900;letter-spacing:2px;color:var(--gold);}
+.stats-season-mark{position:relative;z-index:1;font-size:43px;font-weight:1000;font-style:italic;letter-spacing:-5px;color:rgba(255,255,255,.16);}
+.stats-season-mark span{color:var(--gold);font-size:20px;letter-spacing:-1px;}
+.stats-metrics{gap:10px;margin-bottom:18px;}
+.stats-metrics .metric,.stats-cup-metrics .metric{border:1px solid rgba(255,255,255,.08);border-radius:13px;background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.018));}
+.stats-leaders{margin:18px 0;}
+.stats-section-title{margin-bottom:14px;}
+.stats-section-title h2{font-size:18px;margin:4px 0 3px;}
+.stats-leader-card{min-width:0;border:1px solid rgba(255,209,102,.28);background:linear-gradient(140deg,rgba(103,79,27,.22),rgba(20,23,19,.92));border-radius:15px;padding:18px;}
+.stats-leader-card .podium-name{font-size:clamp(17px,2.4vw,23px);overflow-wrap:anywhere;}
+.stats-leader-card .podium-stat{font-size:30px;color:var(--gold);}
+.stats-leader-card .podium-stat small{font-size:10px;color:var(--muted);}
+.stats-performance,.stats-cup,.stats-third-time{margin-top:16px;}
+.stats-record{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 14px;}
+.stats-record>span{display:flex;flex-direction:column;align-items:center;padding:10px 6px;border-radius:10px;background:rgba(255,255,255,.035);font-size:22px;font-weight:900;}
+.stats-record small{font-size:8px;letter-spacing:1px;color:var(--muted);font-weight:800;}
+.record-win{color:#55d98a}.record-draw{color:#f4cc55}.record-loss{color:#ff7777}
+.stats-cup{border-color:rgba(255,209,102,.25)!important;background:linear-gradient(145deg,rgba(74,58,24,.13),rgba(255,255,255,.018));}
+.stats-rankings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px;}
+.stats-rankings .section{margin:0;min-width:0;}
+.stats-third-time{border-color:rgba(255,209,102,.22)!important;}
+@media(max-width:650px){.stats-heading{padding:19px 17px}.stats-season-mark{font-size:32px}.stats-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.stats-rankings{grid-template-columns:1fr}.stats-leader-card{padding:14px}.stats-record>span{font-size:19px}}
+
 </style>
 </head>
 <body>
   <main class="wrap">
     <header>
-      <img loading="lazy" decoding="async" src="logo_malajunta_transparente.png" alt="Escudo MalaJunta FC" class="brand-logo">
+      <img loading="lazy" decoding="async" src="logo_malajunta_transparente.png" alt="Escudo MalaJunta FC" class="brand-logo" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+      <div class="brand-logo-fallback" aria-label="Escudo MalaJunta FC">MJ</div>
       <div class="brand-text">
         <div class="brand">MALA<span>JUNTA</span> FC</div>
         <div class="sub">Plantel y Estadísticas</div>
@@ -3378,7 +3582,7 @@ function tournamentChampion(tournament) {
                 ${champions.map(t => {
                   const champion = tournamentChampion(t);
                   return `
-                    <div class="card-glow-gold" style="position:relative; overflow:hidden; padding:18px 16px; border-radius:16px; background:linear-gradient(135deg,#282314,#151810 65%,#111713);">
+                    <div class="card-glow-gold tourney-champion-card" style="position:relative; overflow:hidden; padding:18px 16px; border-radius:16px; background:linear-gradient(135deg,#282314,#151810 65%,#111713);">
                       <div style="text-align:center">
                         <div style="font-size:28px;margin-bottom:4px">🏆</div>
                         <div style="color:var(--gold); font-size:10px; font-weight:900; letter-spacing:2px;">CAMPEÓN DEL TORNEO</div>
@@ -3404,7 +3608,7 @@ function tournamentChampion(tournament) {
                     : '';
                   return `
                     <div style="display:flex; align-items:stretch; gap:8px;">
-                      <button onclick="openTournament('${t.id}')" style="flex:1; min-width:0; text-align:left; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 16px; background:var(--panel2); color:var(--white); border:1px solid var(--line); border-radius:14px; cursor:pointer;">
+                      <button class="tourney-list-card" onclick="openTournament('${t.id}')" style="flex:1; min-width:0; text-align:left; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 16px; background:var(--panel2); color:var(--white); border:1px solid var(--line); border-radius:14px; cursor:pointer;">
                         <div style="min-width:0">
                           <div style="font-size:16px;font-weight:900;margin-bottom:4px">🏆 ${esc(t.name)}</div>
                           <div class="muted" style="font-size:11px">${t.season ? 'Temporada ' + esc(t.season) + ' · ' : ''}${teamCount} equipos · ${matchCount} partidos</div>
@@ -3426,7 +3630,7 @@ function tournamentChampion(tournament) {
               <h3 style="color:var(--red); font-size:14px; margin-bottom:10px;">⏸️ Torneos Suspendidos</h3>
               <div style="display:flex;flex-direction:column;gap:10px">
                 ${suspendedTournaments.map(t => `
-                  <button onclick="openTournament('${t.id}')" style="width:100%; text-align:left; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 16px; background:var(--panel2); color:var(--white); border:1px solid rgba(255,82,82,0.35); border-radius:14px; cursor:pointer; opacity:0.85;">
+                  <button class="tourney-list-card tourney-suspended-card" onclick="openTournament('${t.id}')" style="width:100%; text-align:left; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 16px; background:var(--panel2); color:var(--white); border:1px solid rgba(255,82,82,0.35); border-radius:14px; cursor:pointer; opacity:0.85;">
                     <div style="min-width:0">
                       <div style="font-size:15px;font-weight:900;margin-bottom:4px">⏸️ ${esc(t.name)}</div>
                       <div class="muted" style="font-size:11px">${t.season ? 'Temporada ' + esc(t.season) : ''}</div>
@@ -3592,7 +3796,7 @@ function tournamentChampion(tournament) {
       root.innerHTML = `
         <button onclick="backToTournaments()" style="background:var(--panel2); color:var(--green); border:1px solid var(--line); padding:8px 13px; border-radius:9px; cursor:pointer; font-weight:800; margin-bottom:12px; font-size:12px;">← Volver a torneos</button>
 
-        <div class="card ${isSuspended ? '' : (champ ? 'card-glow-gold' : 'card-glow-green')}" style="border-color:${isSuspended ? 'var(--red)' : (champ ? 'var(--gold)' : 'var(--green)')}; margin-bottom:12px;">
+        <div class="card tourney-detail-hero ${isSuspended ? '' : (champ ? 'card-glow-gold' : 'card-glow-green')}" style="border-color:${isSuspended ? 'var(--red)' : (champ ? 'var(--gold)' : 'var(--green)')}; margin-bottom:12px;">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
             <div>
               <div class="eyebrow">${champ ? '🏆 TORNEO FINALIZADO' : 'CAMPEONATO OFICIAL'}</div>
@@ -4309,7 +4513,10 @@ function getTeamCrestHTML(teamName, large = false) {
       const fbStyle = `display:none; align-items:center; justify-content:center; width:${size}; height:${size}; border-radius:50%; background:var(--panel2); border:1px solid var(--line); color:var(--green); font-size:${large ? '11px' : '10px'}; font-weight:900; flex-shrink:0; text-transform:uppercase;`;
 
       if (clean.includes('malajunta')) {
-        return `<img src="logo_malajunta_transparente.png" alt="${esc(teamName)}" loading="lazy" decoding="async" style="${imgStyle}">`;
+        return `
+          <img src="logo_malajunta_transparente.png" alt="${esc(teamName)}" loading="lazy" decoding="async" style="${imgStyle}" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';">
+          <span style="${fbStyle}">MJ</span>
+        `;
       }
 
       const { data } = db.storage.from('escudos').getPublicUrl(`${clean}.png`);
@@ -4891,35 +5098,38 @@ ${leagues.map(l => `
         </div>`;
 
       document.getElementById('estadisticas').innerHTML = `
-        <div class="grid">
-          ${metric('Goles A Favor', gf)}
-          ${metric('Goles En Contra', ga)}
-          ${metric('Dif. Gol', gf - ga)}
-          ${metric('Puntos', (wins * 3) + draws)}
+        <div class="stats-heading">
+          <div><span class="stats-eyebrow">MALAJUNTA FC · NÚMEROS DEL EQUIPO</span><h2>Estadísticas</h2><p>Los números hablan dentro y fuera de la cancha.</p></div>
+          <span class="stats-season-mark">MJ<span>FC</span></span>
+        </div>
+        <div class="grid stats-metrics">
+          ${metric('⚽ Goles a favor', gf)}
+          ${metric('🧤 Goles en contra', ga)}
+          ${metric('📈 Diferencia', gf - ga)}
+          ${metric('🏅 Puntos', (wins * 3) + draws)}
         </div>
 
         ${(topScorer || topAssister) ? `
-          <div class="section podium-grid">
-            <div class="podium-card card-glow-gold">
-              <div class="podium-role">👑 EL GOLEADOR DEL CLUB</div>
-              <div class="podium-name">${topScorer ? esc(topScorer.name) : '-'}</div>
-              <div class="podium-stat">${topScorer ? topScorer.count : 0} <small style="font-size:13px; color:var(--muted);">GOLES</small></div>
-            </div>
-            <div class="podium-card card-glow-gold">
-              <div class="podium-role">🎯 MÁXIMO ASISTIDOR</div>
-              <div class="podium-name">${topAssister ? esc(topAssister.name) : '-'}</div>
-              <div class="podium-stat">${topAssister ? topAssister.count : 0} <small style="font-size:13px; color:var(--muted);">ASIST.</small></div>
+          <div class="section stats-leaders">
+            <div class="stats-section-title"><span>DESTACADOS</span><h2>Los que hacen la diferencia</h2></div>
+            <div class="podium-grid">
+              <div class="podium-card stats-leader-card stats-top-scorer">
+                <div class="podium-role">👑 GOLEADOR DEL CLUB</div>
+                <div class="podium-name">${topScorer ? esc(topScorer.name) : '-'}</div>
+                <div class="podium-stat">${topScorer ? topScorer.count : 0} <small>GOLES</small></div>
+              </div>
+              <div class="podium-card stats-leader-card stats-top-assister">
+                <div class="podium-role">🎯 MÁXIMO ASISTIDOR</div>
+                <div class="podium-name">${topAssister ? esc(topAssister.name) : '-'}</div>
+                <div class="podium-stat">${topAssister ? topAssister.count : 0} <small>ASIST.</small></div>
+              </div>
             </div>
           </div>
         ` : ''}
 
-        <div class="section card">
-          <h2>📊 Rendimiento Torneo (${played.length} partidos)</h2>
-          <div style="font-size:11px; color:var(--muted); display:flex; justify-content:space-between;">
-            <span>🟢 ${wins}V</span>
-            <span>🟡 ${draws}E</span>
-            <span>🔴 ${losses}D</span>
-          </div>
+        <div class="section card stats-performance">
+          <div class="stats-section-title"><span>RESULTADOS</span><h2>📊 Rendimiento general</h2><p>${played.length} partidos disputados</p></div>
+          <div class="stats-record"><span class="record-win">${wins}<small>VICTORIAS</small></span><span class="record-draw">${draws}<small>EMPATES</small></span><span class="record-loss">${losses}<small>DERROTAS</small></span></div>
           <div class="perf-bar-wrap">
             <div class="perf-win" style="width: ${(wins/totalPlayed)*100}%"></div>
             <div class="perf-draw" style="width: ${(draws/totalPlayed)*100}%"></div>
@@ -4927,9 +5137,9 @@ ${leagues.map(l => `
           </div>
         </div>
 
-        <div class="section card card-glow-gold" style="border-color: rgba(255, 209, 102, 0.35);">
-          <h2>🏅 Estadísticas de Copa (Independientes)</h2>
-          <div class="grid" style="margin-bottom:8px;">
+        <div class="section card stats-cup">
+          <div class="stats-section-title"><span>COMPETENCIA</span><h2>🏆 Estadísticas de Copa</h2><p>Registro independiente de los partidos de copa</p></div>
+          <div class="grid stats-cup-metrics">
             ${metric('PJ Copa', cupPlayed.length)}
             ${metric('V / E / D', `${cupWins}-${cupDraws}-${cupLosses}`)}
             ${metric('GF / GC Copa', `${cupGf}/${cupGa}`)}
@@ -4937,9 +5147,11 @@ ${leagues.map(l => `
           </div>
         </div>
 
-        <div class="section card"><h2>🏆 Goleadores</h2>${ranking('goal')}</div>
-   <div class="section card"><h2>🎯 Asistidores</h2>${ranking('assist')}</div>
-   <div class="section card" style="border-color: rgba(255, 209, 102, 0.35);"><h2>🍺 Capitanes del Tercer Tiempo</h2>${beerRanking()}</div>`;
+        <div class="stats-rankings">
+          <div class="section card"><div class="stats-section-title"><span>RANKING INDIVIDUAL</span><h2>⚽ Goleadores</h2></div>${ranking('goal')}</div>
+          <div class="section card"><div class="stats-section-title"><span>RANKING INDIVIDUAL</span><h2>🎯 Asistidores</h2></div>${ranking('assist')}</div>
+        </div>
+        <div class="section card stats-third-time"><div class="stats-section-title"><span>PREMIOS NO OFICIALES</span><h2>🍺 Capitanes del tercer tiempo</h2></div>${beerRanking()}</div>`;
 
       populateMatchSelect();
       renderAdminLists();
