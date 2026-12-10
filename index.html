@@ -2082,6 +2082,52 @@ body:not(.is-dt-admin) .flyer-admin-only {
   #main-nav.tabs button, #main-nav.tabs.admin-active button { font-size: 7px !important; min-height: 41px !important; }
   #main-nav.tabs button span svg { width: 14px !important; height: 14px !important; }
 }
+
+
+/* Fixture mobile: tarjetas legibles en lugar de tabla comprimida */
+.matches-mobile-list { display:none; }
+.match-count-badge { margin-left:4px; font-size:9px; padding:2px 6px; background:rgba(166,230,91,.15); color:var(--green); border:1px solid var(--line); }
+.match-cup-badge { margin-left:4px; font-size:9px; padding:2px 6px; background:rgba(255,209,102,.14); color:var(--gold); border:1px solid rgba(255,209,102,.35); }
+.match-tournament-tag { display:inline-block; color:var(--gold); font-size:10px; font-weight:800; margin-left:5px; }
+.match-actions { display:flex; gap:5px; align-items:center; justify-content:flex-end; }
+.match-action { display:inline-flex; align-items:center; justify-content:center; gap:4px; min-height:32px; padding:5px 8px; border-radius:8px; cursor:pointer; font-size:11px; font-weight:800; border:1px solid var(--line); background:var(--panel2); color:var(--green); }
+.match-action span { display:inline; }
+.match-action-ig { background:rgba(225,48,108,.13); color:#ff8ab5; border-color:rgba(225,48,108,.4); }
+.match-action-tourney { color:var(--gold); border-color:rgba(255,209,102,.45); }
+.match-action-edit { color:var(--white); }
+.match-action-delete { color:var(--red); border-color:var(--red); background:rgba(255,82,82,.12); }
+@media(max-width:767px) {
+  .matches-desktop-table { display:none !important; }
+  .matches-mobile-list { display:flex; flex-direction:column; gap:11px; }
+  .match-mobile-card { padding:14px; border-radius:14px; background:linear-gradient(145deg,rgba(24,34,27,.98),rgba(13,20,15,.98)); border:1px solid rgba(166,230,91,.19); box-shadow:0 5px 16px rgba(0,0,0,.16); }
+  .match-mobile-card.is-played { border-left:3px solid rgba(166,230,91,.8); }
+  .match-mobile-top { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:13px; }
+  .match-mobile-date { color:var(--muted); font:700 11px 'JetBrains Mono',monospace; letter-spacing:.1px; }
+  .match-mobile-status { font-size:10px; font-weight:900; letter-spacing:.7px; padding:5px 9px; border-radius:7px; white-space:nowrap; }
+  .match-mobile-status.status-win { color:#9ee85b; background:rgba(166,230,91,.12); border:1px solid rgba(166,230,91,.35); }
+  .match-mobile-status.status-loss { color:#ff7777; background:rgba(255,82,82,.1); border:1px solid rgba(255,82,82,.35); }
+  .match-mobile-status.status-draw { color:#ffd166; background:rgba(255,209,102,.1); border:1px solid rgba(255,209,102,.35); }
+  .match-mobile-status.status-pending { color:var(--muted); background:rgba(255,255,255,.04); border:1px solid var(--line); }
+  .match-mobile-main { display:flex; align-items:center; justify-content:space-between; gap:10px; min-width:0; }
+  .match-mobile-opponent { display:flex; align-items:center; gap:10px; min-width:0; }
+  .match-mobile-opponent img { width:38px !important; height:38px !important; object-fit:contain; flex:0 0 38px; }
+  .match-mobile-opponent b { display:block; color:var(--white); font:800 19px/1.05 'Barlow Condensed',sans-serif; letter-spacing:.45px; overflow-wrap:anywhere; }
+  .match-mobile-tags { display:flex; align-items:center; flex-wrap:wrap; gap:4px; margin-top:5px; }
+  .match-mobile-tags .pill { margin:0 !important; }
+  .match-mobile-score { color:var(--white); font:800 30px/1 'Barlow Condensed',sans-serif; white-space:nowrap; letter-spacing:1px; }
+  .match-mobile-score i { color:var(--green); font-style:normal; padding:0 2px; }
+  .match-mobile-pending { color:var(--green); background:rgba(166,230,91,.1); border:1px solid rgba(166,230,91,.25); border-radius:8px; padding:7px 9px; font-size:9px; font-weight:900; letter-spacing:.8px; white-space:nowrap; }
+  .match-mobile-actions { display:flex; flex-wrap:wrap; gap:7px; margin-top:13px; padding-top:11px; border-top:1px solid rgba(166,230,91,.12); }
+  .match-mobile-actions .match-action { flex:1 1 auto; min-width:0; min-height:38px; padding:7px 9px; font-size:12px; }
+  .match-mobile-actions .match-action span { display:inline; }
+}
+@media(max-width:380px) {
+  .match-mobile-card { padding:12px; }
+  .match-mobile-opponent b { font-size:17px; }
+  .match-mobile-score { font-size:26px; }
+  .match-mobile-actions .match-action { font-size:10px; padding:6px 7px; }
+}
+
 </style>
 </head>
 <body>
@@ -2099,7 +2145,7 @@ body:not(.is-dt-admin) .flyer-admin-only {
     <section class="hero hero-mala">
       <div class="hero-copy">
         <div class="eyebrow">FÚTBOL · AMISTAD · IDENTIDAD</div>
-        <div class="hero-display">MALAJUNTA <span>FC</span></div>
+        <div class="hero-display">MALA JUNTA <span>FC</span></div>
         <div class="hero-season">TEMPORADA ACTIVA <i></i> LINCOLN, BS. AS.</div>
         <div class="title" id="hero-quote">"Jugamos como nunca, perdimos como siempre"</div>
         <div class="hero-footnote">LA REDONDA NO SE MANCHA.</div>
@@ -4794,44 +4840,52 @@ function getTeamCrestHTML(teamName, large = false) {
     }
 
     function matchRows(arr) {
-      return arr.length ? `<div class="table-wrap"><table class="matches-table">
-        <thead><tr><th>Fecha</th><th>Rival</th><th style="text-align:center;">Res.</th><th style="text-align:right;"></th></tr></thead>
-        <tbody>${arr.map(m => {
-          const h2h = getHeadToHead(m.opponent);
-          const totalEnfrentamientos = h2h.total;
-          const countBadge = (!m.isTournament && totalEnfrentamientos > 0)
-            ? `<span class="pill" style="margin-left:4px; font-size:9px; padding:1px 5px; background:rgba(166,230,91,0.15); color:var(--green); border:1px solid var(--line);" title="Enfrentamientos jugados">x${totalEnfrentamientos}</span>`
-            : '';
+      if (!arr.length) return '<div class="empty">No hay partidos cargados.</div>';
 
-          const cupBadge = m.isCup
-            ? ` <span class="pill" style="margin-left:4px; font-size:9px; padding:1px 5px; background:rgba(255,209,102,0.14); color:var(--gold); border:1px solid rgba(255,209,102,0.35);">COPA</span>`
-            : '';
+      const rows = arr.map(m => {
+        const h2h = getHeadToHead(m.opponent);
+        const totalEnfrentamientos = h2h.total;
+        const countBadge = (!m.isTournament && totalEnfrentamientos > 0)
+          ? `<span class="pill match-count-badge" title="Enfrentamientos jugados">x${totalEnfrentamientos}</span>` : '';
+        const cupBadge = m.isCup
+          ? `<span class="pill match-cup-badge">COPA</span>` : '';
+        const tournamentTag = m.isTournament
+          ? `<span class="match-tournament-tag">${esc(m.venue || 'TORNEO')}</span>` : '';
+        const badge = getMatchBadge(m.goals_for, m.goals_against, m.status);
+        const mobileStatus = m.status !== 'Jugado' ? 'PROGRAMADO' : (Number(m.goals_for) > Number(m.goals_against) ? 'GANADO' : (Number(m.goals_for) < Number(m.goals_against) ? 'PERDIDO' : 'EMPATE'));
+        const mobileStatusClass = mobileStatus === 'GANADO' ? 'status-win' : (mobileStatus === 'PERDIDO' ? 'status-loss' : (mobileStatus === 'EMPATE' ? 'status-draw' : 'status-pending'));
+        const crest = getTeamCrestHTML(m.opponent);
+        const flyerButton = (isLoggedAdmin && m.status === 'Jugado')
+          ? `<button class="match-action match-action-ig flyer-admin-only" onclick="openPostMatchStoryModal('${m.id}')" title="Placa Resultado IG">📲 <span>Flyer</span></button>` : '';
+        const detailButton = m.isTournament
+          ? `<button class="match-action match-action-tourney" onclick="openTournament('${m.tournament_id}')">🏆 <span>Torneo</span></button>`
+          : `<button class="match-action match-action-goals" onclick="viewMatchDetail('${m.id}')">🔎 <span>Goles</span></button>`;
+        const adminButtons = (!m.isTournament && isLoggedAdmin) ? `
+          <button class="match-action match-action-edit" onclick="editMatch('${m.id}', '${esc(m.opponent).replace(/'/g, "\\'")}', '${m.match_date || ''}', '${esc(m.venue || '').replace(/'/g, "\\'")}')">✏️ <span>Editar</span></button>
+          <button class="match-action match-action-delete" onclick="deleteMatch('${m.id}')">🗑️ <span>Eliminar</span></button>` : '';
 
-          const tourneyTag = m.isTournament 
-            ? `<br><small style="color:var(--gold); font-size:10px;">${esc(m.venue)}</small>` 
-            : '';
-
-          return `
-          <tr>
+        return {
+          desktop: `<tr>
             <td>${date(m.match_date)}</td>
-           <td><div class="team-with-crest">${getTeamCrestHTML(m.opponent)}<div><b>${esc(m.opponent || 'Rival')}</b>${countBadge}${cupBadge}${tourneyTag}</div></div></td>
-            <td>${getMatchBadge(m.goals_for, m.goals_against, m.status)}</td>
-            <td>
-              <div style="display:flex; gap:4px; align-items:center;">
-                ${(isLoggedAdmin && m.status === 'Jugado') ? `<button class="flyer-admin-only" onclick="openPostMatchStoryModal('${m.id}')" title="Placa Resultado IG" style="background:rgba(225,48,108,0.16); color:#ff8ab5; border:1px solid rgba(225,48,108,0.45); padding:4px 7px; border-radius:6px; cursor:pointer; font-size:11px; font-weight:bold;">📲</button>` : ''}
-                ${m.isTournament 
-                  ? `<button onclick="openTournament('${m.tournament_id}')" style="background:var(--panel2); color:var(--gold); border:1px solid var(--gold); padding:4px 8px; border-radius:6px; cursor:pointer; font-size:11px; font-weight:bold;">🏆 Torneo</button>`
-                  : `<button onclick="viewMatchDetail('${m.id}')" style="background:var(--panel2); color:var(--green); border:1px solid var(--line); padding:4px 8px; border-radius:6px; cursor:pointer; font-size:11px; font-weight:bold;">🔍 Goles</button>`
-                }
-                ${(!m.isTournament && isLoggedAdmin) ? `
-                  <button onclick="editMatch('${m.id}', '${esc(m.opponent).replace(/'/g, "\\'")}', '${m.match_date || ''}', '${esc(m.venue || '').replace(/'/g, "\\'")}')" style="background:var(--panel); color:var(--white); border:1px solid var(--line); padding:4px 7px; border-radius:6px; cursor:pointer; font-size:11px;">✏️</button>
-                  <button onclick="deleteMatch('${m.id}')" style="background:rgba(255,82,82,0.15); color:var(--red); border:1px solid var(--red); padding:4px 7px; border-radius:6px; cursor:pointer; font-size:11px;">🗑️</button>
-                ` : ''}
-              </div>
-            </td>
-          </tr>`;
-        }).join('')}
-        </tbody></table></div>` : '<div class="empty">No hay partidos cargados.</div>';
+            <td><div class="team-with-crest">${crest}<div><b>${esc(m.opponent || 'Rival')}</b>${countBadge}${cupBadge}${tournamentTag}</div></div></td>
+            <td>${badge}</td>
+            <td><div class="match-actions">${flyerButton}${detailButton}${adminButtons}</div></td>
+          </tr>`,
+          mobile: `<article class="match-mobile-card ${m.status === 'Jugado' ? 'is-played' : ''}">
+            <div class="match-mobile-top"><span class="match-mobile-date">📅 ${date(m.match_date)}</span><span class="match-mobile-status ${mobileStatusClass}">${mobileStatus}</span></div>
+            <div class="match-mobile-main">
+              <div class="match-mobile-opponent">${crest}<div><b>${esc(m.opponent || 'Rival')}</b><div class="match-mobile-tags">${countBadge}${cupBadge}${tournamentTag}</div></div></div>
+              ${m.status === 'Jugado' ? `<div class="match-mobile-score">${Number(m.goals_for)} <i>–</i> ${Number(m.goals_against)}</div>` : `<div class="match-mobile-pending">PROGRAMADO</div>`}
+            </div>
+            <div class="match-mobile-actions">${flyerButton}${detailButton}${adminButtons}</div>
+          </article>`
+        };
+      });
+
+      return `<div class="table-wrap matches-desktop-table"><table class="matches-table">
+        <thead><tr><th>Fecha</th><th>Rival</th><th style="text-align:center;">Res.</th><th style="text-align:right;"></th></tr></thead>
+        <tbody>${rows.map(r => r.desktop).join('')}</tbody></table></div>
+        <div class="matches-mobile-list">${rows.map(r => r.mobile).join('')}</div>`;
     }
 
     function keeperStats(p) {
@@ -7462,7 +7516,7 @@ ctx.fillText('DÍA DE PARTIDO', W / 2, safeTop + 196);
         ? `\n📊 *Historial previo:* ${h2h.wins}G · ${h2h.draws}E · ${h2h.losses}P` 
         : '';
 
-      const text = `⚽ *MALAJUNTA FC - PRÓXIMO PARTIDO* ⚽\n\n` +
+      const text = `⚽ *MALA JUNTA FC - PRÓXIMO PARTIDO* ⚽\n\n` +
                    `🆚 *Rival:* ${m.opponent}\n` +
                    `📅 *Fecha:* ${date(m.match_date)}\n` +
                    `🏟️ *Cancha:* ${m.venue || 'A confirmar'}${h2hText}\n\n` +
