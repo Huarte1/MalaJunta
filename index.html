@@ -1931,6 +1931,68 @@ body:not(.is-dt-admin) .flyer-admin-only {
 .stats-third-time{border-color:rgba(255,209,102,.22)!important;}
 @media(max-width:650px){.stats-heading{padding:19px 17px}.stats-season-mark{font-size:32px}.stats-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.stats-rankings{grid-template-columns:1fr}.stats-leader-card{padding:14px}.stats-record>span{font-size:19px}}
 
+
+
+/* AJUSTES FINOS PARA CELULARES */
+@media (max-width: 767px) {
+  .wrap { width: 100% !important; max-width: 100% !important; }
+  header { display:flex !important; align-items:center !important; justify-content:space-between !important; min-width:0 !important; }
+  header .brand-wrap, header .brand-area, header .brand-block { min-width:0 !important; }
+  header .brand { font-size:clamp(18px, 5vw, 23px) !important; white-space:nowrap !important; }
+  header .sub { white-space:nowrap !important; }
+
+  /* Navegación deslizable: evita que las pestañas queden apretadas */
+  .tabs {
+    display:flex !important;
+    flex-wrap:nowrap !important;
+    overflow-x:auto !important;
+    overflow-y:hidden !important;
+    gap:6px !important;
+    scrollbar-width:none;
+    -webkit-overflow-scrolling:touch;
+    scroll-snap-type:x proximity;
+  }
+  .tabs::-webkit-scrollbar { display:none; }
+  .tabs button {
+    flex:0 0 auto !important;
+    min-width:105px !important;
+    min-height:42px !important;
+    scroll-snap-align:start;
+    white-space:nowrap !important;
+    font-size:10px !important;
+  }
+
+  /* Próximo compromiso */
+  #resumen .matchday-board { display:flex !important; align-items:center !important; justify-content:center !important; }
+  #resumen .matchday-teams { min-width:0 !important; width:100% !important; justify-content:space-around !important; }
+  #resumen .matchday-team { min-width:0 !important; flex:1 1 0 !important; }
+  #resumen .matchday-team img { max-width:54px !important; max-height:54px !important; object-fit:contain !important; }
+  #resumen .matchday-team-name { overflow-wrap:anywhere !important; text-align:center !important; }
+
+  /* Tablas anchas: scroll horizontal en vez de romper el diseño */
+  .table-wrap, .table-responsive, .matches-table-wrap, .standings-wrap {
+    max-width:100% !important;
+    overflow-x:auto !important;
+    -webkit-overflow-scrolling:touch;
+  }
+  table { max-width:100%; }
+  .section.card, .card { min-width:0; }
+  img { max-width:100%; }
+}
+@media (max-width: 420px) {
+  .wrap { padding-left:9px !important; padding-right:9px !important; }
+  header { gap:6px !important; padding-left:9px !important; padding-right:9px !important; }
+  .brand-logo { width:39px !important; height:39px !important; }
+  .brand { font-size:18px !important; }
+  .sub { font-size:7px !important; letter-spacing:1px !important; }
+  .hero.hero-mala { min-height:245px !important; padding:25px 15px !important; }
+  .hero-display { font-size:clamp(39px, 11vw, 48px) !important; }
+  #resumen > .grid:first-child { gap:4px !important; }
+  #resumen > .grid:first-child > .card { padding-left:2px !important; padding-right:2px !important; }
+  #resumen > .grid:first-child > .card > .muted { font-size:7px !important; }
+  #resumen > .grid:first-child .metric { font-size:19px !important; }
+}
+
 </style>
 </head>
 <body>
