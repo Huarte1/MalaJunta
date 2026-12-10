@@ -2133,10 +2133,14 @@ body:not(.is-dt-admin) .flyer-admin-only {
 @media(max-width:767px) {
   .matches-mobile-list { gap:7px !important; }
   .match-mobile-simple {
-    display:flex; align-items:center; justify-content:space-between; gap:14px;
-    min-height:58px; padding:11px 14px; border-radius:11px;
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    min-height:66px; padding:10px 13px; border-radius:11px;
     background:rgba(20,30,23,.92); border:1px solid rgba(166,230,91,.16);
   }
+  .match-mobile-simple-info { min-width:0; display:flex; flex-direction:column; gap:5px; }
+  .match-mobile-simple-date { color:var(--muted); font:700 10px/1 'Barlow',sans-serif; letter-spacing:.7px; }
+  .match-mobile-simple-team { min-width:0; display:flex; align-items:center; gap:9px; }
+  .match-mobile-simple-team img, .match-mobile-simple-team span[style] { width:30px !important; height:30px !important; max-width:30px !important; max-height:30px !important; }
   .match-mobile-simple-rival {
     min-width:0; color:var(--white); font:800 18px/1.1 'Barlow Condensed',sans-serif;
     letter-spacing:.35px; overflow-wrap:anywhere;
@@ -4898,7 +4902,10 @@ function getTeamCrestHTML(teamName, large = false) {
             <td><div class="match-actions">${flyerButton}${detailButton}${adminButtons}</div></td>
           </tr>`,
           mobile: `<article class="match-mobile-simple">
-            <span class="match-mobile-simple-rival">${esc(m.opponent || 'Rival')}</span>
+            <div class="match-mobile-simple-info">
+              <span class="match-mobile-simple-date">${date(m.match_date)}</span>
+              <div class="match-mobile-simple-team">${crest}<span class="match-mobile-simple-rival">${esc(m.opponent || 'Rival')}</span></div>
+            </div>
             ${m.status === 'Jugado'
               ? `<span class="match-mobile-simple-score ${Number(m.goals_for) > Number(m.goals_against) ? 'win' : (Number(m.goals_for) < Number(m.goals_against) ? 'loss' : 'draw')}">${Number(m.goals_for)} – ${Number(m.goals_against)}</span>`
               : `<span class="match-mobile-simple-pending">VS</span>`}
