@@ -16,6 +16,17 @@
   <noscript><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=JetBrains+Mono:wght@500;700&family=Manrope:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
+    /* Fondo continuo en iPhone: evita que la zona segura superior quede blanca */
+    html {
+      min-height: 100%;
+      background: #070a08 !important;
+      color-scheme: dark;
+    }
+    body {
+      min-height: 100vh;
+      min-height: 100svh;
+      background-color: #070a08 !important;
+    }
     :root {
       --bg: #080b09;
       --panel: #111713;
@@ -1932,6 +1943,12 @@ body:not(.is-dt-admin) .flyer-admin-only {
 @media(max-width:650px){.stats-heading{padding:19px 17px}.stats-season-mark{font-size:32px}.stats-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.stats-rankings{grid-template-columns:1fr}.stats-leader-card{padding:14px}.stats-record>span{font-size:19px}}
 
 
+
+/* Continuidad del fondo en la zona superior de iOS */
+@supports (-webkit-touch-callout: none) {
+  html, body { background-color: #070a08 !important; }
+  body { min-height: -webkit-fill-available; }
+}
 
 /* AJUSTES FINOS PARA CELULARES */
 @media (max-width: 767px) {
