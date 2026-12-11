@@ -2308,6 +2308,43 @@ body:not(.is-dt-admin) .flyer-admin-only {
   .next-match-vs { width:32px !important;height:32px !important;font-size:12px !important; }
 }
 
+
+
+/* Edición completa de partidos desde escritorio y celular */
+.match-mobile-item { display:flex; flex-direction:column; gap:4px; }
+.match-mobile-admin { display:flex; justify-content:flex-end; }
+.match-mobile-edit-btn {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  min-height:30px; padding:5px 10px; border-radius:8px;
+  border:1px solid rgba(166,230,91,.24); background:rgba(166,230,91,.08);
+  color:var(--green); font-size:10px; font-weight:800; cursor:pointer;
+}
+.match-edit-backdrop { z-index:3200; justify-content:center; padding:16px; }
+.match-edit-panel {
+  width:min(100%,480px); max-height:min(88dvh,760px); overflow-y:auto;
+  padding:20px; border-radius:18px; border:1px solid rgba(166,230,91,.28);
+  background:linear-gradient(155deg,#17231a,#0d130f 72%);
+  box-shadow:0 24px 70px rgba(0,0,0,.58); color:var(--white);
+}
+.match-edit-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:18px; }
+.match-edit-heading h2 { margin:5px 0 4px; font:800 26px/1 'Barlow Condensed',sans-serif; }
+.match-edit-heading p { margin:0; color:var(--muted); font-size:11px; }
+.match-edit-close { width:32px; height:32px; flex:0 0 32px; border:1px solid var(--line); border-radius:9px; background:var(--panel2); color:var(--white); font-size:22px; cursor:pointer; }
+.match-edit-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; }
+.match-edit-field { display:flex; flex-direction:column; gap:5px; min-width:0; color:#c5d0c7; font-size:11px; font-weight:800; }
+.match-edit-field .input-field { margin:0; min-width:0; }
+.match-edit-full { grid-column:1/-1; }
+.match-edit-score-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; }
+.match-edit-note { margin-top:13px; padding:10px 11px; border:1px solid rgba(255,209,102,.25); border-radius:10px; background:rgba(255,209,102,.07); color:#e9d69e; font-size:10px; line-height:1.45; }
+.match-edit-actions { display:flex; gap:9px; margin-top:18px; }
+.match-edit-actions button { flex:1; min-height:42px; border-radius:10px; font-size:12px; font-weight:900; cursor:pointer; }
+.match-edit-cancel { border:1px solid var(--line); background:var(--panel2); color:var(--white); }
+.match-edit-save { border:0; background:linear-gradient(135deg,#b6f273,#91d64b); color:#10170c; }
+.match-edit-save:disabled { opacity:.65; cursor:wait; }
+@media(max-width:420px) {
+  .match-edit-panel { padding:16px; }
+  .match-edit-fields { gap:9px; }
+}
 </style>
 </head>
 <body>
@@ -2657,6 +2694,7 @@ body:not(.is-dt-admin) .flyer-admin-only {
     let isLoggedAdmin = false;
     let currentMatchIdForView = null;
     let currentPosFilter = 'ALL';
+    let editingMatchId = null;
 
   const frasesMalaJunta = [
       '"Perdido en el limbo que me va a sacar de las malas"',
@@ -5041,7 +5079,7 @@ function getTeamCrestHTML(teamName, large = false) {
           ? `<button class="match-action match-action-tourney" onclick="openTournament('${m.tournament_id}')">🏆 <span>Torneo</span></button>`
           : `<button class="match-action match-action-goals" onclick="viewMatchDetail('${m.id}')">🔎 <span>Goles</span></button>`;
         const adminButtons = (!m.isTournament && isLoggedAdmin) ? `
-          <button class="match-action match-action-edit" onclick="editMatch('${m.id}', '${esc(m.opponent).replace(/'/g, "\\'")}', '${m.match_date || ''}', '${esc(m.venue || '').replace(/'/g, "\\'")}')">✏️ <span>Editar</span></button>
+          <button class="match-action match-action-edit" onclick="editMatch('${m.id}')">✏️ <span>Editar</span></button>
           <button class="match-action match-action-delete" onclick="deleteMatch('${m.id}')">🗑️ <span>Eliminar</span></button>` : '';
 
         // En celular, tocar un partido finalizado abre el detalle de goleadores.
@@ -5057,15 +5095,18 @@ function getTeamCrestHTML(teamName, large = false) {
             <td>${badge}</td>
             <td><div class="match-actions">${flyerButton}${detailButton}${adminButtons}</div></td>
           </tr>`,
-          mobile: `<article class="match-mobile-simple${mobileDetailClass}" ${mobileDetailAction}>
-            <div class="match-mobile-simple-info">
-              <span class="match-mobile-simple-date">${date(m.match_date)}</span>
-              <div class="match-mobile-simple-team">${crest}<span class="match-mobile-simple-rival">${esc(m.opponent || 'Rival')}</span></div>
-            </div>
-            ${m.status === 'Jugado'
-              ? `<span class="match-mobile-simple-score ${Number(m.goals_for) > Number(m.goals_against) ? 'win' : (Number(m.goals_for) < Number(m.goals_against) ? 'loss' : 'draw')}">${Number(m.goals_for)} – ${Number(m.goals_against)}</span>`
-              : `<span class="match-mobile-simple-pending">VS</span>`}
-          </article>`
+          mobile: `<div class="match-mobile-item">
+            <article class="match-mobile-simple${mobileDetailClass}" ${mobileDetailAction}>
+              <div class="match-mobile-simple-info">
+                <span class="match-mobile-simple-date">${date(m.match_date)}</span>
+                <div class="match-mobile-simple-team">${crest}<span class="match-mobile-simple-rival">${esc(m.opponent || 'Rival')}</span></div>
+              </div>
+              ${m.status === 'Jugado'
+                ? `<span class="match-mobile-simple-score ${Number(m.goals_for) > Number(m.goals_against) ? 'win' : (Number(m.goals_for) < Number(m.goals_against) ? 'loss' : 'draw')}">${Number(m.goals_for)} – ${Number(m.goals_against)}</span>`
+                : `<span class="match-mobile-simple-pending">VS</span>`}
+            </article>
+            ${(!m.isTournament && isLoggedAdmin) ? `<div class="match-mobile-admin"><button type="button" class="match-mobile-edit-btn" onclick="editMatch('${m.id}')">✏️ Editar partido</button></div>` : ''}
+          </div>`
         };
       });
 
@@ -7928,22 +7969,134 @@ ctx.fillText('DÍA DE PARTIDO', W / 2, safeTop + 196);
       await load();
     }
 
-    async function editMatch(id, currentOpponent, currentDate, currentVenue) {
-      if (!isLoggedAdmin) return;
-      const newOpponent = prompt('Nombre del rival:', currentOpponent);
-      if (newOpponent === null) return;
-      const newDate = prompt('Fecha (AAAA-MM-DD):', currentDate);
-      if (newDate === null) return;
-      const newVenue = prompt('Cancha / Sede:', currentVenue);
-      if (newVenue === null) return;
-      if (!newOpponent.trim()) return alert('El nombre del rival no puede quedar vacío.');
+    function editMatch(id) {
+      if (!isLoggedAdmin) return alert('Iniciá sesión como DT para editar partidos.');
+      const match = matches.find(item => String(item.id) === String(id));
+      if (!match) return alert('No se encontró el partido.');
+
+      editingMatchId = String(id);
+      document.getElementById('match-edit-modal')?.remove();
+
+      const registeredGoals = goals.filter(goal => String(goal.match_id) === String(id)).length;
+      const modal = document.createElement('div');
+      modal.id = 'match-edit-modal';
+      modal.className = 'story-modal-backdrop match-edit-backdrop';
+      modal.innerHTML = `
+        <section class="match-edit-panel" role="dialog" aria-modal="true" aria-labelledby="match-edit-title">
+          <div class="match-edit-heading">
+            <div>
+              <div class="eyebrow">ADMINISTRACIÓN · MALA JUNTA</div>
+              <h2 id="match-edit-title">✏️ Editar partido</h2>
+              <p>Modificá los datos del encuentro y guardá los cambios.</p>
+            </div>
+            <button type="button" class="match-edit-close" onclick="closeEditMatchModal()" aria-label="Cerrar">×</button>
+          </div>
+
+          <div class="match-edit-fields">
+            <label class="match-edit-field match-edit-full">Rival
+              <input id="edit-match-opponent" class="input-field" type="text" maxlength="80" value="${esc(match.opponent || '')}" placeholder="Nombre del rival">
+            </label>
+            <label class="match-edit-field">Fecha
+              <input id="edit-match-date" class="input-field" type="date" value="${esc(match.match_date || '')}">
+            </label>
+            <label class="match-edit-field">Horario
+              <input id="edit-match-time" class="input-field" type="text" maxlength="30" value="${esc(match.match_time || '')}" placeholder="Ej. 16:30 hs">
+            </label>
+            <label class="match-edit-field match-edit-full">Cancha / sede
+              <input id="edit-match-venue" class="input-field" type="text" maxlength="100" value="${esc(match.venue || '')}" placeholder="Cancha o predio">
+            </label>
+            <label class="match-edit-field match-edit-full">Estado del partido
+              <select id="edit-match-status" class="input-field">
+                <option value="Programado" ${match.status === 'Programado' ? 'selected' : ''}>Programado</option>
+                <option value="Jugado" ${match.status === 'Jugado' ? 'selected' : ''}>Jugado</option>
+              </select>
+            </label>
+            <div id="edit-match-score-fields" class="match-edit-score-grid ${match.status === 'Jugado' ? '' : 'hide'} match-edit-full">
+              <label class="match-edit-field">Goles MalaJunta
+                <input id="edit-match-gf" class="input-field" type="number" inputmode="numeric" min="0" max="99" step="1" value="${match.goals_for ?? ''}" placeholder="0">
+              </label>
+              <label class="match-edit-field">Goles rival
+                <input id="edit-match-ga" class="input-field" type="number" inputmode="numeric" min="0" max="99" step="1" value="${match.goals_against ?? ''}" placeholder="0">
+              </label>
+            </div>
+          </div>
+
+          ${registeredGoals ? `<div class="match-edit-note">⚽ Este partido tiene <b>${registeredGoals}</b> goleador${registeredGoals === 1 ? '' : 'es'} registrado${registeredGoals === 1 ? '' : 's'}. Si cambiás el resultado, revisá también la lista de goles.</div>` : ''}
+          <div class="match-edit-actions">
+            <button type="button" class="match-edit-cancel" onclick="closeEditMatchModal()">Cancelar</button>
+            <button type="button" class="match-edit-save" onclick="saveMatchEdits()">💾 Guardar cambios</button>
+          </div>
+        </section>`;
+
+      modal.addEventListener('click', event => {
+        if (event.target === modal) closeEditMatchModal();
+      });
+      document.body.appendChild(modal);
+      document.getElementById('edit-match-status').addEventListener('change', event => {
+        const scoreFields = document.getElementById('edit-match-score-fields');
+        const shouldShow = event.target.value === 'Jugado';
+        scoreFields.classList.toggle('hide', !shouldShow);
+        document.getElementById('edit-match-gf').required = shouldShow;
+        document.getElementById('edit-match-ga').required = shouldShow;
+      });
+      document.getElementById('edit-match-opponent')?.focus();
+    }
+
+    function closeEditMatchModal() {
+      document.getElementById('match-edit-modal')?.remove();
+      editingMatchId = null;
+    }
+
+    async function saveMatchEdits() {
+      if (!isLoggedAdmin || !editingMatchId) return alert('Iniciá sesión como DT.');
+      const opponent = document.getElementById('edit-match-opponent').value.trim();
+      const matchDate = document.getElementById('edit-match-date').value || null;
+      const matchTime = document.getElementById('edit-match-time').value.trim() || null;
+      const venue = document.getElementById('edit-match-venue').value.trim() || 'A confirmar';
+      const status = document.getElementById('edit-match-status').value;
+      const gfText = document.getElementById('edit-match-gf').value;
+      const gaText = document.getElementById('edit-match-ga').value;
+
+      if (!opponent) return alert('El nombre del rival no puede quedar vacío.');
+      if (status === 'Jugado' && (gfText === '' || gaText === '')) return alert('Completá los goles de ambos equipos.');
+
+      const gf = status === 'Jugado' ? Number(gfText) : null;
+      const ga = status === 'Jugado' ? Number(gaText) : null;
+      if (status === 'Jugado' && (!Number.isInteger(gf) || !Number.isInteger(ga) || gf < 0 || ga < 0 || gf > 99 || ga > 99)) {
+        return alert('Los goles deben ser números enteros entre 0 y 99.');
+      }
+
+      const registeredGoals = goals.filter(goal => String(goal.match_id) === String(editingMatchId)).length;
+      if (status === 'Jugado' && registeredGoals > gf) {
+        const proceed = confirm(`Hay ${registeredGoals} goleador(es) registrado(s), pero el nuevo resultado indica ${gf} gol(es) de MalaJunta. Los autores cargados no se borrarán. ¿Querés guardar igual?`);
+        if (!proceed) return;
+      }
+      if (status === 'Programado' && registeredGoals > 0) {
+        const proceed = confirm('Este partido tiene goleadores cargados. Al volverlo a Programado, esos registros no se borrarán. ¿Querés continuar?');
+        if (!proceed) return;
+      }
+
+      const saveButton = document.querySelector('#match-edit-modal .match-edit-save');
+      if (saveButton) { saveButton.disabled = true; saveButton.textContent = 'Guardando…'; }
 
       const { error } = await db.from('matches').update({
-        opponent: newOpponent.trim(), match_date: newDate.trim() || null, venue: newVenue.trim() || 'A confirmar'
-      }).eq('id', id);
-      if (error) return alert('Error al actualizar partido: ' + error.message);
+        opponent,
+        match_date: matchDate,
+        match_time: matchTime,
+        venue,
+        status,
+        goals_for: gf,
+        goals_against: ga
+      }).eq('id', editingMatchId);
+
+      if (error) {
+        if (saveButton) { saveButton.disabled = false; saveButton.textContent = '💾 Guardar cambios'; }
+        return alert('No se pudo actualizar el partido: ' + error.message);
+      }
+
+      closeEditMatchModal();
       await load();
-      alert('✏️ Partido actualizado.');
+      alert('✅ Partido actualizado correctamente.');
     }
 
     async function deleteMatch(id) {
