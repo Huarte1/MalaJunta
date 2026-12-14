@@ -2518,6 +2518,48 @@ body:not(.is-dt-admin) .flyer-admin-only {
   .next-match-detail-copy b { font-size:9px !important; }
 }
 
+
+
+/* PRÓXIMO PARTIDO: escudos libres, sin marcos ni fondos redondos */
+.next-match-crest-wrap {
+  width: 92px !important;
+  height: 92px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: 0 !important;
+}
+.next-match-crest-wrap img {
+  width: 82px !important;
+  height: 82px !important;
+  max-width: 82px !important;
+  max-height: 82px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 3px 5px rgba(0,0,0,.25)) !important;
+}
+.next-match-crest-wrap > span {
+  width: 82px !important;
+  height: 82px !important;
+  max-width: 82px !important;
+  max-height: 82px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+@media (max-width: 767px) {
+  .next-match-crest-wrap { width: 68px !important; height: 68px !important; }
+  .next-match-crest-wrap img,
+  .next-match-crest-wrap > span {
+    width: 60px !important; height: 60px !important;
+    max-width: 60px !important; max-height: 60px !important;
+  }
+}
+
 </style>
 </head>
 <body>
