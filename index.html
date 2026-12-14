@@ -2313,12 +2313,23 @@ body:not(.is-dt-admin) .flyer-admin-only {
 /* Edición completa de partidos desde escritorio y celular */
 .match-mobile-item { display:flex; flex-direction:column; gap:4px; }
 .match-mobile-admin { display:flex; justify-content:flex-end; }
-.match-mobile-edit-btn {
+.match-mobile-admin { display:flex; justify-content:flex-end; gap:7px; }
+.match-mobile-edit-btn,
+.match-mobile-delete-btn {
   display:inline-flex; align-items:center; justify-content:center; gap:6px;
-  min-height:30px; padding:5px 10px; border-radius:8px;
-  border:1px solid rgba(166,230,91,.24); background:rgba(166,230,91,.08);
-  color:var(--green); font-size:10px; font-weight:800; cursor:pointer;
+  flex:1 1 0; min-height:36px; padding:7px 10px; border-radius:9px;
+  font-size:11px; font-weight:850; cursor:pointer;
 }
+.match-mobile-edit-btn {
+  border:1px solid rgba(166,230,91,.24); background:rgba(166,230,91,.08);
+  color:var(--green);
+}
+.match-mobile-delete-btn {
+  border:1px solid rgba(255,82,82,.32); background:rgba(255,82,82,.09);
+  color:#ff7777;
+}
+.match-mobile-edit-btn:active,
+.match-mobile-delete-btn:active { transform:scale(.98); }
 .match-edit-backdrop { z-index:3200; justify-content:center; padding:16px; }
 .match-edit-panel {
   width:min(100%,480px); max-height:min(88dvh,760px); overflow-y:auto;
@@ -5105,7 +5116,7 @@ function getTeamCrestHTML(teamName, large = false) {
                 ? `<span class="match-mobile-simple-score ${Number(m.goals_for) > Number(m.goals_against) ? 'win' : (Number(m.goals_for) < Number(m.goals_against) ? 'loss' : 'draw')}">${Number(m.goals_for)} – ${Number(m.goals_against)}</span>`
                 : `<span class="match-mobile-simple-pending">VS</span>`}
             </article>
-            ${(!m.isTournament && isLoggedAdmin) ? `<div class="match-mobile-admin"><button type="button" class="match-mobile-edit-btn" onclick="editMatch('${m.id}')">✏️ Editar partido</button></div>` : ''}
+            ${(!m.isTournament && isLoggedAdmin) ? `<div class="match-mobile-admin"><button type="button" class="match-mobile-edit-btn" onclick="editMatch('${m.id}')">✏️ Editar</button><button type="button" class="match-mobile-delete-btn" onclick="deleteMatch('${m.id}')">🗑️ Eliminar</button></div>` : ''}
           </div>`
         };
       });
@@ -8100,9 +8111,46 @@ ctx.fillText('DÍA DE PARTIDO', W / 2, safeTop + 196);
     }
 
     async function deleteMatch(id) {
-      if (!confirm('¿Borrar este partido?')) return;
-      await db.from('matches').delete().eq('id', id);
+      if (!isLoggedAdmin) return alert('Iniciá sesión como DT para eliminar partidos.');
+
+      const match = matches.find(item => String(item.id) === String(id));
+      if (!match) return alert('No se encontró el partido. Actualizá la página e intentá nuevamente.');
+
+      const linkedGoals = goals.filter(goal => String(goal.match_id) === String(id));
+      const matchLabel = match.status === 'Jugado'
+        ? `${match.opponent || 'Rival'} · ${Number(match.goals_for ?? 0)}-${Number(match.goals_against ?? 0)}`
+        : `${match.opponent || 'Rival'} · programado`;
+      const goalsWarning = linkedGoals.length
+        ? `\n\nTambién se quitarán los ${linkedGoals.length} registro(s) de goles y asistencias asociados a este partido.`
+        : '';
+
+      if (!confirm(`¿Eliminar definitivamente el partido ${matchLabel}?${goalsWarning}\n\nEsta acción no se puede deshacer.`)) return;
+
+      // Primero intentamos borrar el partido. Si la base impide hacerlo por una
+      // relación con goles, quitamos esos registros y reintentamos.
+      let { error } = await db.from('matches').delete().eq('id', id);
+      if (error && (error.code === '23503' || /foreign key|violates.*constraint/i.test(error.message || ''))) {
+        const { error: goalsError } = await db.from('goals').delete().eq('match_id', id);
+        if (goalsError) {
+          return alert('No se pudieron quitar los goleadores asociados: ' + goalsError.message);
+        }
+        const retry = await db.from('matches').delete().eq('id', id);
+        error = retry.error;
+      }
+
+      if (error) return alert('No se pudo eliminar el partido: ' + error.message);
+
+      // Limpieza adicional por si la relación de la base no elimina en cascada.
+      if (linkedGoals.length) {
+        const { error: cleanupError } = await db.from('goals').delete().eq('match_id', id);
+        if (cleanupError) {
+          await load();
+          return alert('El partido fue eliminado, pero no se pudieron limpiar todos los registros de goles: ' + cleanupError.message);
+        }
+      }
+
       await load();
+      alert('🗑️ Partido eliminado correctamente.');
     }
 
     document.getElementById('btn-save-match')?.addEventListener('click', async () => {
