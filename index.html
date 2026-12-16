@@ -2559,7 +2559,92 @@ body:not(.is-dt-admin) .flyer-admin-only {
     max-width: 60px !important; max-height: 60px !important;
   }
 }
+/* ===== PORTADA DESTACADOS MALA JUNTA ===== */
 
+.home-leaders-card {
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      rgba(166,230,91,.12),
+      transparent 45%
+    ),
+    #101713 !important;
+
+  border: 1px solid rgba(166,230,91,.22) !important;
+  border-radius: 16px !important;
+  padding: 18px !important;
+}
+
+.home-leaders-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 16px;
+}
+
+.home-leaders-heading span {
+  color: var(--green);
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 2px;
+}
+
+.home-leaders-heading b {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 23px;
+  color: white;
+}
+
+.home-leaders-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.home-leader {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 14px 11px;
+  background: rgba(255,255,255,.035);
+  border: 1px solid rgba(166,230,91,.13);
+  border-radius: 12px;
+}
+
+.home-leader span {
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: var(--green);
+}
+
+.home-leader b {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 21px;
+  color: white;
+  overflow-wrap: anywhere;
+}
+
+.home-leader strong {
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 1px;
+}
+
+@media(max-width:420px) {
+  .home-leaders-grid {
+    gap: 7px;
+  }
+
+  .home-leader {
+    padding: 11px 8px;
+  }
+
+  .home-leader b {
+    font-size: 18px;
+  }
+}
 </style>
 
 <style id="mj-redesign-overrides-v2">
@@ -5735,7 +5820,48 @@ function getTeamCrestHTML(teamName, large = false) {
       const [id, count] = sorted[0];
       return { name: name(id), count };
     }
+let mjCountdownInterval = null;
 
+function startNextMatchLiveCountdown() {
+  if (mjCountdownInterval) {
+    clearInterval(mjCountdownInterval);
+  }
+
+  const el = document.getElementById('next-match-countdown');
+  if (!el) return;
+
+  const fecha = el.dataset.date;
+  const hora = el.dataset.time || '00:00';
+  const objetivo = new Date(`${fecha}T${hora}:00`);
+
+  if (isNaN(objetivo.getTime())) {
+    el.textContent = 'FECHA A CONFIRMAR';
+    return;
+  }
+
+  function actualizar() {
+    const diferencia = objetivo.getTime() - Date.now();
+
+    if (diferencia <= 0) {
+      el.textContent = '¡ES HOY!';
+      clearInterval(mjCountdownInterval);
+      return;
+    }
+
+    const dias = Math.floor(diferencia / 86400000);
+    const horas = Math.floor((diferencia % 86400000) / 3600000);
+    const minutos = Math.floor((diferencia % 3600000) / 60000);
+    const segundos = Math.floor((diferencia % 60000) / 1000);
+
+    el.textContent = dias > 0
+      ? `${dias}D ${horas}H ${minutos}M`
+      : `${horas}H ${minutos}M ${segundos}S`;
+  }
+
+  actualizar();
+  mjCountdownInterval = setInterval(actualizar, 1000);
+}
+    
     function render() {
       const allMatches = getAllMalaJuntaMatches();
       const tournamentStatsMatches = allMatches.filter(m => !m.isCup);
@@ -5782,7 +5908,15 @@ function getTeamCrestHTML(teamName, large = false) {
             </div>
             <div class="next-match-status-wrap">
               <span class="next-match-status-label">ESTADO</span>
-              ${countdown ? `<span class="next-match-countdown">${countdown}</span>` : '<span class="next-match-countdown">PROGRAMADO</span>'}
+              ${nextMatch ? `
+  <span
+    class="next-match-countdown"
+    id="next-match-countdown"
+    data-date="${esc(nextMatch.match_date)}"
+    data-time="${esc(String(nextMatch.match_time || '00:00').slice(0, 5))}">
+    CALCULANDO...
+  </span>
+` : '<span class="next-match-countdown">SIN PARTIDO</span>'}
             </div>
           </div>
 
@@ -5906,7 +6040,7 @@ ${leagues.map(l => `
           </div>
           ${matchRows(allMatches.sort((a,b) => new Date(b.match_date || 0) - new Date(a.match_date || 0)).slice(0, 5))}
         </div>`;
-
+startNextMatchLiveCountdown();
       document.getElementById('plantel').innerHTML = `
         <div class="formation-tools">
           <button id="formation-toggle" class="btn-action formation-toggle" onclick="toggleFormationBuilder()">⚽ Armar formación</button>
@@ -5989,7 +6123,29 @@ ${leagues.map(l => `
             ${metric('Dif. Copa', cupGf - cupGa)}
           </div>
         </div>
+<div class="section card home-leaders-card">
 
+  <div class="home-leaders-heading">
+    <span>ESTADÍSTICAS INDIVIDUALES</span>
+    <b>DESTACADOS DEL MALA</b>
+  </div>
+
+  <div class="home-leaders-grid">
+
+    <div class="home-leader">
+      <span>⚽ GOLEADOR</span>
+      <b>${topScorer ? esc(topScorer.name) : 'Sin datos'}</b>
+      <strong>${topScorer ? topScorer.count : 0} GOLES</strong>
+    </div>
+
+    <div class="home-leader">
+      <span>🎯 ASISTIDOR</span>
+      <b>${topAssister ? esc(topAssister.name) : 'Sin datos'}</b>
+      <strong>${topAssister ? topAssister.count : 0} ASISTENCIAS</strong>
+    </div>
+
+  </div>
+</div>
         <div class="stats-rankings">
           <div class="section card"><div class="stats-section-title"><span>RANKING INDIVIDUAL</span><h2>⚽ Goleadores</h2></div>${ranking('goal')}</div>
           <div class="section card"><div class="stats-section-title"><span>RANKING INDIVIDUAL</span><h2>🎯 Asistidores</h2></div>${ranking('assist')}</div>
