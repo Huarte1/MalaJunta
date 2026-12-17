@@ -12,8 +12,8 @@
   <title>MalaJunta FC · Plantel Oficial y Estadísticas</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Cormorant+Garamond:wght@500;600;700&family=JetBrains+Mono:wght@500;700&family=Manrope:wght@400;500;600;700;800;900&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <noscript><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Cormorant+Garamond:wght@500;600;700&family=JetBrains+Mono:wght@500;700&family=Manrope:wght@400;500;600;700;800;900&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=JetBrains+Mono:wght@500;700&family=Manrope:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=JetBrains+Mono:wght@500;700&family=Manrope:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
     /* Fondo continuo en iPhone: evita que la zona segura superior quede blanca */
@@ -6607,261 +6607,252 @@ function syncLeagueStageInputs() {
       return 'PARTIDO OFICIAL · TEMPORADA ACTIVA';
     }
 
-    async function generateNextMatchStoryBlob(theme = currentStoryTheme) {
-      const m = getNextMatch();
-      if (!m) return null;
+   
+async function generateNextMatchStoryBlob(theme = currentStoryTheme) {
+  const m = getNextMatch();
+  if (!m) return null;
 
-      // Espera a que las tipografías elegantes estén disponibles antes de dibujar el flyer.
-      if (document.fonts?.load) {
-        await Promise.all([
-          document.fonts.load('700 98px "Cormorant Garamond"'),
-          document.fonts.load('700 28px "Montserrat"')
-        ]);
-      }
+  const isGold = theme === 'gold';
+  const accent = isGold ? '#d4af37' : '#a6e65b';
+  const accentRgb = isGold ? '212, 175, 55' : '166, 230, 91';
 
-      const isGold = theme === 'gold';
-      const accent = isGold ? '#d4af37' : '#a6e65b';
-      const accentRgb = isGold ? '212, 175, 55' : '166, 230, 91';
-      const bgMid = isGold ? '#1d190e' : '#0f1b13';
-      const cardTop = isGold ? 'rgba(38, 32, 18, 0.94)' : 'rgba(24, 34, 27, 0.94)';
+  const W = 1080;
+  const H = 1920;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
 
-      const W = 1080;
-      const H = 1920;
-      const canvas = document.createElement('canvas');
-      canvas.width = W;
-      canvas.height = H;
-      const ctx = canvas.getContext('2d');
+  // FONDO
+  const bg = ctx.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, '#050706');
+  bg.addColorStop(0.5, '#142019');
+  bg.addColorStop(1, '#050706');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
 
-      // 1. Fondo con degradado diagonal + textura cancha + líneas tácticas + escudo marca de agua
-      const bgGrad = ctx.createLinearGradient(0, 0, W, H);
-      bgGrad.addColorStop(0, '#060807');
-      bgGrad.addColorStop(0.48, bgMid);
-      bgGrad.addColorStop(1, '#060807');
-      ctx.fillStyle = bgGrad;
-      ctx.fillRect(0, 0, W, H);
+  const pitch = await loadImageCORS('cancha_fondo.jpg');
+  if (pitch) {
+    ctx.save();
+    ctx.globalAlpha = 0.17;
+    const scale = Math.max(W / pitch.width, H / pitch.height);
+    const dw = pitch.width * scale;
+    const dh = pitch.height * scale;
+    ctx.drawImage(pitch, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    ctx.restore();
+  }
 
-      const pitchBg = await loadImageCORS('cancha_fondo.jpg');
-      if (pitchBg) {
-        ctx.save();
-        ctx.globalAlpha = 0.14;
-        const scale = Math.max(W / pitchBg.width, H / pitchBg.height);
-        const dw = pitchBg.width * scale;
-        const dh = pitchBg.height * scale;
-        ctx.drawImage(pitchBg, (W - dw) / 2, (H - dh) / 2, dw, dh);
-        ctx.restore();
-      }
+  const glow = ctx.createRadialGradient(W / 2, 850, 50, W / 2, 850, 700);
+  glow.addColorStop(0, `rgba(${accentRgb},0.20)`);
+  glow.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, H);
 
-      // Líneas geométricas sutiles de campo de juego en el fondo
-      ctx.save();
-      ctx.strokeStyle = `rgba(${accentRgb}, 0.08)`;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(W / 2, H * 0.45, 310, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(60, H * 0.45);
-      ctx.lineTo(W - 60, H * 0.45);
-      ctx.stroke();
-      ctx.restore();
+  const mjLogo = await loadImageCORS('logo_malajunta_transparente.png');
 
-      const mjLogo = await loadImageCORS('logo_malajunta_transparente.png');
-      if (mjLogo) {
-        ctx.save();
-        ctx.globalAlpha = 0.06;
-        const wmSize = 860;
-        const wmRatio = Math.min(wmSize / mjLogo.width, wmSize / mjLogo.height);
-        const wmW = mjLogo.width * wmRatio;
-        const wmH = mjLogo.height * wmRatio;
-        ctx.drawImage(mjLogo, (W - wmW) / 2, (H - wmH) / 2 + 20, wmW, wmH);
-        ctx.restore();
-      }
+  if (mjLogo) {
+    ctx.save();
+    ctx.globalAlpha = 0.055;
+    const s = Math.min(800 / mjLogo.width, 800 / mjLogo.height);
+    ctx.drawImage(
+      mjLogo,
+      (W - mjLogo.width * s) / 2,
+      700,
+      mjLogo.width * s,
+      mjLogo.height * s
+    );
+    ctx.restore();
+  }
 
-      // Resplandor radial central
-      const radial = ctx.createRadialGradient(W / 2, H * 0.44, 40, W / 2, H * 0.44, 650);
-      radial.addColorStop(0, `rgba(${accentRgb}, 0.22)`);
-      radial.addColorStop(1, `rgba(${accentRgb}, 0)`);
-      ctx.fillStyle = radial;
-      ctx.fillRect(0, 0, W, H);
+  // MARCO
+  ctx.strokeStyle = `rgba(${accentRgb},0.35)`;
+  ctx.lineWidth = 3;
+  drawRoundRect(ctx, 48, 175, W - 96, 1570, 34);
+  ctx.stroke();
 
-      // Marco Safe-Zone Instagram (respeta 210px arriba y 230px abajo)
-      const safeTop = 215;
-      const safeBottom = H - 235;
-      ctx.strokeStyle = `rgba(${accentRgb}, 0.28)`;
-      ctx.lineWidth = 3.5;
-      drawRoundRect(ctx, 52, safeTop, W - 104, safeBottom - safeTop, 42);
-      ctx.stroke();
+  // CABECERA
+  ctx.textAlign = 'center';
+  ctx.fillStyle = accent;
+  ctx.font = '800 32px "Barlow Condensed", sans-serif';
+  ctx.fillText(getMatchCompetitionLabel(m).toUpperCase(), W / 2, 285);
 
-      // Barra acento superior dentro de safe-zone
-      ctx.fillStyle = accent;
-      ctx.fillRect(W / 2 - 85, safeTop + 34, 170, 6);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 112px "Barlow Condensed", sans-serif';
+  ctx.fillText('DÍA DE', W / 2, 405);
+  ctx.fillStyle = accent;
+  ctx.fillText('PARTIDO', W / 2, 515);
 
-      // 2. Cabecera: Competencia / Fecha + MATCHDAY + Countdown
-      ctx.textAlign = 'center';
-      const compLabel = getMatchCompetitionLabel(m);
-      ctx.fillStyle = accent;
-      ctx.font = '800 32px "Cormorant Garamond", serif';
-      ctx.fillText(compLabel, W / 2, safeTop + 92);
+  const rawCountdown = getCountdownText(m.match_date)
+    .replace(/^[^A-ZÁÉÍÓÚÑ0-9]+/i, '');
 
-      ctx.fillStyle = '#f4f7f3';
-      ctx.font = '800 98px "Cormorant Garamond", serif';
-ctx.fillText('DÍA DE PARTIDO', W / 2, safeTop + 196);
+  const countdown = rawCountdown.includes('HOY')
+    ? '¡HOY JUEGA EL MALA!'
+    : '¡JUEGA EL MALA!';
 
-      const rawCountdown = getCountdownText(m.match_date).replace(/^[^A-ZÁÉÍÓÚÑ0-9]+/i, '');
-      const countdownTxt = rawCountdown.includes('HOY')
-        ? '¡HOY JUEGA EL MALA!'
-        : (rawCountdown ? `¡JUEGA EL MALA! · ${rawCountdown}` : '¡JUEGA EL MALA!');
-      ctx.font = '800 28px "Cormorant Garamond", serif';
-      const badgeW = Math.max(320, ctx.measureText(countdownTxt).width + 84);
-      ctx.fillStyle = `rgba(${accentRgb}, 0.16)`;
-      drawRoundRect(ctx, (W - badgeW) / 2, safeTop + 224, badgeW, 52, 26);
-      ctx.fill();
-      ctx.strokeStyle = accent;
-      ctx.lineWidth = 2.5;
-      ctx.stroke();
-      ctx.fillStyle = accent;
-      ctx.fillText(countdownTxt.toUpperCase(), W / 2, safeTop + 259);
+  ctx.font = '800 32px "Barlow Condensed", sans-serif';
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(countdown, W / 2, 585);
 
-      // 3. Tarjeta central de enfrentamiento (Escudos + VS + Racha + H2H)
-      const cardX = 88;
-      const cardY = safeTop + 318;
-      const cardW = W - 176;
-      const cardH = 650;
+  // ENFRENTAMIENTO
+  const cardX = 95;
+  const cardY = 680;
+  const cardW = 890;
+  const cardH = 620;
 
-      const cardGrad = ctx.createLinearGradient(cardX, cardY, cardX, cardY + cardH);
-      cardGrad.addColorStop(0, cardTop);
-      cardGrad.addColorStop(1, 'rgba(12, 17, 14, 0.96)');
-      ctx.fillStyle = cardGrad;
-      drawRoundRect(ctx, cardX, cardY, cardW, cardH, 36);
-      ctx.fill();
-      ctx.strokeStyle = `rgba(${accentRgb}, 0.45)`;
-      ctx.lineWidth = 3;
-      ctx.stroke();
+  ctx.fillStyle = 'rgba(8,13,10,0.88)';
+  drawRoundRect(ctx, cardX, cardY, cardW, cardH, 28);
+  ctx.fill();
+  ctx.strokeStyle = `rgba(${accentRgb},0.55)`;
+  ctx.lineWidth = 3;
+  ctx.stroke();
 
-      const rivalClean = (m.opponent || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
-      const { data: rivalPub } = db.storage.from('escudos').getPublicUrl(`${rivalClean}.png`);
-      const rivalLogo = await loadImageCORS(rivalPub?.publicUrl);
+  const rivalClean = (m.opponent || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]/g, '');
 
-      const leftCenterX = W * 0.28;
-      const rightCenterX = W * 0.72;
-      const crestY = cardY + 205;
-      const crestSize = 215;
+  const { data: rivalPub } = db.storage
+    .from('escudos')
+    .getPublicUrl(`${rivalClean}.png`);
 
-      if (mjLogo) {
-        const ratio = Math.min((crestSize * 1.12) / mjLogo.width, (crestSize * 1.12) / mjLogo.height);
-        const w = mjLogo.width * ratio;
-        const h = mjLogo.height * ratio;
-        ctx.drawImage(mjLogo, leftCenterX - w / 2, crestY - h / 2, w, h);
-      }
+  const rivalLogo = await loadImageCORS(rivalPub?.publicUrl);
 
-      if (rivalLogo) {
-        const ratio = Math.min(crestSize / rivalLogo.width, crestSize / rivalLogo.height);
-        const w = rivalLogo.width * ratio;
-        const h = rivalLogo.height * ratio;
-        ctx.drawImage(rivalLogo, rightCenterX - w / 2, crestY - h / 2, w, h);
-      } else {
-        ctx.fillStyle = '#18221b';
-        ctx.beginPath();
-        ctx.arc(rightCenterX, crestY, 96, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = `rgba(${accentRgb}, 0.45)`;
-        ctx.lineWidth = 4;
-        ctx.stroke();
-        const initials = (m.opponent || 'RV').trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
-        ctx.fillStyle = accent;
-        ctx.font = '800 70px "Cormorant Garamond", serif';
-        ctx.fillText(initials, rightCenterX, crestY + 24);
-      }
+  const leftX = 330;
+  const rightX = 750;
+  const crestY = 900;
+  const crestSize = 245;
 
-      // Círculo VS
-      ctx.fillStyle = '#111713';
-      ctx.beginPath();
-      ctx.arc(W / 2, crestY, 50, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = accent;
-      ctx.lineWidth = 4;
-      ctx.stroke();
-      ctx.fillStyle = accent;
-      ctx.font = '800 42px "Cormorant Garamond", serif';
-      ctx.fillText('VS', W / 2, crestY + 14);
+  // ESCUDO MALA
+  if (mjLogo) {
+    const s = Math.min(
+      crestSize / mjLogo.width,
+      crestSize / mjLogo.height
+    );
+    ctx.drawImage(
+      mjLogo,
+      leftX - (mjLogo.width * s) / 2,
+      crestY - (mjLogo.height * s) / 2,
+      mjLogo.width * s,
+      mjLogo.height * s
+    );
+  }
 
-     // Nombres de equipos
-      ctx.fillStyle = '#f4f7f3';
-      ctx.font = '800 50px "Cormorant Garamond", serif';
-      ctx.fillText('MALAJUNTA FC', leftCenterX, cardY + 382);
+  // ESCUDO RIVAL
+  if (rivalLogo) {
+    const s = Math.min(
+      crestSize / rivalLogo.width,
+      crestSize / rivalLogo.height
+    );
+    ctx.drawImage(
+      rivalLogo,
+      rightX - (rivalLogo.width * s) / 2,
+      crestY - (rivalLogo.height * s) / 2,
+      rivalLogo.width * s,
+      rivalLogo.height * s
+    );
+  } else {
+    ctx.fillStyle = '#17231a';
+    ctx.beginPath();
+    ctx.arc(rightX, crestY, 105, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 4;
+    ctx.stroke();
 
-      const rivalLines = wrapCanvasText(ctx, (m.opponent || 'RIVAL').toUpperCase(), 340).slice(0, 2);
-      rivalLines.forEach((line, idx) => {
-        ctx.fillText(line, rightCenterX, cardY + 382 + idx * 52);
-      });
+    const initials = (m.opponent || 'RV')
+      .trim()
+      .split(/\s+/)
+      .map(w => w[0])
+      .join('')
+      .slice(0, 2)
+      .toUpperCase();
 
-      // Historial H2H al pie de la tarjeta central
-      const h2h = getHeadToHead(m.opponent);
-      if (h2h && h2h.total > 0) {
-        const h2hText = `HISTORIAL ENTRE AMBOS: ${h2h.wins}G · ${h2h.draws}E · ${h2h.losses}P`;
-        ctx.fillStyle = '#9aa79d';
-        ctx.font = '700 26px "Montserrat", sans-serif';
-        ctx.fillText(h2hText, W / 2, cardY + 555);
-      } else {
-        ctx.fillStyle = '#9aa79d';
-        ctx.font = '700 24px "Montserrat", sans-serif';
-        ctx.fillText('PRIMER ENFRENTAMIENTO OFICIAL', W / 2, cardY + 555);
-      }
-      // 4. Bloque de Fecha, Hora y Cancha
-      let diaTexto = 'FECHA A CONFIRMAR';
-      if (m.match_date) {
-        const dObj = new Date(m.match_date + 'T12:00:00');
-        const weekday = dObj.toLocaleDateString('es-AR', { weekday: 'long' }).toUpperCase();
-        const dayNum = dObj.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' });
-        diaTexto = `${weekday} ${dayNum}`;
-      }
-      const horaTexto = m.match_time ? `${String(m.match_time).slice(0, 5)} HS` : 'HORARIO A CONFIRMAR';
-      const canchaTexto = (m.venue || 'CANCHA A CONFIRMAR').replace(/^🏆\s*/, '').toUpperCase();
+    ctx.fillStyle = accent;
+    ctx.font = '900 76px "Barlow Condensed", sans-serif';
+    ctx.fillText(initials, rightX, crestY + 25);
+  }
 
-      const infoY = cardY + cardH + 34;
-      const infoH = 310;
-      ctx.fillStyle = 'rgba(15, 21, 17, 0.94)';
-      drawRoundRect(ctx, cardX, infoY, cardW, infoH, 32);
-      ctx.fill();
-      ctx.strokeStyle = `rgba(${accentRgb}, 0.28)`;
-      ctx.lineWidth = 2.5;
-      ctx.stroke();
+  // VS
+  ctx.fillStyle = accent;
+  ctx.font = '900 65px "Barlow Condensed", sans-serif';
+  ctx.fillText('VS', W / 2, crestY + 20);
 
-      ctx.fillStyle = accent;
-      ctx.font = '800 28px "Cormorant Garamond", serif';
-      ctx.fillText('DÍA Y HORARIO', W / 2, infoY + 60);
+  // NOMBRES
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 45px "Barlow Condensed", sans-serif';
+  ctx.fillText('MALAJUNTA FC', leftX, 1100);
 
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '700 48px "Montserrat", sans-serif';
-      ctx.fillText(`${diaTexto} · ${horaTexto}`, W / 2, infoY + 122);
+  const rivalName = (m.opponent || 'RIVAL').toUpperCase();
+  ctx.font = '900 43px "Barlow Condensed", sans-serif';
+  const rivalLines = wrapCanvasText(ctx, rivalName, 340).slice(0, 2);
+  rivalLines.forEach((line, i) => {
+    ctx.fillText(line, rightX, 1100 + i * 48);
+  });
 
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(cardX + 80, infoY + 158);
-      ctx.lineTo(cardX + cardW - 80, infoY + 158);
-      ctx.stroke();
+  // SEPARADOR
+  ctx.fillStyle = accent;
+  ctx.fillRect(180, 1170, 720, 5);
 
-      ctx.fillStyle = accent;
-      ctx.font = '800 28px "Cormorant Garamond", serif';
-      ctx.fillText('SEDE / CANCHA', W / 2, infoY + 208);
+  // INFORMACIÓN DEL PARTIDO
+  let diaTexto = 'FECHA A CONFIRMAR';
 
-      ctx.fillStyle = isGold ? '#f4f7f3' : '#d4af37';
-      ctx.font = '800 44px "Cormorant Garamond", serif';
-      ctx.fillText(canchaTexto, W / 2, infoY + 266);
+  if (m.match_date) {
+    const d = new Date(m.match_date + 'T12:00:00');
+    const weekday = d.toLocaleDateString('es-AR', {
+      weekday: 'long'
+    }).toUpperCase();
+    const date = d.toLocaleDateString('es-AR', {
+      day: '2-digit',
+      month: '2-digit'
+    });
+    diaTexto = `${weekday} ${date}`;
+  }
 
-      // 5. Frase del club + Pie dentro de Safe-Zone
-      const quoteEl = document.getElementById('hero-quote');
-      const clubQuote = (quoteEl ? quoteEl.innerText : '"FUNDADO UN LUNES DEL 2023"').toUpperCase();
-      ctx.fillStyle = 'rgba(244, 247, 243, 0.72)';
-      ctx.font = '700 25px "Cormorant Garamond", serif';
-      ctx.fillText(clubQuote, W / 2, safeBottom - 68);
+  const horaTexto = m.match_time
+    ? `${String(m.match_time).slice(0, 5)} HS`
+    : 'HORARIO A CONFIRMAR';
 
-      ctx.fillStyle = accent;
-      ctx.font = '800 26px "Montserrat", sans-serif';
-      ctx.fillText('@MALAJUNTAFC79', W / 2, safeBottom - 34);
+  const canchaTexto = (m.venue || 'CANCHA A CONFIRMAR')
+    .replace(/^🏆\s*/, '')
+    .toUpperCase();
 
-      return new Promise(resolve => canvas.toBlob(resolve, 'image/png', 1.0));
-    }
+  const infoY = 1360;
+
+  ctx.fillStyle = accent;
+  ctx.font = '800 29px "Barlow Condensed", sans-serif';
+  ctx.fillText('FECHA Y HORARIO', W / 2, infoY);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '800 43px "Barlow Condensed", sans-serif';
+  ctx.fillText(diaTexto, W / 2, infoY + 65);
+  ctx.fillText(horaTexto, W / 2, infoY + 120);
+
+  ctx.fillStyle = accent;
+  ctx.font = '800 29px "Barlow Condensed", sans-serif';
+  ctx.fillText('CANCHA / SEDE', W / 2, infoY + 195);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '800 43px "Barlow Condensed", sans-serif';
+
+  let venueText = canchaTexto;
+  while (ctx.measureText(venueText).width > 780 && ctx.font.includes('43px')) {
+    ctx.font = '800 36px "Barlow Condensed", sans-serif';
+    break;
+  }
+  ctx.fillText(venueText, W / 2, infoY + 260);
+
+  // PIE
+  ctx.fillStyle = accent;
+  ctx.fillRect(360, 1665, 360, 5);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '800 32px "Barlow Condensed", sans-serif';
+  ctx.fillText('@MALAJUNTAFC79', W / 2, 1710);
+
+  return new Promise(resolve => canvas.toBlob(resolve, 'image/png', 1));
+}
+
 
     let currentStoryBlob = null;
     let currentStoryUrl = null;
