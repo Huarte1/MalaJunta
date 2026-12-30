@@ -2955,6 +2955,17 @@ body .player-grid .fut-card::after {
   display: none !important;
   background: none !important;
 }
+
+/* El bloque de creación de liga debe permanecer visible en pantallas móviles. */
+#dt-new-league-panel { display:block !important; visibility:visible !important; opacity:1 !important; height:auto !important; max-height:none !important; overflow:visible !important; }
+#dt-new-league-panel input, #dt-new-league-panel button { display:block !important; visibility:visible !important; width:100% !important; max-width:100% !important; box-sizing:border-box !important; }
+@media (max-width: 767px) {
+  #dt-new-league-panel { margin-top:14px !important; padding:14px !important; position:relative !important; z-index:2 !important; }
+  #dt-new-league-panel > div[style*="display:flex"] { display:flex !important; flex-direction:column !important; gap:8px !important; }
+  #dt-new-league-panel > div[style*="display:flex"] > div { width:100% !important; min-width:0 !important; }
+  #dt-new-league-panel label { line-height:1.4 !important; }
+  #dt-new-league-panel button { min-height:48px !important; white-space:normal !important; }
+}
 </style>
 
 </head>
@@ -3227,7 +3238,7 @@ body .player-grid .fut-card::after {
   <button id="btn-close-clausura" class="btn-action" onclick="closeClausuraSeason()" style="width:100%; margin-top:8px; background:#526b3e; color:#fff;">
     Cerrar Clausura 2026
   </button>
-  <div style="margin-top:16px; padding:12px; background:#20372A; border-radius:10px;">
+  <div id="dt-new-league-panel" style="display:block !important; visibility:visible !important; margin-top:16px; padding:12px; background:#20372A; border-radius:10px; width:100%; box-sizing:border-box;">
     <label for="dt-new-league-name" style="display:block; color:#dce8df; font-size:11px; font-weight:800; margin-bottom:7px; letter-spacing:.4px;">CREAR NUEVA LIGA / TEMPORADA</label>
     <input id="dt-new-league-name" class="input-field" type="text" value="Liga 2027" maxlength="80" placeholder="Ej.: Liga 2027" style="width:100%; margin:0 0 8px;">
     <div style="display:flex; gap:8px; margin-bottom:8px;">
@@ -3248,7 +3259,7 @@ body .player-grid .fut-card::after {
     <select id="dt-archived-league-select" class="input-field" onchange="renderArchivedLeagueHistory()" style="width:100%; margin:0;">
       <option value="">Seleccioná una liga finalizada</option>
     </select>
-    <div id="dt-archived-league-history" style="margin-top:10px; color:#dce8df; font-size:12px;">Las ligas cerradas se guardarán acá para consultarlas cuando comience una nueva temporada.</div>
+    <div id="dt-archived-league-history" style="margin-top:10px; color:#dce8df; font-size:12px;">Elegí una liga para consultar sus resultados históricos. Los datos quedan guardados y no se mezclan con la liga nueva.</div>
   </div>
 </div>
       <div class="section card" style="margin-bottom: 14px;">
