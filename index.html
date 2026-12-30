@@ -3227,6 +3227,22 @@ body .player-grid .fut-card::after {
   <button id="btn-close-clausura" class="btn-action" onclick="closeClausuraSeason()" style="width:100%; margin-top:8px; background:#526b3e; color:#fff;">
     Cerrar Clausura 2026
   </button>
+  <div style="margin-top:16px; padding:12px; background:#20372A; border-radius:10px;">
+    <label for="dt-new-league-name" style="display:block; color:#dce8df; font-size:11px; font-weight:800; margin-bottom:7px; letter-spacing:.4px;">CREAR NUEVA LIGA / TEMPORADA</label>
+    <input id="dt-new-league-name" class="input-field" type="text" value="Liga 2027" maxlength="80" placeholder="Ej.: Liga 2027" style="width:100%; margin:0 0 8px;">
+    <div style="display:flex; gap:8px; margin-bottom:8px;">
+      <div style="flex:1;">
+        <label for="dt-new-league-apertura-end" style="display:block; color:#b9d3bd; font-size:10px; margin-bottom:4px;">Fin Apertura</label>
+        <input id="dt-new-league-apertura-end" class="input-field" type="number" min="1" value="13" style="width:100%; margin:0;">
+      </div>
+      <div style="flex:1;">
+        <label for="dt-new-league-clausura-start" style="display:block; color:#b9d3bd; font-size:10px; margin-bottom:4px;">Inicio Clausura</label>
+        <input id="dt-new-league-clausura-start" class="input-field" type="number" min="2" value="14" style="width:100%; margin:0;">
+      </div>
+    </div>
+    <button class="btn-action" type="button" onclick="createNewLeague()" style="width:100%;">＋ Crear liga y dejarla activa</button>
+    <div style="margin-top:6px; color:#b9cdbd; font-size:10px;">La liga se crea vacía. Las temporadas cerradas y sus resultados permanecen en el historial.</div>
+  </div>
   <div style="margin-top:16px; padding-top:14px; background:#1b2d22; padding:12px; border-radius:10px;">
     <label for="dt-archived-league-select" style="display:block; color:#b9d3bd; font-size:11px; font-weight:800; margin-bottom:7px; letter-spacing:.4px;">HISTORIAL · LIGAS CERRADAS</label>
     <select id="dt-archived-league-select" class="input-field" onchange="renderArchivedLeagueHistory()" style="width:100%; margin:0;">
@@ -6591,11 +6607,11 @@ function syncLeagueStageInputs() {
     const status = document.getElementById('clausura-season-status');
     const closeBtn = document.getElementById('btn-close-clausura');
     if (status) {
-      status.innerHTML = `Clausura 2026: <b>${closed ? 'CERRADO · SOLO CONSULTA' : 'EN CURSO'}</b><div style="margin-top:4px; opacity:.8;">${closed ? 'Se conservan tabla, resultados e historial. No se pueden cargar nuevos resultados.' : 'Todavía se pueden cargar resultados del Clausura.'}</div>`;
+      status.innerHTML = `Clausura · ${esc(league.name)}: <b>${closed ? 'CERRADO · SOLO CONSULTA' : 'EN CURSO'}</b><div style="margin-top:4px; opacity:.8;">${closed ? 'Se conservan tabla, resultados e historial. No se pueden cargar nuevos resultados.' : 'Todavía se pueden cargar resultados del Clausura.'}</div>`;
       status.style.background = closed ? '#26352b' : '#20372A';
     }
     if (closeBtn) {
-      closeBtn.textContent = closed ? 'Clausura 2026 cerrado' : 'Cerrar Clausura 2026';
+      closeBtn.textContent = closed ? 'Clausura cerrado' : 'Cerrar Clausura';
       closeBtn.disabled = closed;
       closeBtn.style.opacity = closed ? '.65' : '1';
       closeBtn.style.cursor = closed ? 'not-allowed' : 'pointer';
@@ -6604,13 +6620,51 @@ function syncLeagueStageInputs() {
   renderAdminLeagueMatchesList();
 }
 
+    async function createNewLeague() {
+      const nameInput = document.getElementById('dt-new-league-name');
+      const aperturaInput = document.getElementById('dt-new-league-apertura-end');
+      const clausuraInput = document.getElementById('dt-new-league-clausura-start');
+      const name = (nameInput?.value || '').trim();
+      const aperturaEnd = Number(aperturaInput?.value || 13);
+      const clausuraStart = Number(clausuraInput?.value || 14);
+
+      if (!name) return alert('Escribí el nombre de la nueva liga.');
+      if (!Number.isInteger(aperturaEnd) || !Number.isInteger(clausuraStart) || aperturaEnd < 1 || clausuraStart <= aperturaEnd) {
+        return alert('Revisá las fechas: el inicio del Clausura debe ser posterior al fin del Apertura.');
+      }
+      if (leagues.some(l => String(l.name || '').trim().toLowerCase() === name.toLowerCase())) {
+        return alert('Ya existe una liga con ese nombre. Elegí otro nombre para no mezclar temporadas.');
+      }
+      const ok = confirm(`Se va a crear “${name}” como liga nueva y activa.
+
+Se creará vacía, sin copiar ni modificar resultados de temporadas anteriores.
+
+¿Continuar?`);
+      if (!ok) return;
+
+      const { data, error } = await db.from('leagues').insert({
+        name,
+        apertura_end: aperturaEnd,
+        clausura_start: clausuraStart,
+        clausura_closed: false
+      }).select('*').single();
+      if (error) return alert('No se pudo crear la liga: ' + error.message);
+
+      await loadLeaguesData();
+      const activeSelect = document.getElementById('dt-league-select');
+      if (activeSelect && data?.id != null) activeSelect.value = String(data.id);
+      syncLeagueStageInputs();
+      render();
+      alert(`“${name}” ya está creada y activa. Podés empezar a cargar sus fechas y resultados.`);
+    }
+
     async function closeClausuraSeason() {
       const leagueId = document.getElementById('dt-league-select')?.value;
-      if (!leagueId) return alert('Elegí la liga correspondiente a la temporada 2026.');
+      if (!leagueId) return alert('Elegí la liga que querés cerrar.');
       const league = leagues.find(l => String(l.id) === String(leagueId));
       if (!league) return alert('No pude encontrar la liga seleccionada.');
       if (league.clausura_closed === true) return alert('El Clausura de esta liga ya está cerrado.');
-      const ok = confirm(`Vas a cerrar el Clausura 2026 de “${league.name}”.\n\nLa tabla, los resultados y las estadísticas seguirán visibles. No se podrán cargar nuevos resultados en fechas del Clausura.\n\n¿Confirmás el cierre?`);
+      const ok = confirm(`Vas a cerrar el Clausura de “${league.name}”.\n\nLa tabla, los resultados y las estadísticas seguirán visibles. No se podrán cargar nuevos resultados en fechas del Clausura.\n\n¿Confirmás el cierre?`);
       if (!ok) return;
       const { error } = await db.from('leagues').update({ clausura_closed: true }).eq('id', leagueId);
       if (error) {
@@ -6622,7 +6676,7 @@ function syncLeagueStageInputs() {
       await loadLeaguesData();
       syncLeagueStageInputs();
       render();
-      alert('Clausura 2026 cerrado. La información queda disponible para consulta.');
+      alert(`Clausura de “${league.name}” cerrado. La información queda disponible para consulta.`);
     }
 
     async function saveLeagueStageDates() {
