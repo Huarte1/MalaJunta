@@ -3227,6 +3227,13 @@ body .player-grid .fut-card::after {
   <button id="btn-close-clausura" class="btn-action" onclick="closeClausuraSeason()" style="width:100%; margin-top:8px; background:#526b3e; color:#fff;">
     Cerrar Clausura 2026
   </button>
+  <div style="margin-top:16px; padding-top:14px; background:#1b2d22; padding:12px; border-radius:10px;">
+    <label for="dt-archived-league-select" style="display:block; color:#b9d3bd; font-size:11px; font-weight:800; margin-bottom:7px; letter-spacing:.4px;">HISTORIAL · LIGAS CERRADAS</label>
+    <select id="dt-archived-league-select" class="input-field" onchange="renderArchivedLeagueHistory()" style="width:100%; margin:0;">
+      <option value="">Seleccioná una liga finalizada</option>
+    </select>
+    <div id="dt-archived-league-history" style="margin-top:10px; color:#dce8df; font-size:12px;">Las ligas cerradas se guardarán acá para consultarlas cuando comience una nueva temporada.</div>
+  </div>
 </div>
       <div class="section card" style="margin-bottom: 14px;">
   <h3 style="margin-top:0; display:flex; align-items:center; gap:7px;">
@@ -6306,11 +6313,23 @@ startNextMatchLiveCountdown();
 const leagueSel = document.getElementById('dt-league-select');
     if (leagueSel) {
       const prevVal = leagueSel.value;
-      leagueSel.innerHTML = leagues.map(l => `<option value="${l.id}">${esc(l.name)}</option>`).join('');
-      if (prevVal && leagues.some(l => String(l.id) === String(prevVal))) {
+      const activeLeagues = leagues.filter(l => l.clausura_closed !== true);
+      leagueSel.innerHTML = activeLeagues.length
+        ? activeLeagues.map(l => `<option value="${l.id}">${esc(l.name)}</option>`).join('')
+        : '<option value="">No hay ligas activas · creá una nueva liga</option>';
+      if (prevVal && activeLeagues.some(x => String(x.id) === String(prevVal))) {
         leagueSel.value = prevVal;
       }
+      leagueSel.disabled = activeLeagues.length === 0;
       syncLeagueStageInputs();
+    }
+    const archivedSel = document.getElementById('dt-archived-league-select');
+    if (archivedSel) {
+      const previousArchived = archivedSel.value;
+      const archivedLeagues = leagues.filter(l => l.clausura_closed === true);
+      archivedSel.innerHTML = '<option value="">Seleccioná una liga finalizada</option>' + archivedLeagues.map(l => `<option value="${l.id}">${esc(l.name)} · CERRADA</option>`).join('');
+      if (previousArchived && archivedLeagues.some(x => String(x.id) === String(previousArchived))) archivedSel.value = previousArchived;
+      renderArchivedLeagueHistory();
     }
     }
     let leagues = [];
@@ -6525,6 +6544,39 @@ let leagueExpanded = {};
           </div>
         ` : ''}`;
     }
+function renderArchivedLeagueHistory() {
+  const select = document.getElementById('dt-archived-league-select');
+  const container = document.getElementById('dt-archived-league-history');
+  if (!select || !container) return;
+  const leagueId = select.value;
+  if (!leagueId) {
+    const count = leagues.filter(l => l.clausura_closed === true).length;
+    container.innerHTML = count
+      ? 'Elegí una liga para consultar sus resultados históricos. Los datos quedan guardados y no se mezclan con la liga nueva.'
+      : 'Todavía no hay ligas cerradas. Cuando cierres el Clausura, aparecerá acá.';
+    return;
+  }
+  const league = leagues.find(l => String(l.id) === String(leagueId));
+  if (!league || league.clausura_closed !== true) {
+    container.innerHTML = 'No se encontró la liga archivada.';
+    return;
+  }
+  const matches = leagueMatches.filter(m => String(m.league_id) === String(leagueId))
+    .sort((a, b) => Number(a.matchday || 0) - Number(b.matchday || 0));
+  const rows = matches.length ? matches.map(m => `
+    <div style="display:flex; justify-content:space-between; gap:10px; padding:8px 2px; border-bottom:1px solid #2d4434;">
+      <span style="color:#a9c0ad; min-width:55px;">Fecha ${Number(m.matchday || 1)}</span>
+      <span style="flex:1;">${esc(m.home_team)} <b style="color:#fff;">${Number(m.home_goals)} - ${Number(m.away_goals)}</b> ${esc(m.away_team)}</span>
+    </div>`).join('') : '<div style="padding:8px 0; color:#a9c0ad;">No hay resultados cargados en esta liga.</div>';
+  container.innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+      <b style="color:#e5eee7;">${esc(league.name)}</b>
+      <span style="background:#314b37; color:#c7e2c9; padding:4px 8px; border-radius:5px; font-size:10px; font-weight:800;">CERRADA · SOLO CONSULTA</span>
+    </div>
+    <div style="max-height:240px; overflow:auto; background:#142219; border-radius:7px; padding:4px 9px;">${rows}</div>
+    <div style="margin-top:7px; color:#a9c0ad; font-size:10px;">${matches.length} resultados conservados. No se pueden cargar ni editar partidos desde el historial.</div>`;
+}
+
 function syncLeagueStageInputs() {
   const sel = document.getElementById('dt-league-select');
   const apInput = document.getElementById('dt-apertura-end');
