@@ -3281,7 +3281,7 @@ body .player-grid .fut-card::after {
     Pegá un partido por renglón (Ej: <b>MalaJunta FC 3 - 1 De Puntin</b>)
   </p>
   <div style="display:flex; gap:8px; margin-bottom:8px;">
-   <select id="dt-league-select" onchange="syncLeagueStageInputs()" style="flex:2;"></select>
+   <select id="dt-league-select" onchange="syncLeagueStageInputs(); render()" style="flex:2;"></select>
     <input id="dt-league-matchday" type="number" min="1" value="1" placeholder="Fecha N°" style="flex:1;" />
   </div>
   <textarea id="dt-league-bulk" rows="5" style="width:100%;" placeholder="MalaJunta FC 3 - 1 De Puntin&#10;Los Pibes 0 - 0 Aston Birra"></textarea>
@@ -6041,7 +6041,28 @@ function startNextMatchLiveCountdown() {
     
     function render() {
       const allMatches = getAllMalaJuntaMatches();
-      const tournamentStatsMatches = allMatches.filter(m => !m.isCup);
+      // El Resumen toma exclusivamente los partidos de la liga seleccionada como activa.
+      const activeLeagueId = document.getElementById('dt-league-select')?.value || String(leagues.find(l => l.clausura_closed !== true)?.id || '');
+      const activeLeague = leagues.find(l => String(l.id) === String(activeLeagueId)) || null;
+      const activeLeagueFixtures = activeLeagueId
+        ? leagueMatches.filter(m => String(m.league_id) === String(activeLeagueId))
+        : [];
+      const tournamentStatsMatches = activeLeagueFixtures
+        .filter(m => /malajunta/i.test(String(m.home_team || '')) || /malajunta/i.test(String(m.away_team || '')))
+        .map(m => {
+          const isHome = /malajunta/i.test(String(m.home_team || ''));
+          return {
+            id: m.id,
+            opponent: isHome ? m.away_team : m.home_team,
+            match_date: m.match_date || null,
+            match_time: m.match_time || null,
+            venue: m.venue || '',
+            goals_for: m.status === 'Jugado' ? (isHome ? m.home_goals : m.away_goals) : null,
+            goals_against: m.status === 'Jugado' ? (isHome ? m.away_goals : m.home_goals) : null,
+            status: m.status,
+            isCup: false
+          };
+        });
       const played = tournamentStatsMatches.filter(m => m.status === 'Jugado');
       const gf = played.reduce((s, m) => s + Number(m.goals_for || 0), 0);
       const ga = played.reduce((s, m) => s + Number(m.goals_against || 0), 0);
@@ -6060,7 +6081,9 @@ function startNextMatchLiveCountdown() {
       const cupLosses = cupPlayed.filter(m => Number(m.goals_for || 0) < Number(m.goals_against || 0)).length;
 
       const activeTournaments = tournaments.filter(t => !tournamentChampion(t) && (t.status || '').toLowerCase() !== 'suspendido');
-      const nextMatch = getNextMatch();
+      const nextMatch = tournamentStatsMatches
+        .filter(m => m.status !== 'Jugado' && m.match_date)
+        .sort((a, b) => new Date(a.match_date) - new Date(b.match_date))[0] || null;
       const nextH2H = nextMatch ? getHeadToHead(nextMatch.opponent) : null;
       const countdown = nextMatch ? getCountdownText(nextMatch.match_date) : '';
 
@@ -6068,7 +6091,11 @@ function startNextMatchLiveCountdown() {
       const topAssister = getTopLeader('assist');
 
       document.getElementById('resumen').innerHTML = `
-        <!-- 1. MÉTRICAS GENERALES -->
+        <!-- 1. MÉTRICAS DE LA TEMPORADA ACTIVA -->
+        <div class="section card" style="margin-bottom:10px; padding:12px 15px;">
+          <span class="muted" style="font-size:10px; font-weight:800; letter-spacing:1px;">TEMPORADA ACTIVA</span>
+          <div style="font-size:17px; font-weight:800; color:var(--green); margin-top:3px;">${activeLeague ? esc(activeLeague.name) : 'Sin liga activa'}</div>
+        </div>
         <div class="grid" style="margin-bottom: 14px;">
           ${metric('Plantel', players.length)}
           ${metric('Jugados', played.length)}
@@ -6164,7 +6191,7 @@ function startNextMatchLiveCountdown() {
             ` : ''}
           ` : '<div class="next-match-empty"><span>📅</span><b>No hay partidos programados</b><small>Cuando se cargue el próximo encuentro, aparecerá acá.</small></div>'}
         </div>
-${leagues.map(l => `
+${(activeLeague ? [activeLeague] : []).map(l => `
   <div class="section card" style="margin-bottom: 14px;">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
       <h2 style="margin:0; font-size:15px; color:var(--green); display:flex; align-items:center; gap:7px;">
@@ -6282,7 +6309,7 @@ startNextMatchLiveCountdown();
         ` : ''}
 
         <div class="section card stats-performance">
-          <div class="stats-section-title"><span>RESULTADOS</span><h2>📊 Rendimiento general</h2><p>${played.length} partidos disputados</p></div>
+          <div class="stats-section-title"><span>RESULTADOS · ${activeLeague ? esc(activeLeague.name) : 'SIN LIGA ACTIVA'}</span><h2>📊 Rendimiento de temporada</h2><p>${played.length} partidos disputados</p></div>
           <div class="stats-record"><span class="record-win">${wins}<small>VICTORIAS</small></span><span class="record-draw">${draws}<small>EMPATES</small></span><span class="record-loss">${losses}<small>DERROTAS</small></span></div>
           <div class="perf-bar-wrap">
             <div class="perf-win" style="width: ${(wins/totalPlayed)*100}%"></div>
