@@ -9452,3 +9452,41 @@ async function renderCustomFlyerModal(spec, titleText = '📲 Placa Historia IG'
 </script>
 </body>
 </html>
+
+
+/* Navegación móvil: pestañas compactas en una sola fila */
+@media (max-width: 767px) {
+  body #main-nav.tabs {
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    align-items: stretch !important;
+    justify-content: stretch !important;
+    gap: 4px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    padding: 5px !important;
+    overflow: visible !important;
+  }
+  body #main-nav.tabs.admin-active {
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  }
+  body #main-nav.tabs button {
+    display: flex !important;
+    flex: initial !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-width: 0 !important;
+    min-height: 42px !important;
+    padding: 5px 1px !important;
+    gap: 3px !important;
+    white-space: nowrap !important;
+    font-size: clamp(7px, 2.1vw, 9px) !important;
+    line-height: 1.05 !important;
+  }
+  body #main-nav.tabs button span svg {
+    width: 14px !important;
+    height: 14px !important;
+  }
+}
