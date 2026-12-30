@@ -3208,7 +3208,9 @@ body .player-grid .fut-card::after {
           <input type="date" id="add-match-date" class="input-field">
           <input type="text" id="add-match-time" class="input-field" placeholder="Horario (ej: 16:30 hs)">
           <input type="text" id="add-match-venue" class="input-field" placeholder="Cancha / Sede">
-          <button id="btn-save-match" class="btn-action">Guardar Partido</button>
+          <input type="number" id="add-match-matchday" class="input-field" min="1" step="1" placeholder="Número de fecha de la liga">
+          <p class="muted" style="font-size:11px; margin:4px 0 8px;">Se guarda en la liga seleccionada y aparece en Próximos encuentros.</p>
+          <button id="btn-save-match" class="btn-action">Guardar Partido en Liga Activa</button>
         </div>
 <div class="section card" style="margin-bottom: 14px;">
   <h3 style="margin-top:0; display:flex; align-items:center; gap:7px;">
@@ -3886,11 +3888,12 @@ function renderLeagueFixtures(leagueId) {
                 </div>
                 ${byDay[day].map(m => {
                   const isMJ = m.home_team.toLowerCase().includes('malajunta') || m.away_team.toLowerCase().includes('malajunta');
+                  const isPlayed = m.status === 'Jugado' || (m.home_goals !== null && m.home_goals !== undefined && m.away_goals !== null && m.away_goals !== undefined);
                   return `
                     <div style="display:flex; align-items:center; justify-content:space-between; padding:4px 0; font-size:12px; border-bottom:1px solid rgba(255,255,255,0.04); ${isMJ ? 'color:var(--green); font-weight:700;' : ''}">
                       <span style="flex:1; text-align:right; padding-right:8px;">${esc(m.home_team)}</span>
                       <span style="background:var(--bg); padding:2px 8px; border-radius:5px; font-family:'Barlow Condensed',sans-serif; font-weight:800; font-size:14px; color:var(--white);">
-                        ${m.home_goals} - ${m.away_goals}
+                        ${isPlayed ? `${m.home_goals} - ${m.away_goals}` : 'Programado'}
                       </span>
                       <span style="flex:1; text-align:left; padding-left:8px;">${esc(m.away_team)}</span>
                     </div>`;
@@ -6470,7 +6473,7 @@ let leagueExpanded = {};
           .sort((a, b) => b.pts - a.pts || b.dif - a.dif || b.gf - b.gf);
       };
 
-      const allLeagueMatches = leagueMatches.filter(m => String(m.league_id) === String(leagueId));
+      const allLeagueMatches = leagueMatches.filter(m => String(m.league_id) === String(leagueId) && (m.status === 'Jugado' || (m.home_goals !== null && m.home_goals !== undefined && m.away_goals !== null && m.away_goals !== undefined)));
       const aperturaMatches = allLeagueMatches.filter(m => Number(m.matchday || 1) <= apEnd);
 
      // 1. Calculamos siempre el Apertura primero para saber quiénes son los 2 ascendidos a Categoría A
@@ -6779,9 +6782,9 @@ Se creará vacía, sin copiar ni modificar resultados de temporadas anteriores.
                 </div>
                 <div style="display:flex; align-items:center; gap:4px;">
                   <input id="edit-md-${m.id}" type="number" min="1" value="${m.matchday}" title="N° de Fecha" style="width:40px; text-align:center; padding:4px; font-size:11px; color:var(--muted);" />
-                  <input id="edit-hg-${m.id}" type="number" min="0" value="${m.home_goals}" style="width:40px; text-align:center; padding:4px;" />
+                  <input id="edit-hg-${m.id}" type="number" min="0" value="${m.home_goals ?? ''}" placeholder="G" style="width:40px; text-align:center; padding:4px;" />
                   <span>-</span>
-                  <input id="edit-ag-${m.id}" type="number" min="0" value="${m.away_goals}" style="width:40px; text-align:center; padding:4px;" />
+                  <input id="edit-ag-${m.id}" type="number" min="0" value="${m.away_goals ?? ''}" placeholder="G" style="width:40px; text-align:center; padding:4px;" />
                   <button type="button" onclick="updateLeagueMatch('${m.id}')" title="Guardar cambio"
                     style="padding:5px 7px; border-radius:6px; border:1px solid var(--green); background:rgba(166,230,91,0.15); color:var(--green); cursor:pointer; display:inline-flex; align-items:center;">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
@@ -6800,12 +6803,15 @@ Se creará vacía, sin copiar ni modificar resultados de temporadas anteriores.
 
     async function updateLeagueMatch(matchId) {
       const md = Number(document.getElementById(`edit-md-${matchId}`).value || 1);
-      const hg = Number(document.getElementById(`edit-hg-${matchId}`).value);
-      const ag = Number(document.getElementById(`edit-ag-${matchId}`).value);
+      const hgText = document.getElementById(`edit-hg-${matchId}`).value;
+      const agText = document.getElementById(`edit-ag-${matchId}`).value;
+      if (hgText === '' || agText === '') return alert('Completá los goles de ambos equipos para cerrar el partido.');
+      const hg = Number(hgText);
+      const ag = Number(agText);
 
       const { error } = await db
         .from('league_matches')
-        .update({ matchday: md, home_goals: hg, away_goals: ag })
+        .update({ matchday: md, home_goals: hg, away_goals: ag, status: 'Jugado' })
         .eq('id', matchId);
 
       if (error) return alert('Error al actualizar: ' + error.message);
@@ -9017,20 +9023,39 @@ async function generateNextMatchStoryBlob(theme = currentStoryTheme) {
       const dt = document.getElementById('add-match-date').value;
       const tm = document.getElementById('add-match-time').value.trim();
       const vn = document.getElementById('add-match-venue').value.trim();
+      const mdText = document.getElementById('add-match-matchday').value;
+      const md = Number(mdText);
+      const leagueId = document.getElementById('dt-league-select')?.value;
       if (!opp) return alert('Poné el nombre del rival.');
+      if (!leagueId) return alert('Primero elegí o creá una liga activa en el Panel DT.');
+      if (!mdText || !Number.isInteger(md) || md < 1) return alert('Indicá el número de fecha de la liga.');
+      const selectedLeague = leagues.find(l => String(l.id) === String(leagueId));
+      if (!selectedLeague) return alert('No se encontró la liga seleccionada.');
+      const clausuraStart = Number(selectedLeague.clausura_start || (Number(selectedLeague.apertura_end || 13) + 1));
+      if (selectedLeague.clausura_closed === true && md >= clausuraStart) return alert('El Clausura de esta liga está cerrado. Creá o seleccioná una liga nueva para programar partidos.');
 
-      const { data: { user } } = await db.auth.getUser();
-      const { error } = await db.from('matches').insert({
-        opponent: opp, match_date: dt || null, match_time: tm || null, venue: vn || 'A confirmar', status: 'Programado', owner_id: user.id
+      const { error } = await db.from('league_matches').insert({
+        league_id: leagueId,
+        matchday: md,
+        home_team: 'MalaJunta FC',
+        away_team: opp,
+        home_goals: null,
+        away_goals: null,
+        status: 'Programado',
+        match_date: dt || null,
+        match_time: tm || null,
+        venue: vn || 'A confirmar'
       });
-      if (error) return alert('Error: ' + error.message);
+      if (error) return alert('Error al programar en la liga: ' + error.message);
 
       document.getElementById('add-match-opponent').value = '';
       document.getElementById('add-match-date').value = '';
       document.getElementById('add-match-time').value = '';
       document.getElementById('add-match-venue').value = '';
-      await load();
-      alert('✅ Partido programado.');
+      document.getElementById('add-match-matchday').value = '';
+      await loadLeaguesData();
+      render();
+      alert('✅ Partido programado en la liga activa. Cuando se juegue, cargá los dos goles desde la lista de partidos de la liga para actualizar la tabla.');
     });
 
     document.getElementById('btn-save-result')?.addEventListener('click', async () => {
