@@ -2647,179 +2647,316 @@ body:not(.is-dt-admin) .flyer-admin-only {
 }
 </style>
 
-<style id="mj-redesign-overrides-v2">
-
-/* ===== MALA JUNTA FC / REDISEÑO VISUAL FUERTE ===== */
+<style id="mj-redesign-overrides-v3">
+/* MalaJunta FC — identidad visual institucional. Solo estilos: no modifica datos ni lógica. */
 :root {
-  --green:#b6ff62 !important;
-  --mj-bg:#070b08;
-  --mj-surface:#101812;
-  --mj-surface2:#17231a;
-  --mj-stroke:rgba(190,255,155,.15);
-  --mj-muted:#91a093;
+  --bg:#0b100d !important;
+  --panel:#141c17 !important;
+  --panel2:#1b2820 !important;
+  --line:#2a3b30 !important;
+  --green:#8fbd78 !important;
+  --red:#d96b68 !important;
+  --yellow:#d7b96b !important;
+  --muted:#a2aea5 !important;
+  --white:#f2f5f2 !important;
+  --gold:#c6ad70 !important;
+  --mj-bg:#0b100d !important;
+  --mj-surface:#141c17 !important;
+  --mj-surface2:#1b2820 !important;
+  --mj-stroke:#2a3b30 !important;
+  --mj-muted:#a2aea5 !important;
 }
-html, body {
-  background:#070b08 !important;
-  color:#f4f7f1 !important;
-}
-body {
-  background-image:
-    radial-gradient(ellipse at 50% -12%,rgba(114,190,69,.22),transparent 42rem),
-    linear-gradient(180deg,#0a100b 0%,#070b08 58%,#090e0a 100%) !important;
-}
-body .wrap {
-  max-width:1240px !important;
-  padding:24px 28px 110px !important;
-}
+html,body {background:#0b100d !important;color:#f2f5f2 !important;color-scheme:dark;}
+body {background-image:none !important;font-family:Manrope,Inter,system-ui,sans-serif !important;}
+body .wrap {max-width:1160px !important;padding:22px 24px 100px !important;}
 body header {
-  position:relative !important;
-  min-height:94px !important;
-  padding:18px 24px !important;
-  margin:0 0 22px !important;
-  gap:18px !important;
-  border:1px solid rgba(182,255,98,.25) !important;
-  border-radius:20px !important;
-  background:linear-gradient(110deg,#1a2a1c 0%,#101a13 48%,#0b110d 100%) !important;
-  box-shadow:0 18px 48px rgba(0,0,0,.32),inset 0 1px rgba(255,255,255,.05) !important;
+  min-height:76px !important;padding:13px 18px !important;margin:0 0 16px !important;gap:14px !important;
+  background:#141c17 !important;border:1px solid #2a3b30 !important;border-radius:8px !important;box-shadow:none !important;
 }
-body header::after {
-  content:"M J" !important;
-  position:absolute !important;
-  right:24px !important;
-  top:50% !important;
-  transform:translateY(-50%) !important;
-  color:rgba(182,255,98,.055) !important;
-  font:1000 74px/.8 system-ui,sans-serif !important;
-  letter-spacing:-12px !important;
-  pointer-events:none !important;
+body header::after {content:none !important;display:none !important;}
+body header .brand-logo,body header .brand-logo-fallback {width:50px !important;height:50px !important;filter:none !important;border-radius:5px !important;box-shadow:none !important;}
+body header .brand {font-size:22px !important;font-weight:900 !important;letter-spacing:.06em !important;color:#f2f5f2 !important;}
+body header .brand span {color:#8fbd78 !important;}
+body header .sub {font-size:10px !important;letter-spacing:.16em !important;color:#a2aea5 !important;}
+body .hero,body .hero.hero-mala {
+  min-height:0 !important;padding:28px 30px !important;margin:0 0 16px !important;
+  background:#1b2820 !important;background-image:none !important;border:1px solid #34483a !important;
+  border-radius:8px !important;box-shadow:none !important;isolation:auto !important;
 }
-body header .brand-logo,
-body header .brand-logo-fallback {
-  width:58px !important;height:58px !important;
-  border-radius:14px !important;
-  position:relative !important;z-index:1 !important;
-}
-body header .brand {font-size:25px !important;letter-spacing:.08em !important;font-weight:1000 !important;}
-body header .brand span {color:#b6ff62 !important;}
-body header .sub {font-size:10px !important;letter-spacing:.22em !important;color:#a9b9a8 !important;text-transform:uppercase !important;}
-body .hero.hero-mala {
-  min-height:365px !important;
-  padding:54px 52px !important;
-  margin:0 0 24px !important;
-  position:relative !important;
-  isolation:isolate !important;
-  overflow:hidden !important;
-  border:1px solid rgba(182,255,98,.3) !important;
-  border-radius:26px !important;
-  background:
-    linear-gradient(90deg,rgba(3,9,5,.96) 0%,rgba(5,15,8,.88) 48%,rgba(5,15,8,.48) 100%),
-    radial-gradient(circle at 82% 48%,rgba(127,205,67,.28),transparent 24rem),
-    linear-gradient(135deg,#1b3420,#0b130d 70%) !important;
-  box-shadow:0 26px 80px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.06) !important;
-}
-body .hero.hero-mala::before {
-  content:"" !important;position:absolute !important;inset:0 !important;z-index:-1 !important;
-  opacity:.24 !important;
-  background:repeating-linear-gradient(135deg,transparent 0 18px,rgba(190,255,155,.15) 19px 20px) !important;
-  mask-image:linear-gradient(90deg,transparent,#000) !important;
-}
-body .hero.hero-mala::after {
-  content:"" !important;position:absolute !important;z-index:-1 !important;
-  width:390px !important;height:390px !important;right:4% !important;top:50% !important;
-  transform:translateY(-50%) rotate(45deg) !important;
-  border:1px solid rgba(182,255,98,.22) !important;
-  box-shadow:0 0 0 24px rgba(182,255,98,.025),0 0 0 48px rgba(182,255,98,.02) !important;
-}
-body .hero-copy {max-width:760px !important;position:relative !important;z-index:2 !important;}
-body .hero-mala .eyebrow {
-  color:#c4ff8a !important;font-size:10px !important;font-weight:900 !important;
-  letter-spacing:.28em !important;margin-bottom:20px !important;
-}
-body .hero-display {
-  color:#f5f8f2 !important;
-  font-size:clamp(64px,9vw,112px) !important;
-  line-height:.82 !important;letter-spacing:-.055em !important;
-  font-weight:1000 !important;text-shadow:0 10px 35px rgba(0,0,0,.45) !important;
-}
-body .hero-display span {color:#b6ff62 !important;}
-body .hero-season {margin-top:25px !important;color:#d2dfd0 !important;letter-spacing:.2em !important;font-size:10px !important;}
-body .hero-season i {width:7px !important;height:7px !important;background:#b6ff62 !important;box-shadow:0 0 14px #b6ff62 !important;}
-body .hero-mala .title, body #hero-quote {
-  color:#e3ece1 !important;font-size:16px !important;margin-top:27px !important;
-}
-body .hero-footnote {color:#b6ff62 !important;letter-spacing:.22em !important;font-size:9px !important;margin-top:24px !important;}
-body .hero-watermark {font-size:clamp(220px,30vw,390px) !important;color:rgba(182,255,98,.075) !important;right:1% !important;bottom:-25% !important;}
-body .hero-mala #badge-status {
-  border:1px solid rgba(182,255,98,.35) !important;border-radius:5px !important;
-  background:rgba(182,255,98,.12) !important;color:#c5ff91 !important;
-  padding:9px 13px !important;font-size:9px !important;letter-spacing:.16em !important;
-}
+body .hero::before,body .hero::after {content:none !important;display:none !important;}
+body .hero-copy {max-width:760px !important;}
+body .hero-display {font-size:clamp(42px,7vw,76px) !important;line-height:.95 !important;letter-spacing:-.035em !important;text-shadow:none !important;color:#f2f5f2 !important;}
+body .hero-display span,body .hero-mala .eyebrow,body .hero-footnote {color:#a9ce95 !important;}
+body .hero-season {color:#c0c9c1 !important;letter-spacing:.13em !important;}
+body .hero-season i {background:#8fbd78 !important;box-shadow:none !important;}
+body .hero-mala .title,body #hero-quote {color:#d3dbd4 !important;}
+body .hero-watermark {color:rgba(255,255,255,.035) !important;text-shadow:none !important;}
+body #badge-status {border:1px solid #48604b !important;border-radius:4px !important;background:#26392b !important;color:#c5ddb9 !important;box-shadow:none !important;}
 body #main-nav.tabs {
   position:relative !important;left:auto !important;bottom:auto !important;transform:none !important;
-  width:100% !important;max-width:none !important;min-width:0 !important;
-  display:flex !important;justify-content:flex-start !important;gap:7px !important;
-  margin:0 0 28px !important;padding:8px !important;
-  border:1px solid rgba(190,255,155,.13) !important;border-radius:16px !important;
-  background:rgba(15,24,17,.94) !important;
-  box-shadow:0 14px 38px rgba(0,0,0,.3) !important;
-  backdrop-filter:blur(16px) !important;
+  width:100% !important;max-width:none !important;min-width:0 !important;display:flex !important;
+  justify-content:flex-start !important;gap:3px !important;margin:0 0 22px !important;padding:5px !important;
+  border:1px solid #2a3b30 !important;border-radius:7px !important;background:#141c17 !important;
+  box-shadow:none !important;backdrop-filter:none !important;
 }
 body #main-nav.tabs button {
-  flex:1 1 0 !important;min-width:0 !important;min-height:46px !important;
-  padding:10px 12px !important;border:1px solid transparent !important;border-radius:11px !important;
-  background:transparent !important;color:#a1afa0 !important;
-  font-size:11px !important;font-weight:850 !important;letter-spacing:.04em !important;
+  flex:1 1 0 !important;min-width:0 !important;min-height:42px !important;padding:9px 10px !important;
+  border:1px solid transparent !important;border-radius:4px !important;background:transparent !important;
+  color:#aeb9b0 !important;font-size:11px !important;font-weight:800 !important;letter-spacing:.025em !important;
+  box-shadow:none !important;transform:none !important;
 }
-body #main-nav.tabs button.active {
-  background:linear-gradient(135deg,rgba(182,255,98,.19),rgba(111,174,64,.08)) !important;
-  border-color:rgba(182,255,98,.28) !important;color:#c4ff8a !important;
-  box-shadow:inset 0 1px rgba(255,255,255,.06) !important;
+body #main-nav.tabs button.active {background:#29402e !important;border-color:#3c5940 !important;color:#e1efda !important;box-shadow:none !important;}
+body .card,body .panel,body .stat-card,body .player-card,body .match-card,body .tournament-card,
+body .audio-player-card,body .lnk-player-card,body .home-leaders-card,body .fut-card,body .formation-panel {
+  background:#141c17 !important;background-image:none !important;border:1px solid #2a3b30 !important;
+  border-radius:7px !important;box-shadow:none !important;
 }
-body .card, body .panel, body .stat-card, body .player-card, body .match-card,
-body .tournament-card, body .audio-player-card, body .lnk-player-card {
-  border:1px solid rgba(190,255,155,.12) !important;
-  border-radius:18px !important;
-  background:linear-gradient(145deg,rgba(23,35,26,.98),rgba(12,19,14,.99)) !important;
-  box-shadow:0 14px 38px rgba(0,0,0,.22) !important;
+body .home-leader {background:#1b2820 !important;border:1px solid #304335 !important;border-radius:5px !important;}
+body .home-leader span,body .home-leaders-heading span {color:#a9ce95 !important;}
+body .home-leader b,body .home-leaders-heading b {font-family:Manrope,system-ui,sans-serif !important;}
+body .pill {background:#26392b !important;color:#c5ddb9 !important;border-radius:4px !important;}
+body .badge-win {background:#26392b !important;color:#b9d8aa !important;border:1px solid #48604b !important;}
+body .badge-loss {background:#392322 !important;color:#e49a96 !important;border:1px solid #70413e !important;}
+body .badge-draw {background:#393321 !important;color:#e1ca8a !important;border:1px solid #75643a !important;}
+body .badge-invicto {background:#34301f !important;color:#d7c17e !important;border:1px solid #6c5c32 !important;}
+body .card-glow-green,body .card-glow-gold {box-shadow:none !important;border-color:#34483a !important;}
+body button,body .btn {font-family:inherit !important;transition:background-color .15s ease,border-color .15s ease,color .15s ease !important;}
+body button:hover,body .btn:hover {transform:none !important;filter:none !important;}
+body button:active,body .btn:active {transform:translateY(1px) !important;}
+body input,body select,body textarea {
+  background:#0f1611 !important;color:#f2f5f2 !important;border:1px solid #34483a !important;
+  border-radius:5px !important;box-shadow:none !important;
 }
-body button, body .btn {transition:transform .18s ease,filter .18s ease,background .18s ease !important;}
-body button:hover, body .btn:hover {filter:brightness(1.12) !important;transform:translateY(-2px) !important;}
-body input, body select, body textarea {
-  background:#0a110c !important;color:#f4f7f1 !important;
-  border:1px solid rgba(190,255,155,.18) !important;border-radius:10px !important;
-}
-body :focus-visible {outline:2px solid #b6ff62 !important;outline-offset:3px !important;}
+body input:focus,body select:focus,body textarea:focus {border-color:#8fbd78 !important;outline:none !important;}
+body :focus-visible {outline:2px solid #8fbd78 !important;outline-offset:2px !important;}
+body .btn-play {background:#8fbd78 !important;color:#101710 !important;box-shadow:none !important;}
+body .custom-controls {background:#1b2820 !important;border:1px solid #2a3b30 !important;border-radius:5px !important;}
+body .custom-seekbar {background:#34483a !important;}
+body .custom-seekbar::-webkit-slider-thumb {background:#8fbd78 !important;box-shadow:none !important;}
+body .custom-seekbar::-moz-range-thumb {background:#8fbd78 !important;}
+body .match-meta-item svg {color:#a9ce95 !important;}
+body .match-meta-venue {color:#a2aea5 !important;}
+body .brand-logo-fallback {background:#1b2820 !important;color:#a9ce95 !important;border:1px solid #48604b !important;}
+body footer,body .footer {color:#a2aea5 !important;}
 @media(max-width:767px) {
-  body .wrap {padding:12px 12px 105px !important;}
-  body header {min-height:70px !important;padding:10px 13px !important;margin-bottom:14px !important;border-radius:15px !important;}
-  body header .brand-logo, body header .brand-logo-fallback {width:46px !important;height:46px !important;}
-  body header .brand {font-size:19px !important;}
-  body header::after {font-size:54px !important;right:13px !important;}
-  body .hero.hero-mala {min-height:300px !important;padding:36px 22px !important;border-radius:20px !important;}
-  body .hero-display {font-size:clamp(49px,13vw,76px) !important;}
-  body .hero-watermark {font-size:210px !important;right:-4% !important;bottom:-12% !important;}
-  body .hero-season {font-size:8px !important;letter-spacing:.12em !important;flex-wrap:wrap !important;}
-  body .hero-mala .title, body #hero-quote {font-size:13px !important;}
+  body .wrap {padding:12px 12px 96px !important;}
+  body header {min-height:64px !important;padding:9px 11px !important;margin-bottom:12px !important;border-radius:6px !important;}
+  body header .brand-logo,body header .brand-logo-fallback {width:43px !important;height:43px !important;}
+  body header .brand {font-size:18px !important;}
+  body .hero,body .hero.hero-mala {min-height:0 !important;padding:25px 18px !important;border-radius:6px !important;}
+  body .hero-display {font-size:clamp(40px,12vw,64px) !important;}
+  body .hero-watermark {font-size:170px !important;right:-3% !important;bottom:-10% !important;}
+  body .hero-season {font-size:8px !important;letter-spacing:.1em !important;flex-wrap:wrap !important;}
+  body .hero-mala .title,body #hero-quote {font-size:12px !important;}
   body #main-nav.tabs {
-    position:fixed !important;left:50% !important;bottom:max(8px,env(safe-area-inset-bottom)) !important;
-    transform:translateX(-50%) !important;width:calc(100% - 20px) !important;max-width:500px !important;
-    margin:0 !important;padding:6px !important;gap:3px !important;z-index:1000 !important;
-    display:flex !important;border-radius:16px !important;
-    background:rgba(9,15,11,.96) !important;border:1px solid rgba(190,255,155,.2) !important;
-    box-shadow:0 12px 38px rgba(0,0,0,.55) !important;
+    position:fixed !important;left:50% !important;bottom:max(7px,env(safe-area-inset-bottom)) !important;
+    transform:translateX(-50%) !important;width:calc(100% - 16px) !important;max-width:500px !important;
+    margin:0 !important;padding:5px !important;gap:2px !important;z-index:1000 !important;
+    border-radius:7px !important;background:#141c17 !important;border:1px solid #34483a !important;box-shadow:0 5px 20px rgba(0,0,0,.35) !important;
   }
-  body #main-nav.tabs button {
-    flex:1 1 0 !important;min-width:0 !important;min-height:43px !important;
-    padding:5px 1px !important;font-size:8px !important;gap:3px !important;
-    border-radius:10px !important;
-  }
+  body #main-nav.tabs button {min-height:42px !important;padding:5px 1px !important;font-size:8px !important;gap:3px !important;border-radius:4px !important;}
   body #main-nav.tabs button span svg {width:15px !important;height:15px !important;}
 }
-@media(min-width:768px) {
-  body .wrap {padding-top:30px !important;}
-}
-
+@media(min-width:768px) {body .wrap {padding-top:22px !important;}}
 </style>
+<style>
+
+
+  /* REDISEÑO 2: superficies completamente sólidas y sin líneas decorativas */
+  :root {
+    --bg: #101713;
+    --panel: #1a241e;
+    --panel2: #243129;
+    --line: transparent;
+    --green: #a6e65b;
+    --red: #e45b5b;
+    --yellow: #d8b85a;
+    --muted: #aab5ad;
+    --white: #f4f6f4;
+    --gold: #c9aa52;
+  }
+
+  html, body { background: #101713 !important; }
+  header, .hero, .card, .audio-player-card, .custom-controls,
+  .tabs, .table-wrap, .squad-stat-box, .beer-counter,
+  .beer-counter-input, .beer-btn, .team-roster-chip,
+  .fut-avatar, .fut-mini-stat, .bench-box, .search-bar,
+  .input-field, .pitch-slot select, .bench-slot select,
+  .error, .modal-content, .modal-box {
+    background-image: none !important;
+    box-shadow: none !important;
+    border-color: transparent !important;
+  }
+
+  header { background: #1a241e !important; border: 0 !important; border-radius: 12px !important; }
+  .hero { background: #1d2b22 !important; border: 0 !important; border-radius: 12px !important; }
+  .card, .audio-player-card { background: #1a241e !important; border: 0 !important; border-radius: 12px !important; }
+  .tabs { background: #1a241e !important; border: 0 !important; border-radius: 12px !important; }
+  .tabs button { border: 0 !important; box-shadow: none !important; }
+  .tabs button.active { background: #31513a !important; color: #ffffff !important; }
+
+  .card-glow-green, .card-glow-gold { border: 0 !important; box-shadow: none !important; }
+  .badge-win, .badge-loss, .badge-draw, .badge-invicto,
+  .pill, .fut-pos-badge, .pos-badge, .form-dot,
+  .pos-filter-btn, .team-roster-chip {
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+  .badge-win { background: #31513a !important; color: #c7f19a !important; }
+  .badge-loss { background: #542d2d !important; color: #ffb4b4 !important; }
+  .badge-draw { background: #51452a !important; color: #f2d98e !important; }
+  .badge-invicto { background: #51452a !important; color: #f2d98e !important; }
+
+  .btn-action, button.btn-action {
+    background: #a6e65b !important;
+    color: #142016 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    border-radius: 8px !important;
+  }
+  .btn-danger { background: #542d2d !important; color: #ffb4b4 !important; border: 0 !important; }
+  button, select, input { box-shadow: none !important; }
+  button:hover { transform: none !important; filter: none !important; }
+
+  .search-bar, .input-field, input, select, textarea {
+    background-color: #243129 !important;
+    border: 0 !important;
+    outline-color: #a6e65b !important;
+    box-shadow: none !important;
+  }
+  .custom-controls { background: #243129 !important; border: 0 !important; }
+  .btn-play.btn-nav { background: #1a241e !important; border: 0 !important; }
+  .custom-seekbar { background: #405344 !important; }
+  .custom-seekbar::-webkit-slider-thumb { box-shadow: none !important; }
+  .brand-logo { filter: none !important; }
+  .brand-logo-fallback { background: #31513a !important; border: 0 !important; box-shadow: none !important; }
+
+  .table-wrap { border: 0 !important; border-radius: 8px !important; }
+  table, th, td, tr { border: 0 !important; }
+  th { background: #243129 !important; }
+  td { background: #1a241e; }
+  tr:nth-child(even) td { background: #202c24; }
+  .standings-row-mj { background: #31513a !important; }
+
+  .fut-card, .fut-player-card, .fut-mini-stat, .squad-stat-box,
+  .beer-counter, .beer-counter-input, .beer-btn, .team-roster-chip,
+  .fut-avatar, .fut-dorsal, .fut-status-dot {
+    box-shadow: none !important;
+    border: 0 !important;
+  }
+  .fut-mini-stat { background: #243129 !important; }
+  .fut-avatar { background: #31513a !important; }
+  .fut-dorsal { background: #a6e65b !important; }
+  .fut-status-dot { background: #a6e65b !important; }
+  .squad-stat-box, .beer-counter, .beer-btn { background: #243129 !important; }
+  .beer-counter-input { background: #1a241e !important; }
+
+  /* La cancha conserva sus marcas deportivas, pero usa un único verde plano. */
+  .pitch { background: #17452f !important; box-shadow: none !important; }
+  .bench-box { background: #1a241e !important; border: 0 !important; }
+  .pitch-slot select, .bench-slot select { background: #10291d !important; border: 0 !important; }
+
+  .perf-bar-wrap { border: 0 !important; background: #243129 !important; }
+  .error { background: #542d2d !important; border: 0 !important; }
+  .pos-filter-btn { background: #243129 !important; }
+  .pos-filter-btn.active { background: #31513a !important; color: #d5f6b5 !important; }
+
+  /* Neutraliza separadores decorativos y líneas de tarjetas sin tocar el contenido. */
+  hr, .divider, .section-divider { border: 0 !important; background: transparent !important; }
+  * { text-shadow: none !important; }
+
+  </style>
+
+<style id="malajunta-paneles-solidos-v2">
+/* Paneles del resumen: tonos sólidos diferenciados del fondo general */
+#resumen > .grid:first-child > .card {
+  background: #20372A !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+#resumen > .grid:first-child > .card::after { display: none !important; }
+#resumen .next-match-card,
+#resumen .section.card.next-match-card {
+  background: #1B2B21 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+#resumen .next-match-card::before { display: none !important; }
+#resumen .next-match-card .matchday-board {
+  background: #263B2D !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+}
+#resumen .next-match-card .matchday-vs-badge {
+  background: #36533D !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+#resumen .next-match-card .match-meta-item {
+  background: #304638 !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+}
+</style>
+<style id="malajunta-solid-player-cards-v3">
+/* Ajuste solicitado: quitar marca MJ y dejar tarjetas de jugadores planas */
+body .hero-watermark,
+body .brand-logo-fallback { display:none !important; }
+body .hero,
+body .hero.hero-mala { background:#1B2B21 !important; background-image:none !important; }
+body .fut-player-card,
+body .fut-card,
+body .player-card,
+body .squad-player-card {
+  background:#20372A !important;
+  background-image:none !important;
+  border:0 !important;
+  box-shadow:none !important;
+}
+body .fut-avatar,
+body .fut-player-card .fut-avatar {
+  background:#2B4534 !important;
+  background-image:none !important;
+  border:0 !important;
+  box-shadow:none !important;
+}
+body .fut-mini-stat,
+body .fut-player-card .fut-mini-stat {
+  background:#17271D !important;
+  background-image:none !important;
+  border:0 !important;
+  box-shadow:none !important;
+}
+body .fut-dorsal { background:#A6E65B !important; box-shadow:none !important; }
+</style>
+
+<style id="malajunta-player-cards-no-gradient-final">
+/* Tarjetas del plantel: color uniforme, sin degradados ni brillos */
+body #player-list-container .fut-card,
+body #player-list-container .fut-player-card,
+body #player-list-container .player-card,
+body #player-list-container .squad-player-card,
+body .player-grid .fut-card {
+  background: #20372A !important;
+  background-color: #20372A !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+body #player-list-container .fut-card::before,
+body #player-list-container .fut-card::after,
+body #player-list-container .fut-player-card::before,
+body #player-list-container .fut-player-card::after,
+body .player-grid .fut-card::before,
+body .player-grid .fut-card::after {
+  content: none !important;
+  display: none !important;
+  background: none !important;
+}
+</style>
+
 </head>
 <body>
   <main class="wrap">
@@ -3083,6 +3220,12 @@ body :focus-visible {outline:2px solid #b6ff62 !important;outline-offset:3px !im
   <button class="btn-action" onclick="saveLeagueStageDates()" style="width:100%; display:inline-flex; align-items:center; justify-content:center; gap:7px;">
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
     Guardar Rango de Fechas
+  </button>
+  <div id="clausura-season-status" style="margin-top:12px; padding:11px 12px; border-radius:8px; background:#20372A; color:#dce8df; font-size:12px;">
+    Clausura 2026: <b>EN CURSO</b>
+  </div>
+  <button id="btn-close-clausura" class="btn-action" onclick="closeClausuraSeason()" style="width:100%; margin-top:8px; background:#526b3e; color:#fff;">
+    Cerrar Clausura 2026
   </button>
 </div>
       <div class="section card" style="margin-bottom: 14px;">
@@ -6280,7 +6423,7 @@ let leagueExpanded = {};
 
       const stageMetaMap = {
         apertura: { title: 'Torneo Apertura', range: `Fechas 1 a ${apEnd}` },
-        clausura: { title: 'Torneo Clausura', range: `Desde Fecha ${clStart}` },
+        clausura: { title: 'Torneo Clausura', range: `Desde Fecha ${clStart}${league.clausura_closed === true ? ' · CERRADO' : ''}` },
         anual: { title: 'Tabla Anual Acumulada', range: 'Apertura + Clausura' }
       };
       const currentStageMeta = stageMetaMap[stage] || stageMetaMap.apertura;
@@ -6392,9 +6535,43 @@ function syncLeagueStageInputs() {
   if (league) {
     apInput.value = league.apertura_end || 13;
     clInput.value = league.clausura_start || 14;
+    const closed = league.clausura_closed === true;
+    const status = document.getElementById('clausura-season-status');
+    const closeBtn = document.getElementById('btn-close-clausura');
+    if (status) {
+      status.innerHTML = `Clausura 2026: <b>${closed ? 'CERRADO · SOLO CONSULTA' : 'EN CURSO'}</b><div style="margin-top:4px; opacity:.8;">${closed ? 'Se conservan tabla, resultados e historial. No se pueden cargar nuevos resultados.' : 'Todavía se pueden cargar resultados del Clausura.'}</div>`;
+      status.style.background = closed ? '#26352b' : '#20372A';
+    }
+    if (closeBtn) {
+      closeBtn.textContent = closed ? 'Clausura 2026 cerrado' : 'Cerrar Clausura 2026';
+      closeBtn.disabled = closed;
+      closeBtn.style.opacity = closed ? '.65' : '1';
+      closeBtn.style.cursor = closed ? 'not-allowed' : 'pointer';
+    }
   }
   renderAdminLeagueMatchesList();
 }
+
+    async function closeClausuraSeason() {
+      const leagueId = document.getElementById('dt-league-select')?.value;
+      if (!leagueId) return alert('Elegí la liga correspondiente a la temporada 2026.');
+      const league = leagues.find(l => String(l.id) === String(leagueId));
+      if (!league) return alert('No pude encontrar la liga seleccionada.');
+      if (league.clausura_closed === true) return alert('El Clausura de esta liga ya está cerrado.');
+      const ok = confirm(`Vas a cerrar el Clausura 2026 de “${league.name}”.\n\nLa tabla, los resultados y las estadísticas seguirán visibles. No se podrán cargar nuevos resultados en fechas del Clausura.\n\n¿Confirmás el cierre?`);
+      if (!ok) return;
+      const { error } = await db.from('leagues').update({ clausura_closed: true }).eq('id', leagueId);
+      if (error) {
+        if (/clausura_closed|column/i.test(error.message || '')) {
+          return alert('Falta agregar el campo clausura_closed en Supabase. Ejecutá primero el SQL de migración que acompaña este archivo y volvé a intentar.');
+        }
+        return alert('No se pudo cerrar el Clausura: ' + error.message);
+      }
+      await loadLeaguesData();
+      syncLeagueStageInputs();
+      render();
+      alert('Clausura 2026 cerrado. La información queda disponible para consulta.');
+    }
 
     async function saveLeagueStageDates() {
       const leagueId = document.getElementById('dt-league-select').value;
@@ -6513,6 +6690,11 @@ function syncLeagueStageInputs() {
       const rawText = document.getElementById('dt-league-bulk').value.trim();
 
       if (!leagueId || !rawText) return alert('Elegí una liga y pegá al menos un resultado.');
+      const selectedLeague = leagues.find(l => String(l.id) === String(leagueId));
+      const clausuraStart = Number(selectedLeague?.clausura_start || (Number(selectedLeague?.apertura_end || 13) + 1));
+      if (selectedLeague?.clausura_closed === true && matchday >= clausuraStart) {
+        return alert('El Clausura 2026 está cerrado. Podés consultar los resultados existentes, pero no cargar nuevos partidos.');
+      }
 
       const lines = rawText.split('\n').map(l => l.trim()).filter(Boolean);
       const rowsToInsert = [];
